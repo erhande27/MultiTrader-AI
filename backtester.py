@@ -1,7 +1,7 @@
 
 """
 MultiTrader AI - Backtester
-Gecmis fiyatlar uzerinde strateji testi yapar.
+Sermaye ve pozisyon hesaplamalari duzeltilmis test motoru.
 """
 
 from finder import Finder
@@ -16,6 +16,12 @@ class Backtester:
 
     def run(self, symbol, prices):
 
+        if self.starting_balance <= 0:
+            raise ValueError("Starting balance must be positive.")
+
+        if not prices or any(p <= 0 for p in prices):
+            raise ValueError("Prices must be positive.")
+
         balance = self.starting_balance
         position = None
         trades = []
@@ -23,68 +29,62 @@ class Backtester:
 
         for index in range(20, len(prices)):
 
-            historical_prices = prices[:index + 1]
+            current_price = prices[index]
 
             signal = self.finder.analyze_market(
                 symbol,
-                historical_prices
+                prices[:index + 1]
             )
 
-            current_price = prices[index]
+            if signal is not None:
 
-            if signal is None:
-                equity_curve.append(balance)
-                continue
+                action = signal["signal"]
 
-            action = signal["signal"]
+                if action == "BUY" and position is None:
 
-            if action == "BUY" and position is None:
+                    quantity = balance / (
+                        current_price * (1 + self.fee_rate)
+                    )
 
-                quantity = balance / current_price
+                    if quantity > 0:
+                        entry_fee = (
+                            quantity * current_price * self.fee_rate
+                        )
 
-                entry_cost = quantity * current_price * self.fee_rate
+                        balance -= (
+                            quantity * current_price + entry_fee
+                        )
 
-                position = {
-                    "entry_price": current_price,
-                    "quantity": quantity,
-                    "entry_fee": entry_cost
-                }
+                        position = {
+                            "entry_price": current_price,
+                            "quantity": quantity,
+                            "entry_fee": entry_fee
+                        }
 
-                balance -= entry_cost
+                elif action == "SELL" and position is not None:
 
-            elif action == "SELL" and position is not None:
+                    revenue = (
+                        position["quantity"] * current_price
+                    )
 
-                revenue = position["quantity"] * current_price
-                exit_fee = revenue * self.fee_rate
+                    exit_fee = revenue * self.fee_rate
 
-                profit = (
-                    revenue
-                    - position["entry_fee"]
-                    - exit_fee
-                    - self.starting_balance
-                    + self.starting_balance
-                )
+                    profit = (
+                        revenue
+                        - exit_fee
+                        - position["quantity"] * position["entry_price"]
+                        - position["entry_fee"]
+                    )
 
-                invested_value = (
-                    position["quantity"] * position["entry_price"]
-                )
+                    balance += revenue - exit_fee
 
-                profit = (
-                    revenue
-                    - invested_value
-                    - position["entry_fee"]
-                    - exit_fee
-                )
+                    trades.append({
+                        "entry_price": position["entry_price"],
+                        "exit_price": current_price,
+                        "profit_loss": round(profit, 4)
+                    })
 
-                balance += revenue - exit_fee
-
-                trades.append({
-                    "entry_price": position["entry_price"],
-                    "exit_price": current_price,
-                    "profit_loss": round(profit, 4)
-                })
-
-                position = None
+                    position = None
 
             equity = balance
 
@@ -93,17 +93,18 @@ class Backtester:
 
             equity_curve.append(equity)
 
+        # Acik pozisyonu son fiyattan kapat.
         if position is not None:
-            current_price = prices[-1]
 
+            current_price = prices[-1]
             revenue = position["quantity"] * current_price
             exit_fee = revenue * self.fee_rate
 
             profit = (
                 revenue
+                - exit_fee
                 - position["quantity"] * position["entry_price"]
                 - position["entry_fee"]
-                - exit_fee
             )
 
             balance += revenue - exit_fee
@@ -114,13 +115,25 @@ class Backtester:
                 "profit_loss": round(profit, 4)
             })
 
-        winning = sum(1 for trade in trades if trade["profit_loss"] > 0)
-        losing = sum(1 for trade in trades if trade["profit_loss"] < 0)
+            position = None
+
+            equity_curve.append(balance)
+
+        winning = sum(
+            1 for trade in trades
+            if trade["profit_loss"] > 0
+        )
+
+        losing = sum(
+            1 for trade in trades
+            if trade["profit_loss"] < 0
+        )
 
         peak = self.starting_balance
         max_drawdown = 0
 
         for equity in equity_curve:
+
             peak = max(peak, equity)
 
             if peak > 0:
@@ -147,13 +160,9 @@ class Backtester:
 
 if __name__ == "__main__":
 
-    prices = [
-        100 + i * 0.5 for i in range(100)
-    ]
+    prices = [100 + i * 0.5 for i in range(100)]
 
     tester = Backtester(starting_balance=1000)
 
-    result = tester.run("TEST/USDT", prices)
-
-    print(result)
-  
+    print(tester.run("TEST/USDT", prices))
+    
