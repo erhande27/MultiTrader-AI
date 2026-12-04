@@ -1,26 +1,40 @@
 
 """
 MultiTrader AI - Backtester
-Sermaye ve pozisyon hesaplamalari duzeltilmis test motoru.
+Gelistirilmis sermaye ve pozisyon test motoru.
 """
 
+import math
 from finder import Finder
 
 
 class Backtester:
 
     def __init__(self, starting_balance=1000, fee_rate=0.001):
-        self.starting_balance = starting_balance
-        self.fee_rate = fee_rate
+
+        if not math.isfinite(starting_balance) or starting_balance <= 0:
+            raise ValueError("Starting balance must be positive.")
+
+        if not math.isfinite(fee_rate) or not 0 <= fee_rate < 1:
+            raise ValueError("Fee rate must be between 0 and 1.")
+
+        self.starting_balance = float(starting_balance)
+        self.fee_rate = float(fee_rate)
         self.finder = Finder(min_score=60)
 
     def run(self, symbol, prices):
 
-        if self.starting_balance <= 0:
-            raise ValueError("Starting balance must be positive.")
+        if not isinstance(prices, (list, tuple)) or len(prices) < 21:
+            raise ValueError("At least 21 price values are required.")
 
-        if not prices or any(p <= 0 for p in prices):
-            raise ValueError("Prices must be positive.")
+        if any(
+            isinstance(p, bool)
+            or not isinstance(p, (int, float))
+            or not math.isfinite(p)
+            or p <= 0
+            for p in prices
+        ):
+            raise ValueError("All prices must be positive finite numbers.")
 
         balance = self.starting_balance
         position = None
@@ -38,7 +52,7 @@ class Backtester:
 
             if signal is not None:
 
-                action = signal["signal"]
+                action = signal.get("signal")
 
                 if action == "BUY" and position is None:
 
@@ -47,13 +61,11 @@ class Backtester:
                     )
 
                     if quantity > 0:
-                        entry_fee = (
-                            quantity * current_price * self.fee_rate
-                        )
 
-                        balance -= (
-                            quantity * current_price + entry_fee
-                        )
+                        entry_cost = quantity * current_price
+                        entry_fee = entry_cost * self.fee_rate
+
+                        balance -= entry_cost + entry_fee
 
                         position = {
                             "entry_price": current_price,
@@ -63,60 +75,42 @@ class Backtester:
 
                 elif action == "SELL" and position is not None:
 
-                    revenue = (
-                        position["quantity"] * current_price
+                    trades.append(
+                        self._close_position(
+                            position,
+                            current_price,
+                            balance
+                        )
                     )
 
-                    exit_fee = revenue * self.fee_rate
-
-                    profit = (
-                        revenue
-                        - exit_fee
-                        - position["quantity"] * position["entry_price"]
-                        - position["entry_fee"]
+                    balance = (
+                        trades[-1]["balance_after"]
                     )
-
-                    balance += revenue - exit_fee
-
-                    trades.append({
-                        "entry_price": position["entry_price"],
-                        "exit_price": current_price,
-                        "profit_loss": round(profit, 4)
-                    })
 
                     position = None
 
             equity = balance
 
             if position is not None:
-                equity += position["quantity"] * current_price
+                market_value = position["quantity"] * current_price
+                estimated_exit_fee = market_value * self.fee_rate
+
+                equity += market_value - estimated_exit_fee
 
             equity_curve.append(equity)
 
         # Acik pozisyonu son fiyattan kapat.
+
         if position is not None:
 
-            current_price = prices[-1]
-            revenue = position["quantity"] * current_price
-            exit_fee = revenue * self.fee_rate
-
-            profit = (
-                revenue
-                - exit_fee
-                - position["quantity"] * position["entry_price"]
-                - position["entry_fee"]
+            trade = self._close_position(
+                position,
+                prices[-1],
+                balance
             )
 
-            balance += revenue - exit_fee
-
-            trades.append({
-                "entry_price": position["entry_price"],
-                "exit_price": current_price,
-                "profit_loss": round(profit, 4)
-            })
-
-            position = None
-
+            trades.append(trade)
+            balance = trade["balance_after"]
             equity_curve.append(balance)
 
         winning = sum(
@@ -154,7 +148,44 @@ class Backtester:
                 winning / len(trades) * 100, 2
             ) if trades else 0,
             "max_drawdown_percent": round(max_drawdown, 2),
-            "trades": trades
+            "trades": [
+                {
+                    key: value
+                    for key, value in trade.items()
+                    if key != "balance_after"
+                }
+                for trade in trades
+            ]
+        }
+
+    def _close_position(self, position, current_price, balance):
+
+        quantity = position["quantity"]
+
+        revenue = quantity * current_price
+        exit_fee = revenue * self.fee_rate
+
+        profit = (
+            revenue
+            - exit_fee
+            - quantity * position["entry_price"]
+            - position["entry_fee"]
+        )
+
+        return {
+            "entry_price": position["entry_price"],
+            "exit_price": current_price,
+            "quantity": quantity,
+            "entry_fee": round(position["entry_fee"], 4),
+            "exit_fee": round(exit_fee, 4),
+            "profit_loss": round(profit, 4),
+            "profit_loss_percent": round(
+                profit / (
+                    quantity * position["entry_price"]
+                    + position["entry_fee"]
+                ) * 100, 2
+            ),
+            "balance_after": balance + revenue - exit_fee
         }
 
 
