@@ -1,9 +1,10 @@
 
 """
 MultiTrader AI - Stock Bot
-Hisse senedi piyasasi analiz robotu.
+Hisse senedi analiz robotu.
 """
 
+from config import CONFIG
 from finder import Finder
 from risk_manager import RiskManager
 from market_data import MarketData
@@ -11,13 +12,14 @@ from market_data import MarketData
 
 class StockBot:
 
-    def __init__(self, starting_balance=1000):
+    def __init__(self, starting_balance=None):
+
+        if starting_balance is None:
+            starting_balance = CONFIG.starting_capital
 
         self.finder = Finder(min_score=60)
 
         self.risk_manager = RiskManager(
-            risk_per_trade=0.01,
-            max_daily_loss=0.03,
             max_open_trades=3
         )
 
@@ -38,13 +40,16 @@ class StockBot:
 
     def scan_stock(self, symbol):
 
+        if "Stocks" not in CONFIG.supported_markets:
+            return None
+
         prices = self.market_data.get_stock_prices(
             symbol=symbol,
             period="5d",
             interval="1h"
         )
 
-        if not prices:
+        if prices is None:
             return None
 
         signal = self.finder.analyze_market(
@@ -52,14 +57,25 @@ class StockBot:
             prices
         )
 
-        if signal is None:
+        if not signal:
             return None
 
-        entry_price = signal["price"]
+        direction = signal.get("signal")
+
+        if direction not in ("BUY", "SELL"):
+            return None
+
+        entry_price = signal.get("price")
+
+        if not isinstance(entry_price, (int, float)):
+            return None
+
+        if entry_price <= 0:
+            return None
 
         stop_loss = (
             entry_price * 0.98
-            if signal["signal"] == "BUY"
+            if direction == "BUY"
             else entry_price * 1.02
         )
 
@@ -72,12 +88,16 @@ class StockBot:
         return {
             "market": "STOCKS",
             "symbol": symbol,
-            "signal": signal["signal"],
+            "signal": direction,
             "entry_price": entry_price,
             "stop_loss": round(stop_loss, 4),
             "position_size": position_size,
-            "score": signal["score"],
-            "approved": self.risk_manager.can_open_trade()
+            "score": signal.get("score", 0),
+            "approved": (
+                CONFIG.trading_mode == "PAPER"
+                and not CONFIG.emergency_stop
+                and self.risk_manager.can_open_trade()
+            )
         }
 
     def scan_all(self):
@@ -100,8 +120,8 @@ class StockBot:
 
 if __name__ == "__main__":
 
-    bot = StockBot(starting_balance=1000)
+    bot = StockBot()
 
-    print("STOCK BOT")
+    print("MULTITRADER AI - STOCK BOT")
     print(bot.scan_all())
-  
+    
