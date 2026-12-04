@@ -5,6 +5,7 @@ Forex, Crypto ve Borsa fiyat verilerini toplar.
 """
 
 import logging
+import math
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +15,31 @@ class MarketData:
     def __init__(self):
         self.crypto_exchange = None
 
-    def get_crypto_prices(self, symbol="BTC/USDT", timeframe="1h", limit=100):
+    @staticmethod
+    def validate_prices(prices):
+        if prices is None:
+            return []
+
+        valid_prices = []
+
+        for price in prices:
+            try:
+                value = float(price)
+
+                if math.isfinite(value) and value > 0:
+                    valid_prices.append(value)
+
+            except (TypeError, ValueError):
+                continue
+
+        return valid_prices
+
+    def get_crypto_prices(
+        self,
+        symbol="BTC/USDT",
+        timeframe="1h",
+        limit=100
+    ):
         try:
             import ccxt
 
@@ -29,32 +54,53 @@ class MarketData:
                 limit=limit
             )
 
-            return [float(candle[4]) for candle in candles]
+            prices = [
+                candle[4]
+                for candle in candles
+                if len(candle) >= 5
+            ]
+
+            return self.validate_prices(prices)
 
         except Exception as error:
             logger.error("Crypto data error: %s", error)
             return []
 
-    def get_stock_prices(self, symbol="AAPL", period="5d", interval="1h"):
+    def get_stock_prices(
+        self,
+        symbol="AAPL",
+        period="5d",
+        interval="1h"
+    ):
         try:
             import yfinance as yf
 
             stock = yf.Ticker(symbol)
+
             data = stock.history(
                 period=period,
-                interval=interval
+                interval=interval,
+                auto_adjust=True
             )
 
             if data.empty:
+                logger.warning("No stock data for %s", symbol)
                 return []
 
-            return [float(price) for price in data["Close"].dropna()]
+            prices = data["Close"].dropna().tolist()
+
+            return self.validate_prices(prices)
 
         except Exception as error:
             logger.error("Stock data error: %s", error)
             return []
 
-    def get_forex_prices(self, symbol="EURUSD=X", period="5d", interval="1h"):
+    def get_forex_prices(
+        self,
+        symbol="EURUSD=X",
+        period="5d",
+        interval="1h"
+    ):
         return self.get_stock_prices(
             symbol=symbol,
             period=period,
@@ -70,9 +116,12 @@ class MarketData:
 
 
 if __name__ == "__main__":
+
+    logging.basicConfig(level=logging.INFO)
+
     market = MarketData()
 
-    print("Kripto:", market.get_crypto_prices())
-    print("Borsa:", market.get_stock_prices())
-    print("Forex:", market.get_forex_prices())
-  
+    print("CRYPTO:", market.get_crypto_prices())
+    print("STOCKS:", market.get_stock_prices())
+    print("FOREX:", market.get_forex_prices())
+    
