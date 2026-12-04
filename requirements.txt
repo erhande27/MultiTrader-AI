@@ -1,9 +1,2 @@
-fastapi
-uvicorn
-pydantic
-python-dotenv
-pandas
-numpy
-yfinance
-ccxt
-requests
+ccxt>=4.4.0
+yfinance>=0.2.50
