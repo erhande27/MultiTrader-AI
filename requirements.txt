@@ -1,2 +1,7 @@
-ccxt>=4.4.0
-yfinance>=0.2.50
+pandas
+numpy
+requests
+yfinance
+ccxt
+python-dotenv
+scikit-learn
