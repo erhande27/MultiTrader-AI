@@ -7,6 +7,7 @@ Ana uygulama baslatma dosyasi.
 import json
 import logging
 
+from config import CONFIG
 from ai_brain import AIBrain
 
 
@@ -22,7 +23,18 @@ def main():
     print("   MULTI-MARKET TRADING SYSTEM")
     print("=" * 45)
 
-    brain = AIBrain(starting_balance=1000)
+    print("\nSistem ayarlari:")
+    print("Baslangic sermayesi:", CONFIG.starting_capital)
+    print("Islem modu:", CONFIG.trading_mode)
+    print("Gercek islem:", CONFIG.real_trading_enabled)
+    print("Acil durdurma:", CONFIG.emergency_stop)
+
+    if CONFIG.emergency_stop:
+        print("\nACIL DURDURMA AKTIF!")
+        print("Piyasa taramasi yapilmadi.")
+        return
+
+    brain = AIBrain()
 
     print("\nPiyasalar taraniyor...")
     print("Forex, Crypto ve Stocks")
