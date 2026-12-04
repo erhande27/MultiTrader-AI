@@ -1,9 +1,3 @@
-
-"""
-MultiTrader AI - Main Application
-Ana uygulama baslatma dosyasi.
-"""
-
 import json
 import logging
 
@@ -18,43 +12,28 @@ def main():
         format="%(asctime)s - %(levelname)s - %(message)s"
     )
 
-    print("=" * 45)
+    print("=" * 40)
     print("       MULTITRADER AI")
-    print("   MULTI-MARKET TRADING SYSTEM")
-    print("=" * 45)
+    print("=" * 40)
 
-    print("\nSistem ayarlari:")
-    print("Baslangic sermayesi:", CONFIG.starting_capital)
-    print("Islem modu:", CONFIG.trading_mode)
-    print("Gercek islem:", CONFIG.real_trading_enabled)
-    print("Acil durdurma:", CONFIG.emergency_stop)
+    print("Başlangıç sermayesi:", CONFIG.starting_capital)
+    print("Piyasalar:", CONFIG.supported_markets)
+    print("İşlem modu:", CONFIG.trading_mode)
 
     if CONFIG.emergency_stop:
-        print("\nACIL DURDURMA AKTIF!")
-        print("Piyasa taramasi yapilmadi.")
+        print("ACİL DURDURMA AKTİF!")
         return
 
     brain = AIBrain()
 
-    print("\nPiyasalar taraniyor...")
-    print("Forex, Crypto ve Stocks")
-
     report = brain.get_report()
 
-    print("\nANALIZ SONUCLARI")
-    print("-" * 45)
+    print("\nANALİZ RAPORU:")
+    print(json.dumps(report, indent=4, ensure_ascii=False))
 
-    print(json.dumps(
-        report,
-        indent=4,
-        ensure_ascii=False
-    ))
-
-    print("\nSistem analizini tamamladi.")
-    print("Gercek emir gonderimi: KAPALI")
-    print("=" * 45)
+    print("\nGerçek para ile işlem: KAPALI")
+    print("Sistem analiz modunda çalışıyor.")
 
 
 if __name__ == "__main__":
     main()
-    
