@@ -2,6 +2,7 @@
 """
 MultiTrader AI - Forex Bot
 Forex piyasasi icin sinyal analiz robotu.
+Risk Manager onayi zorunludur.
 """
 
 from config import CONFIG
@@ -40,6 +41,12 @@ class ForexBot:
         if "Forex" not in CONFIG.supported_markets:
             return None
 
+        if CONFIG.emergency_stop:
+            return None
+
+        if CONFIG.trading_mode != "PAPER":
+            return None
+
         prices = self.market_data.get_forex_prices(
             symbol=symbol,
             period="5d",
@@ -76,11 +83,27 @@ class ForexBot:
             else entry_price * 1.01
         )
 
-        position_size = self.risk_manager.calculate_position_size(
-            self.risk_manager.current_balance,
-            entry_price,
-            stop_loss
+        if direction == "BUY" and stop_loss >= entry_price:
+            return None
+
+        if direction == "SELL" and stop_loss <= entry_price:
+            return None
+
+        risk_decision = self.risk_manager.approve_trade(
+            entry_price=entry_price,
+            stop_loss=stop_loss,
+            leverage=1.0,
+            data_reliable=True
         )
+
+        if not risk_decision.approved:
+            return {
+                "market": "FOREX",
+                "symbol": symbol,
+                "signal": direction,
+                "approved": False,
+                "reason": risk_decision.reason
+            }
 
         return {
             "market": "FOREX",
@@ -88,18 +111,22 @@ class ForexBot:
             "signal": direction,
             "entry_price": entry_price,
             "stop_loss": round(stop_loss, 6),
-            "position_size": position_size,
+            "position_size": risk_decision.position_size,
+            "risk_amount": risk_decision.risk_amount,
             "score": signal.get("score", 0),
-            "approved": (
-                CONFIG.trading_mode == "PAPER"
-                and not CONFIG.emergency_stop
-                and self.risk_manager.can_open_trade()
-            )
+            "approved": risk_decision.approved,
+            "reason": risk_decision.reason
         }
 
     def scan_all(self):
 
         results = []
+
+        if CONFIG.emergency_stop:
+            return results
+
+        if CONFIG.trading_mode != "PAPER":
+            return results
 
         for pair in self.forex_pairs:
 
