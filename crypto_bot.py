@@ -4,6 +4,7 @@ MultiTrader AI - Crypto Bot
 Kripto para piyasasi analiz robotu.
 """
 
+from config import CONFIG
 from finder import Finder
 from risk_manager import RiskManager
 from market_data import MarketData
@@ -11,13 +12,14 @@ from market_data import MarketData
 
 class CryptoBot:
 
-    def __init__(self, starting_balance=1000):
+    def __init__(self, starting_balance=None):
+
+        if starting_balance is None:
+            starting_balance = CONFIG.starting_capital
 
         self.finder = Finder(min_score=60)
 
         self.risk_manager = RiskManager(
-            risk_per_trade=0.01,
-            max_daily_loss=0.03,
             max_open_trades=3
         )
 
@@ -38,6 +40,9 @@ class CryptoBot:
 
     def scan_pair(self, symbol):
 
+        if "Crypto" not in CONFIG.supported_markets:
+            return None
+
         prices = self.market_data.get_crypto_prices(
             symbol=symbol,
             timeframe="1h",
@@ -52,15 +57,27 @@ class CryptoBot:
             prices
         )
 
-        if signal is None:
+        if not signal:
             return None
 
-        entry_price = signal["price"]
+        direction = signal.get("signal")
 
-        if signal["signal"] == "BUY":
-            stop_loss = entry_price * 0.98
-        else:
-            stop_loss = entry_price * 1.02
+        if direction not in ("BUY", "SELL"):
+            return None
+
+        entry_price = signal.get("price")
+
+        if not isinstance(entry_price, (int, float)):
+            return None
+
+        if entry_price <= 0:
+            return None
+
+        stop_loss = (
+            entry_price * 0.98
+            if direction == "BUY"
+            else entry_price * 1.02
+        )
 
         position_size = self.risk_manager.calculate_position_size(
             self.risk_manager.current_balance,
@@ -71,12 +88,16 @@ class CryptoBot:
         return {
             "market": "CRYPTO",
             "symbol": symbol,
-            "signal": signal["signal"],
+            "signal": direction,
             "entry_price": entry_price,
             "stop_loss": round(stop_loss, 8),
             "position_size": position_size,
-            "score": signal["score"],
-            "approved": self.risk_manager.can_open_trade()
+            "score": signal.get("score", 0),
+            "approved": (
+                CONFIG.trading_mode == "PAPER"
+                and not CONFIG.emergency_stop
+                and self.risk_manager.can_open_trade()
+            )
         }
 
     def scan_all(self):
@@ -90,13 +111,17 @@ class CryptoBot:
             if result and result["approved"]:
                 results.append(result)
 
-        return results
+        return sorted(
+            results,
+            key=lambda item: item["score"],
+            reverse=True
+        )
 
 
 if __name__ == "__main__":
 
-    bot = CryptoBot(starting_balance=1000)
+    bot = CryptoBot()
 
-    print("CRYPTO BOT")
+    print("MULTITRADER AI - CRYPTO BOT")
     print(bot.scan_all())
-  
+    
