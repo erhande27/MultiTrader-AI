@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+pandas
+numpy
+yfinance
+ccxt
+requests
