@@ -8,5 +8,6 @@
   "peak": 1000.0,
   "halted": false,
   "last_entry": {},
-  "cooldown": {}
+  "cooldown": {},
+  "data_alerts": {}
 }
