@@ -17,7 +17,7 @@ def day_of(t):
     return datetime.fromtimestamp(t, timezone.utc).date().isoformat()
 
 
-def run_once(state, fetch, now=None, cfg=CONFIG):
+def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
     now = now or time.time()
     data = {}
     wanted = dict((s, m) for m, s in cfg.symbols)
@@ -75,6 +75,11 @@ def run_once(state, fetch, now=None, cfg=CONFIG):
                 continue
             if candles[-1][4] < closed[-1][4] - signal["atr"]:
                 continue  # sinyalden sonra fiyat sert dusmus
+            if veto:
+                reason = veto(state, symbol, wanted[symbol], candles[-1][4], signal["atr"], now)
+                if reason:
+                    log.info("ALIM REDDEDILDI %s: %s", symbol, reason)
+                    continue
             p = broker.buy(state, symbol, candles[-1][4], signal["atr"], closed[-1][0],
                            for_market(cfg, wanted[symbol]))
             if p:
