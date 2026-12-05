@@ -1,0 +1,40 @@
+name: KendiBotun
+on:
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: Strateji sec (bos = mevcutlari calistir)
+        type: choice
+        default: ""
+        options: ["", ema, trend, breakout, rsi, macd, stochastic, williams, cci, roc, awesome, ultimate, mfi, chaikin, pusula, zincir, joker]
+  schedule:
+    - cron: "20 */4 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: ozel
+jobs:
+  ozel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python mybot.py
+        env:
+          STRATEGY: ${{ inputs.strategy }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Kaydet
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for f in PANEL.md ozel_*.json; do test -f "$f" && git add "$f"; done
+          git diff --cached --quiet && exit 0
+          git commit -m "Panel guncellendi"
+          git pull --rebase
+          git push
