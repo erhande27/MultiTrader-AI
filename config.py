@@ -1,5 +1,5 @@
 """Tum ayarlar burada. Sistem yalnizca SANAL islem yapar."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -13,7 +13,8 @@ class Config:
     fee_rate: float = 0.001
     slippage: float = 0.0005
 
-    timeframe_seconds: int = 3600       # 1 saatlik mum
+    strategy: str = "ema"               # ema, trend veya breakout
+    timeframe_seconds: int = 3600       # 3600 = 1 saat, 14400 = 4 saat
     max_data_age_candles: int = 3       # daha eski veriyle islem yapilmaz
     scan_interval_seconds: int = 300
 
@@ -29,6 +30,20 @@ class Config:
         ("stock", "AAPL"), ("stock", "MSFT"), ("stock", "NVDA"),
         ("forex", "EURUSD=X"), ("forex", "GBPUSD=X"), ("forex", "AUDUSD=X"),
     )
+
+
+# VARSAYIM olan maliyetler (komisyon, kayma). Kendi aracinizinkine gore degistirin.
+COSTS = {
+    "crypto": (0.001, 0.0005),
+    "yahoo": (0.001, 0.0005),     # Yahoo'dan gelen kripto
+    "stock": (0.0001, 0.0005),
+    "forex": (0.00002, 0.0001),
+}
+
+
+def for_market(cfg, market):
+    fee, slip = COSTS.get(market, (cfg.fee_rate, cfg.slippage))
+    return replace(cfg, fee_rate=fee, slippage=slip)
 
 
 CONFIG = Config()

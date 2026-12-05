@@ -1,4 +1,4 @@
-"""EMA trend + RSI giris, trend donusunde cikis. Mum: (zaman, acilis, yuksek, dusuk, kapanis)."""
+"""Uc strateji: ema, trend, breakout. Mum: (zaman, acilis, yuksek, dusuk, kapanis)."""
 MIN_CANDLES = 60
 
 
@@ -31,18 +31,34 @@ def atr(candles, period=14):
     return result
 
 
-def analyze(candles):
+NAMES = ("ema", "trend", "breakout")
+WINDOW = 400
+
+
+def analyze(candles, name="ema"):
     """Yalnizca KAPANMIS mumlar verilmelidir."""
-    if len(candles) < MIN_CANDLES:
+    if name not in NAMES:
+        raise ValueError(f"Bilinmeyen strateji: {name}")
+    if len(candles) < (MIN_CANDLES if name == "ema" else 220):
         return {"action": "HOLD", "atr": 0.0, "score": 0.0}
-    window = candles[-200:]
+    window = candles[-WINDOW:]
     closes = [c[4] for c in window]
-    fast, slow = ema(closes, 20), ema(closes, 50)
-    strength, volatility = rsi(closes), atr(window)
+    close, volatility = closes[-1], atr(window)
     action = "HOLD"
-    if fast > slow and closes[-1] > fast and 50 < strength < 70 and volatility > 0:
-        action = "BUY"
-    elif fast < slow:
-        action = "SELL"
-    score = (fast - slow) / volatility if volatility > 0 else 0.0
+    if name == "breakout":
+        long_trend = ema(closes, 200)
+        if close < min(c[3] for c in window[-25:-1]):
+            action = "SELL"
+        elif close > long_trend and volatility > 0 and close > max(c[2] for c in window[-49:-1]):
+            action = "BUY"
+        score = (close - long_trend) / volatility if volatility > 0 else 0.0
+    else:
+        fast, slow, strength = ema(closes, 20), ema(closes, 50), rsi(closes)
+        if fast > slow and close > fast and 50 < strength < 70 and volatility > 0:
+            action = "BUY"
+            if name == "trend" and close <= ema(closes, 200):
+                action = "HOLD"
+        elif fast < slow:
+            action = "SELL"
+        score = (fast - slow) / volatility if volatility > 0 else 0.0
     return {"action": action, "atr": volatility, "score": score}

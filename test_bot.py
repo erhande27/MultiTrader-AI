@@ -7,6 +7,7 @@ import backtester
 import bot
 import broker
 import market_data
+import research
 import risk_manager
 import strategy
 from config import CONFIG
@@ -101,6 +102,25 @@ class Tests(unittest.TestCase):
             r = backtester.run("X", market_data.demo(seed, 800, NOW))
             self.assertGreater(r["son_bakiye"], 900)
             self.assertLess(r["en_buyuk_dusus_%"], 8)
+
+    def test_resample(self):
+        rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
+        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3), (14400, 3, 4, 2, 4)])
+
+    def test_strategies_and_report(self):
+        rows = market_data.demo(1, 2400, NOW)
+        for name in strategy.NAMES:
+            self.assertIn(strategy.analyze(rows, name)["action"], ("BUY", "SELL", "HOLD"))
+        text = research.report({"X": ("forex", rows)})
+        self.assertIn("SONUC", text)
+        self.assertIn("X", text)
+
+    def test_test_period_not_used_for_selection(self):
+        rows = market_data.demo(2, 2400, NOW)
+        cut = int(len(rows) * research.TRAIN)
+        changed = rows[:cut] + [(r[0], *(x * 3 for x in r[1:])) for r in rows[cut:]]
+        pick = lambda d: research.choose({"X": ("stock", d)})[0]
+        self.assertEqual(pick(rows), pick(changed))
 
 
 if __name__ == "__main__":

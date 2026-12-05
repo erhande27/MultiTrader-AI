@@ -15,7 +15,11 @@
 
 Python 3.9 veya ustu gerekir.
 
-## Strateji
+## Karsilastirma
+`python main.py backtest`: 3 strateji x 2 zaman dilimi; secim ilk %60 veride, sinama son %40 veride.
+Secilen ayari `config.py` icine elle yazin. Maliyetler `config.py` COSTS icinde varsayimdir.
+
+## Strateji (varsayilan: ema)
 - Alis: EMA20 > EMA50, fiyat EMA20 ustunde, RSI 50-70
 - Satis: stop (2 x ATR), kar al (riskin 2 kati) veya EMA20 < EMA50
 - Yalnizca alis yonlu (aciga satis yok)

@@ -5,9 +5,10 @@ import time
 from datetime import datetime, timezone
 
 import broker
+import market_data
 import risk_manager
 import strategy
-from config import CONFIG
+from config import CONFIG, for_market
 
 log = logging.getLogger(__name__)
 
@@ -24,12 +25,12 @@ def run_once(state, fetch, now=None, cfg=CONFIG):
         if symbol not in wanted:
             log.warning("%s listede yok, takip edilemiyor", symbol)
     for symbol, market in wanted.items():
-        candles = fetch(market, symbol)
+        candles = market_data.resample(fetch(market, symbol), cfg.timeframe_seconds)
         if not candles or now - candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
             log.info("%s: veri yok veya eski (piyasa kapali olabilir)", symbol)
             continue
         closed = [c for c in candles if c[0] + cfg.timeframe_seconds <= now]
-        data[symbol] = (candles, closed, strategy.analyze(closed))
+        data[symbol] = (candles, closed, strategy.analyze(closed, cfg.strategy))
 
     # 1) Once cikislar
     for symbol in list(state["positions"]):
@@ -53,7 +54,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG):
             hit = price, "TREND_DONDU"
         p["last_price"] = price
         if hit:
-            t = broker.sell(state, symbol, hit[0], hit[1], int(now), cfg)
+            t = broker.sell(state, symbol, hit[0], hit[1], int(now), for_market(cfg, wanted[symbol]))
             # cikisin oldugu saat mumu kapanmadan geri alim yok
             state["cooldown"][symbol] = candles[-1][0]
             log.info("SATIS %s %s K/Z: %.2f", symbol, t["reason"], t["pnl"])
@@ -74,7 +75,8 @@ def run_once(state, fetch, now=None, cfg=CONFIG):
                 continue
             if candles[-1][4] < closed[-1][4] - signal["atr"]:
                 continue  # sinyalden sonra fiyat sert dusmus
-            p = broker.buy(state, symbol, candles[-1][4], signal["atr"], closed[-1][0], cfg)
+            p = broker.buy(state, symbol, candles[-1][4], signal["atr"], closed[-1][0],
+                           for_market(cfg, wanted[symbol]))
             if p:
                 p["opened"] = p["checked"] = candles[-1][0]
                 state["last_entry"][symbol] = closed[-1][0]

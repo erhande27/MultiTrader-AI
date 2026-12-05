@@ -2,7 +2,7 @@
 python main.py demo       internetsiz, SAHTE veriyle deneme
 python main.py once       canli veriyle tek tur (sanal islem)
 python main.py loop       surekli calisir (Ctrl+C ile durur)
-python main.py backtest   gecmis veri testi
+python main.py backtest   stratejileri karsilastirir (egitim/test ayrimli)
 python main.py status     sanal hesap durumu
 """
 import logging
@@ -14,6 +14,7 @@ import backtester
 import bot
 import broker
 import market_data
+import research
 from config import CONFIG
 
 
@@ -24,13 +25,18 @@ def main(command):
         for _, symbol in CONFIG.symbols:
             print(backtester.run(symbol, market_data.demo(zlib.crc32(symbol.encode()))))
     elif command == "backtest":
+        data = {}
         for market, symbol in CONFIG.symbols:
-            candles = market_data.fetch(market, symbol)
-            print(backtester.run(symbol, candles) if len(candles) > 100 else f"{symbol}: yetersiz veri")
+            candles = market_data.fetch(market, symbol, 20000)
+            if len(candles) > 2000:
+                data[symbol] = (market, candles)
+            else:
+                print(f"{symbol}: yetersiz veri, atlandi")
+        print(research.report(data))
     elif command in ("once", "loop"):
         while True:
             state = broker.load(CONFIG.state_file)
-            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 300)))
+            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 1000)))
             broker.save(state, CONFIG.state_file)
             if command == "once":
                 break

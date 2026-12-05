@@ -33,6 +33,21 @@ def fetch(market, symbol, limit=1000):
         return []
 
 
+def resample(candles, seconds):
+    """1 saatlik mumlari daha uzun mumlara birlestirir."""
+    if seconds == 3600:
+        return candles
+    out = []
+    for t, o, h, l, c in candles:
+        start = t - t % seconds
+        if out and out[-1][0] == start:
+            p = out[-1]
+            out[-1] = (start, p[1], max(p[2], h), min(p[3], l), c)
+        else:
+            out.append((start, o, h, l, c))
+    return out
+
+
 def demo(seed, count=1500, now=None):
     """Internetsiz deneme icin SAHTE veri."""
     import random

@@ -6,12 +6,12 @@ from bot import day_of
 from config import CONFIG
 
 
-def run(symbol, candles, cfg=CONFIG):
+def run(symbol, candles, cfg=CONFIG, start=0):
     state = broker.new_state(cfg)
     curve = [cfg.starting_capital]
-    for i in range(strategy.MIN_CANDLES, len(candles)):
+    for i in range(max(start, strategy.MIN_CANDLES), len(candles)):
         candle = candles[i]
-        signal = strategy.analyze(candles[max(0, i - 200):i])  # gelecegi gormez
+        signal = strategy.analyze(candles[max(0, i - strategy.WINDOW):i], cfg.strategy)  # gelecegi gormez
         p = state["positions"].get(symbol)
         if p and signal["action"] == "SELL":
             broker.sell(state, symbol, candle[1], "TREND_DONDU", candle[0], cfg)
