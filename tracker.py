@@ -6,7 +6,9 @@ START ve WEIGHTS degerlerini izleme sirasinda DEGISTIRMEYIN.
 """
 import math
 import os
-from datetime import datetime, timezone
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timezone
 
 from daily import COST, PERIOD, positions
 
@@ -59,6 +61,47 @@ def report(data):
     return "\n".join(lines)
 
 
+def changes(data, today):
+    """Dun kapanan mumda sinyali degisen varliklar. Ayni degisim tekrar bildirilmez."""
+    found = []
+    for symbol in WEIGHTS:
+        rows = data[symbol]
+        if (date.fromisoformat(today) - date.fromisoformat(rows[-1][0])).days != 1:
+            continue
+        held = positions([r[1] for r in rows])
+        if held[-1] != held[-2]:
+            state = "YATIRIMA GIR" if held[-1] else "NAKITE GEC"
+            found.append(f"{symbol}: {state} (kapanis {rows[-1][1]:.2f}, {rows[-1][0]})")
+    return found
+
+
+def message(data, today, manual):
+    """Gonderilecek metin; bildirilecek bir sey yoksa None."""
+    found = changes(data, today)
+    if found:
+        return "Sinyal degisti (SANAL takip):\n" + "\n".join(found)
+    if manual:
+        status = [f"{s}: {'YATIRIMDA' if positions([r[1] for r in data[s]])[-1] else 'NAKITTE'}"
+                  for s in WEIGHTS]
+        return "Deneme mesaji. Guncel durum:\n" + "\n".join(status)
+    return None
+
+
+def send(text):
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat:
+        raise SystemExit("Telegram ayarli degil: TELEGRAM_TOKEN / TELEGRAM_CHAT_ID eksik")
+    body = urllib.parse.urlencode({"chat_id": chat, "text": text}).encode()
+    try:
+        urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=30)
+    except Exception as error:
+        # adres anahtari icerdigi icin yazdirilmaz
+        code = getattr(error, "code", type(error).__name__)
+        raise SystemExit(f"Telegram mesaji gonderilemedi: {code}") from None
+    print("Telegram mesaji gonderildi")
+
+
 def main():
     import yfinance as yf
     today = datetime.now(timezone.utc).date().isoformat()
@@ -79,6 +122,9 @@ def main():
     if summary:
         with open(summary, "a", encoding="utf-8") as file:
             file.write(text + "\n")
+    note = message(data, today, os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
+    if note:
+        send(note)
 
 
 if __name__ == "__main__":

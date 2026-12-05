@@ -29,6 +29,18 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(sum(tracker.WEIGHTS.values()), 1)
         self.assertIn("1000.00", tracker.report({s: rows(300, 1.001) for s in tracker.WEIGHTS}))
 
+    def test_notify_only_on_new_change(self):
+        base = [r for r in rows(300, 0.999)]
+        last = base[-1]
+        jump = base[:-1] + [(last[0], last[1] * 2)]
+        data = {s: jump for s in tracker.WEIGHTS}
+        next_day = (date.fromisoformat(last[0]) + timedelta(1)).isoformat()
+        later = (date.fromisoformat(last[0]) + timedelta(2)).isoformat()
+        self.assertEqual(len(tracker.changes(data, next_day)), len(tracker.WEIGHTS))
+        self.assertEqual(tracker.changes(data, later), [])
+        self.assertIsNone(tracker.message(data, later, False))
+        self.assertIn("Deneme", tracker.message(data, later, True))
+
 
 if __name__ == "__main__":
     unittest.main()
