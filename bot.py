@@ -17,6 +17,36 @@ def day_of(t):
     return datetime.fromtimestamp(t, timezone.utc).date().isoformat()
 
 
+def adjust_for_corporate_action(p, closed):
+    """Hisse bolunmesi/temettude kaynak GECMIS fiyatlari da degistirir.
+    Daha once gorulen mumun yeni degeri farkliysa pozisyon ayni oranda duzeltilir."""
+    if "ref" not in p:
+        return
+    when, old = p["ref"]
+    new = next((c[4] for c in reversed(closed) if c[0] == when), None)
+    if new is None or abs(new / old - 1) < 0.001:
+        return
+    ratio = new / old
+    for key in ("entry", "stop", "target", "last_price", "seen_low", "seen_high"):
+        if key in p:
+            p[key] *= ratio
+    p["qty"] /= ratio
+    p["ref"] = [when, new]
+    log.warning("Fiyat gecmisi degismis (bolunme/temettu), pozisyon %.4f oraniyla duzeltildi", ratio)
+
+
+def entry_candle_hit(p, candle):
+    """Alim mumunda ALIMDAN SONRA olusan yeni dip/tepe stop veya hedefe degdi mi?"""
+    if "seen_low" not in p:
+        return None
+    _, _, high, low, _ = candle
+    if low < p["seen_low"] and low <= p["stop"]:
+        return p["stop"], "STOP"
+    if high > p["seen_high"] and high >= p["target"]:
+        return p["target"], "KAR_AL"
+    return None
+
+
 def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
     now = now or time.time()
     data = {}
@@ -38,8 +68,14 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             continue
         candles, closed, signal = data[symbol]
         p = state["positions"][symbol]
+        if wanted.get(symbol) == "stock":
+            adjust_for_corporate_action(p, closed)
         price, hit = candles[-1][4], None
         for candle in candles:
+            if candle[0] == p["opened"]:
+                hit = entry_candle_hit(p, candle)
+                if hit:
+                    break
             # giristen sonraki mumlar (kapali kalinan sure dahil)
             if candle[0] > p["opened"] and candle[0] >= p["checked"]:
                 hit = broker.exit_price(p, candle)
@@ -53,6 +89,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
         if not hit and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
             hit = price, "TREND_DONDU"
         p["last_price"] = price
+        p["ref"] = [closed[-1][0], closed[-1][4]]
         if hit:
             t = broker.sell(state, symbol, hit[0], hit[1], int(now), for_market(cfg, wanted[symbol]))
             # cikisin oldugu saat mumu kapanmadan geri alim yok
@@ -84,6 +121,8 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                            for_market(cfg, wanted[symbol]))
             if p:
                 p["opened"] = p["checked"] = candles[-1][0]
+                p["seen_high"], p["seen_low"] = candles[-1][2], candles[-1][3]
+                p["ref"] = [closed[-1][0], closed[-1][4]]
                 state["last_entry"][symbol] = closed[-1][0]
                 log.info("ALIS %s fiyat %.5f stop %.5f hedef %.5f", symbol, p["entry"], p["stop"], p["target"])
     return {"bakiye": round(broker.equity(state), 2), "nakit": round(state["cash"], 2),
