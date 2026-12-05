@@ -13,3 +13,6 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python lab.py
       - run: python live.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
