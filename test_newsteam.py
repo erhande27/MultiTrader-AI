@@ -1,0 +1,59 @@
+import unittest
+from dataclasses import replace
+
+import broker
+import newsteam
+from test_bot import NOW, rising
+
+CFG = replace(newsteam.CFG, strategy="ema", timeframe_seconds=3600,
+              symbols=(("yahoo", "X"),), stop_file="yok-boyle-dosya")
+BAD = ["Exchange hacked", "Fraud probe", "Lawsuit filed"]
+
+
+class Tests(unittest.TestCase):
+    def run_cycle(self, state, titles, rows=None, now=NOW, general=()):
+        rows = rows or rising()
+        return newsteam.cycle(state, lambda m, s: rows, (list(general), 3, {"X": titles}), now, CFG)
+
+    def test_analyst_needs_two_distinct(self):
+        self.assertEqual(newsteam.analyze(["hack", "hack"])["mood"], "NOTR")
+        self.assertEqual(newsteam.analyze(BAD)["mood"], "OLUMSUZ")
+        self.assertEqual(newsteam.analyze(["Shares surge", "Analyst upgrade"])["mood"], "OLUMLU")
+        self.assertEqual(newsteam.analyze(None)["mood"], "YOK")
+
+    def test_budget(self):
+        self.assertEqual(newsteam.budget([], 3), ("NORMAL", 1.0))
+        self.assertEqual(newsteam.budget([], 0)[1], 0.5)
+        self.assertEqual(newsteam.budget(["market crash", "bank collapse", "invasion"], 3)[1], 0)
+
+    def test_buys_and_halves_size_on_caution(self):
+        a, b = broker.new_state(CFG), broker.new_state(CFG)
+        self.assertTrue(self.run_cycle(a, [])[0])
+        self.run_cycle(b, [], general=["Financial crisis fears"])
+        self.assertLess(b["positions"]["X"]["qty"], a["positions"]["X"]["qty"])
+
+    def test_bad_news_blocks_buy(self):
+        s = broker.new_state(CFG)
+        events, rejected, _ = self.run_cycle(s, BAD)
+        self.assertEqual((events, s["positions"]), ([], {}))
+        self.assertTrue(rejected)
+
+    def test_alarm_needs_news_and_price(self):
+        s = broker.new_state(CFG)
+        self.run_cycle(s, [])
+        self.run_cycle(s, BAD, now=NOW + 60)
+        self.assertIn("X", s["positions"])  # fiyat dusmedi: satmaz
+        p = s["positions"]["X"]
+        price = p["entry"] - 0.7 * (p["entry"] - p["stop"])
+        rows = rising()
+        t, o, h, low, c = rows[-1]
+        dipped = rows[:-1] + [(t, o, h, min(low, price), price)]
+        self.run_cycle(s, [], dipped, NOW + 90)
+        self.assertIn("X", s["positions"])  # haber yok: satmaz
+        events = self.run_cycle(s, BAD, dipped, NOW + 120)[0]
+        self.assertIn("HABER_ALARMI", events[0])
+        self.assertEqual(s["positions"], {})
+
+
+if __name__ == "__main__":
+    unittest.main()
