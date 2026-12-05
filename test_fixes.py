@@ -39,6 +39,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(state["trades"][0]["reason"], "STOP")
         self.assertAlmostEqual(state["trades"][0]["exit"], 98 * (1 - .0005))
 
+    def test_late_exit_uses_worse_current_price(self):
+        cfg = cfg_for("yahoo")
+        state = opened(cfg, (BASE, 100, 100.5, 99.5, 100))
+        rows = flat() + [(BASE, 100, 100.5, 90, 95), (BASE + H, 95, 95.5, 94, 95)]
+        self.run_with(state, rows, BASE + H + 10, cfg)
+        self.assertAlmostEqual(state["trades"][0]["exit"], 95 * (1 - .0005))
+
     def test_dip_before_entry_is_ignored(self):
         cfg = cfg_for("yahoo")
         state = opened(cfg, (BASE, 100, 100.5, 90, 100))

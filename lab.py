@@ -9,6 +9,7 @@ from dataclasses import replace
 
 import broker
 import joker
+import simulate
 import risk_manager
 import strategy
 from bot import day_of
@@ -320,12 +321,15 @@ def report(data):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    data = {}
+    data, hourly = {}, {}
     for market, symbol in CONFIG.symbols:
-        rows = resample(fetch(symbol))
-        if rows:
-            data[symbol] = (market, rows)
+        raw = fetch(symbol)
+        if raw:
+            hourly[symbol] = [r[:5] for r in raw]
+            data[symbol] = (market, resample(raw))
     text = report(data)
+    if data:
+        text += "\n\n" + simulate.report(hourly)
     print(text)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:

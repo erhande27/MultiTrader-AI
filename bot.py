@@ -88,6 +88,9 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             hit = price, "KAR_AL"
         if not hit and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
             hit = price, "TREND_DONDU"
+        if hit:
+            # borsada bekleyen emir yok: gec fark edilen cikis, simdiki fiyat daha kotuyse ondan
+            hit = min(hit[0], price), hit[1]
         p["last_price"] = price
         p["ref"] = [closed[-1][0], closed[-1][4]]
         if hit:
