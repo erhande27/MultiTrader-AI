@@ -128,4 +128,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import alerts
+    alerts.run("Takip botu", main)

@@ -9,6 +9,7 @@ import time
 from dataclasses import replace
 from types import SimpleNamespace
 
+import alerts
 import bot
 import broker
 import guards
@@ -83,6 +84,8 @@ def main():
         for name in names:
             state = broker.load(path_of(name), CFG)
             events = step(state, name, hourly, time.time(), replace(CFG, state_file=path_of(name)))
+            latest = {s: rows[-1][0] if rows else None for s, rows in hourly.items()}
+            events += alerts.warnings(state, latest, CFG.symbols, time.time())
             broker.save(state, path_of(name))
             text = "\n".join([f"KENDI BOTUN: {name} (SANAL)", *events,
                               f"Sanal bakiye: {broker.equity(state):.2f} $",
@@ -99,4 +102,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    alerts.run("Kendi botun", main)

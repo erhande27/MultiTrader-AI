@@ -9,6 +9,7 @@ import os
 import time
 from dataclasses import replace
 
+import alerts
 import bot
 import broker
 import guards
@@ -56,11 +57,12 @@ def summary(result):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    received = []
+    received, latest = [], {}
 
     def fetch(market, symbol):
         candles = market_data.fetch(market, symbol, 1000)
         received.append(bool(candles))
+        latest[symbol] = candles[-1][0] if candles else None
         return candles
 
     state = broker.load(CFG.state_file, CFG)
@@ -68,6 +70,7 @@ def main():
     result, events = step(state, fetch, veto=make_veto(rejected, CFG))
     if not any(received):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
+    events += alerts.warnings(state, latest, CFG.symbols, time.time())
     # once kaydet: bildirim hatasi islemi kaybettirmesin
     broker.save(state, CFG.state_file)
     text = summary(result)
@@ -92,4 +95,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    alerts.run("Al-sat botu", main)

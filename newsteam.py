@@ -10,6 +10,7 @@ import time
 import urllib.request
 from dataclasses import replace
 
+import alerts
 import broker
 import guards
 import market_data
@@ -163,11 +164,12 @@ def comparison():
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     now = time.time()
-    received = []
+    received, latest = [], {}
 
     def fetch(market, symbol):
         candles = market_data.fetch(market, symbol, 1000)
         received.append(bool(candles))
+        latest[symbol] = candles[-1][0] if candles else None
         return candles
 
     state = broker.load(CFG.state_file, CFG)
@@ -175,6 +177,7 @@ def main():
     events, rejected, text = cycle(state, fetch, collected, now)
     if not any(received):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
+    events += alerts.warnings(state, latest, CFG.symbols, now)
     broker.save(state, CFG.state_file)
     full = "\n".join(["HABER EKIBI (SANAL)", *events, text + comparison(), *rejected])
     print(full)
@@ -187,4 +190,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    alerts.run("Haber ekibi", main)
