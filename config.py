@@ -25,7 +25,7 @@ class Config:
 
     # Yalnizca USD karsiligi pariteler (kur donusumu gerekmesin diye)
     symbols: tuple = (
-        ("crypto", "BTC/USDT"), ("crypto", "ETH/USDT"), ("crypto", "SOL/USDT"),
+        ("yahoo", "BTC-USD"), ("yahoo", "ETH-USD"), ("yahoo", "SOL-USD"),
         ("stock", "AAPL"), ("stock", "MSFT"), ("stock", "NVDA"),
         ("forex", "EURUSD=X"), ("forex", "GBPUSD=X"), ("forex", "AUDUSD=X"),
     )
