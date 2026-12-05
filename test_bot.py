@@ -1,0 +1,107 @@
+import os
+import tempfile
+import unittest
+from dataclasses import replace
+
+import backtester
+import bot
+import broker
+import market_data
+import risk_manager
+import strategy
+from config import CONFIG
+
+NOW = 1_750_000_000 // 3600 * 3600 + 10
+
+
+def rising(count=120):
+    rows = []
+    price = 100.0
+    for i in range(count):
+        close = price + (1.0 if i % 3 else -1.0)
+        rows.append((NOW - 10 - (count - 1 - i) * 3600, price, max(price, close) + .2, min(price, close) - .2, close))
+        price = close
+    return rows
+
+
+class Tests(unittest.TestCase):
+    cfg = replace(CONFIG, stop_file="yok-boyle-dosya")
+
+    def test_buy_then_sell(self):
+        s = broker.new_state(self.cfg)
+        self.assertIsNotNone(broker.buy(s, "X", 100, 1, 1, self.cfg))
+        broker.sell(s, "X", 103, "T", 2, self.cfg)
+        self.assertEqual(s["positions"], {})
+        self.assertAlmostEqual(s["cash"], 1000 + s["trades"][0]["pnl"])
+
+    def test_stop_loss_within_risk(self):
+        s = broker.new_state(self.cfg)
+        p = broker.buy(s, "X", 100, 1, 1, self.cfg)
+        t = broker.sell(s, "X", p["stop"], "STOP", 2, self.cfg)
+        self.assertLessEqual(-t["pnl"], 5.0000001)
+
+    def test_limits(self):
+        s = broker.new_state(self.cfg)
+        for n in "ABCDE":
+            broker.buy(s, n, 100, 1, 1, self.cfg)
+        self.assertEqual(len(s["positions"]), 3)
+        self.assertLessEqual(sum(p["qty"] * p["entry"] for p in s["positions"].values()), 1000)
+
+    def test_daily_and_total_limits(self):
+        s = broker.new_state(self.cfg)
+        risk_manager.update_limits(s, 1000, "d1")
+        risk_manager.update_limits(s, 975, "d1")
+        self.assertIsNotNone(risk_manager.block_reason(s, 975))
+        risk_manager.update_limits(s, 975, "d2")
+        self.assertIsNone(risk_manager.block_reason(s, 975))
+        risk_manager.update_limits(s, 949, "d3")
+        risk_manager.update_limits(s, 999, "d4")
+        self.assertTrue(s["halted"])
+
+    def test_gap_and_both_hit(self):
+        p = {"stop": 98, "target": 104}
+        self.assertEqual(broker.exit_price(p, (0, 95, 96, 94, 95)), (95, "STOP"))
+        self.assertEqual(broker.exit_price(p, (0, 100, 105, 97, 100)), (98, "STOP"))
+
+    def test_bot_buys_once_and_stops_out(self):
+        rows, s = rising(), broker.new_state(self.cfg)
+        self.assertEqual(strategy.analyze(rows[:-1])["action"], "BUY")
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        bot.run_once(s, lambda m, n: rows, NOW, cfg)
+        bot.run_once(s, lambda m, n: rows, NOW + 60, cfg)
+        self.assertEqual(list(s["positions"]), ["X"])
+        self.assertEqual(s["trades"], [])
+        last = rows[-1][4]
+        crash = rows + [(rows[-1][0] + 3600, last, last, last * .8, last * .8)]
+        bot.run_once(s, lambda m, n: crash, NOW + 3600, cfg)
+        self.assertEqual(s["trades"][0]["reason"], "STOP")
+        self.assertEqual(s["positions"], {})
+        bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
+        self.assertEqual(s["positions"], {})
+
+    def test_stale_data_and_stop_file(self):
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        s = broker.new_state(cfg)
+        bot.run_once(s, lambda m, n: rising(), NOW + 86400, cfg)
+        self.assertEqual(s["positions"], {})
+        with tempfile.NamedTemporaryFile() as f:
+            bot.run_once(s, lambda m, n: rising(), NOW, replace(cfg, stop_file=f.name))
+        self.assertEqual(s["positions"], {})
+
+    def test_save_load(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "s.json")
+            s = broker.new_state()
+            broker.buy(s, "X", 100, 1, 1)
+            broker.save(s, path)
+            self.assertEqual(broker.load(path), s)
+
+    def test_backtest(self):
+        for seed in range(20):
+            r = backtester.run("X", market_data.demo(seed, 800, NOW))
+            self.assertGreater(r["son_bakiye"], 900)
+            self.assertLess(r["en_buyuk_dusus_%"], 8)
+
+
+if __name__ == "__main__":
+    unittest.main()

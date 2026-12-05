@@ -1,7 +1,2 @@
-pandas
-numpy
-requests
-yfinance
 ccxt
-python-dotenv
-scikit-learn
+yfinance
