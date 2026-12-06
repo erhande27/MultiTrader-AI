@@ -1,5 +1,5 @@
 # Bot Paneli (SANAL PARA)
-Guncelleme: 06.12.2026 04:40 (TR)
+Guncelleme: 06.12.2026 08:25 (TR)
 
 | Bot | Bakiye | Degisim | Acik | Islem | Kazanma | Durum |
 |---|---|---|---|---|---|---|
