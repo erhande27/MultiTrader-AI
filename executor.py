@@ -87,7 +87,11 @@ def sell(client, symbol, qty, key, sleep=time.sleep):
     for row in own_stops(client, inst):
         client.cancel_stop(inst, row["algoId"])
     info = client.instrument(inst)
-    have = client.available(inst.split("-")[0])
+    for attempt in range(3):  # iptal edilen stopun kilidi cozulsun
+        have = client.available(inst.split("-")[0])
+        if have >= qty * 0.999:
+            break
+        sleep(1)
     size = floor_to(min(qty, have), info["lotSz"])
     if size < Decimal(info["minSz"]):
         return None
@@ -102,7 +106,7 @@ def reconcile(client, expected, baseline=None, tolerance=0.02):
     problems, baseline = [], baseline or {}
     for symbol in ALLOWED:
         inst = inst_of(symbol)
-        have = client.available(inst.split("-")[0]) - baseline.get(symbol, 0.0)
+        have = client.total(inst.split("-")[0]) - baseline.get(symbol, 0.0)
         want = expected.get(symbol, 0.0)
         if abs(have - want) > max(tolerance * want, 1e-9) and not (want == 0 and have < 1e-6):
             problems.append(f"{symbol}: borsada {have:g}, kayitta {want:g}")

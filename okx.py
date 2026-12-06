@@ -97,6 +97,17 @@ class Client:
                 return float(detail.get("availBal") or 0)
         return 0.0
 
+    def total(self, ccy):
+        """Toplam bakiye (stop emriyle kilitlenen kisim dahil)."""
+        rows = self.request("GET", "/api/v5/account/balance", {"ccy": ccy})
+        for detail in rows[0].get("details", []) if rows else []:
+            if detail.get("ccy") == ccy:
+                cash = detail.get("cashBal")
+                if cash not in (None, ""):
+                    return float(cash)
+                return float(detail.get("availBal") or 0) + float(detail.get("frozenBal") or 0)
+        return 0.0
+
     def order(self, inst, cl_ord_id):
         rows = self.request("GET", "/api/v5/trade/order", {"instId": inst, "clOrdId": cl_ord_id})
         return rows[0] if rows else None

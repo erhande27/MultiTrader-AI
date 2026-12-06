@@ -43,7 +43,7 @@ def report(client, get_yahoo=yahoo_price):
     check("USDT bakiyesi", lambda: f"{client.available('USDT'):g}")
     check("Acik koruma emirleri", lambda: f"{len(client.pending_stops())} adet")
     def holdings():
-        found = {s: client.available(s[:-4]) for s in executor.ALLOWED}
+        found = {s: client.total(s[:-4]) for s in executor.ALLOWED}
         present = ", ".join(f"{s[:-4]} {v:g}" for s, v in found.items() if v)
         return (f"hesapta onceden var: {present}. Demo hesaplarda hazir bakiye normaldir; "
                 "calistirici bunlara dokunmaz, yalnizca kendi aldigini satar") if present else "hazir coin yok"

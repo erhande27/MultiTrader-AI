@@ -19,7 +19,7 @@ def run(client, usd=USD, now=None, sleep=time.sleep, stop_file=executor.STOP_FIL
     base = inst.split("-")[0]
     key = f"t{int(now or time.time())}"
     lines, qty = [], None
-    before_coin, before_usdt = client.available(base), client.available("USDT")
+    before_coin, before_usdt = client.total(base), client.total("USDT")
     lines.append(f"Baslangic: {base} {before_coin:g}, USDT {before_usdt:g}")
     try:
         price = client.ticker(inst)
@@ -30,12 +30,16 @@ def run(client, usd=USD, now=None, sleep=time.sleep, stop_file=executor.STOP_FIL
         lines.append(f"2) BORSA STOP: {'VAR (' + str(len(stops)) + ' adet)' if stops else 'YOK  <- SORUN'}")
         if not stops:
             raise okx.OkxError("Stop emri gorunmuyor")
-        got = client.available(base) - before_coin
-        lines.append(f"3) Bakiye artisi: {got:g} {base} (kayitli {qty:g})")
+        got = client.total(base) - before_coin
+        free = client.available(base) - before_coin
+        lines.append(f"3) Toplam bakiye artisi: {got:g} {base} (kayitli {qty:g}); "
+                     f"kullanilabilir artis {free:g} (stop kilitler)")
+        if abs(got - qty) > max(qty * 0.02, 1e-8):
+            raise okx.OkxError("Bakiye kayitla uyusmuyor  <- SORUN")
     except Exception as error:
         lines.append(f"HATA: {str(error)[:200]}")
     finally:
-        held = client.available(base) - before_coin
+        held = client.total(base) - before_coin
         if qty is not None or held > 1e-9:
             try:
                 done = executor.sell(client, SYMBOL, qty if qty is not None else held, key + "s", sleep)
@@ -43,7 +47,7 @@ def run(client, usd=USD, now=None, sleep=time.sleep, stop_file=executor.STOP_FIL
             except Exception as error:
                 lines.append(f"4) SATIM HATASI: {str(error)[:200]}  <- ELLE KONTROL ET")
     left = executor.own_stops(client, inst)
-    after_coin, after_usdt = client.available(base), client.available("USDT")
+    after_coin, after_usdt = client.total(base), client.total("USDT")
     cost = before_usdt - after_usdt
     lines += [f"5) Acik stop kaldi mi: {'EVET  <- SORUN' if left else 'hayir'}",
               f"Bitis: {base} {after_coin:g} (fark {after_coin - before_coin:+.8f}), "
