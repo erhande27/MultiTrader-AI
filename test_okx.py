@@ -30,7 +30,8 @@ class FakeOkx:
         if u.path.endswith("/ticker"):
             return self.reply([{"last": str(self.price)}])
         if u.path.endswith("/account/balance"):
-            return self.reply([{"details": [{"ccy": "BTC", "availBal": str(self.coins["BTC"])}]}])
+            return self.reply([{"details": [{"ccy": "BTC", "availBal": str(self.coins["BTC"])},
+                                            {"ccy": "USDT", "availBal": "5000"}]}])
         if u.path == "/api/v5/trade/order" and method == "POST":
             sz = float(data["sz"])
             fee = -sz * 0.001 if data["side"] == "buy" else 0

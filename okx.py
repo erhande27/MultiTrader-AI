@@ -13,12 +13,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from decimal import Decimal
 
 BASE = os.environ.get("OKX_BASE", "https://www.okx.com")
 
 
 class OkxError(Exception):
     pass
+
+
+def plain(value):
+    """Bilimsel gosterim (2E-8) yerine duz sayi metni."""
+    return format(Decimal(str(value)), "f")
 
 
 def stamp(now):
@@ -104,12 +110,12 @@ class Client:
     # ---- emir ----
     def market(self, inst, side, size, cl_ord_id):
         body = {"instId": inst, "tdMode": "cash", "side": side, "ordType": "market",
-                "sz": str(size), "tgtCcy": "base_ccy", "clOrdId": cl_ord_id}
+                "sz": plain(size), "tgtCcy": "base_ccy", "clOrdId": cl_ord_id}
         return self.request("POST", "/api/v5/trade/order", body=body)[0]
 
     def stop(self, inst, size, trigger, cl_id):
-        body = {"instId": inst, "tdMode": "cash", "side": "sell", "ordType": "conditional", "sz": str(size),
-                "slTriggerPx": str(trigger), "slOrdPx": "-1", "slTriggerPxType": "last", "algoClOrdId": cl_id}
+        body = {"instId": inst, "tdMode": "cash", "side": "sell", "ordType": "conditional", "sz": plain(size),
+                "slTriggerPx": plain(trigger), "slOrdPx": "-1", "slTriggerPxType": "last", "algoClOrdId": cl_id}
         return self.request("POST", "/api/v5/trade/order-algo", body=body)[0]
 
     def cancel_stop(self, inst, algo_id):
