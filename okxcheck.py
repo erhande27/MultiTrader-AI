@@ -42,7 +42,12 @@ def report(client, get_yahoo=yahoo_price):
         check(inst, market)
     check("USDT bakiyesi", lambda: f"{client.available('USDT'):g}")
     check("Acik koruma emirleri", lambda: f"{len(client.pending_stops())} adet")
-    check("Hesap uyumu", lambda: executor.reconcile(client, {}) or "borsada beklenmeyen pozisyon yok")
+    def holdings():
+        found = {s: client.available(s[:-4]) for s in executor.ALLOWED}
+        present = ", ".join(f"{s[:-4]} {v:g}" for s, v in found.items() if v)
+        return (f"hesapta onceden var: {present}. Demo hesaplarda hazir bakiye normaldir; "
+                "calistirici bunlara dokunmaz, yalnizca kendi aldigini satar") if present else "hazir coin yok"
+    check("Mevcut coin bakiyesi (bilgi)", holdings)
     head = ["OKX BAGLANTI KONTROLU (yalnizca okuma)",
             f"Mod: {'DEMO' if client.demo else 'GERCEK'} | Adres: {client.base}",
             "Sonuc: " + ("HER SEY TAMAM" if not problems else f"{problems} sorun var")]

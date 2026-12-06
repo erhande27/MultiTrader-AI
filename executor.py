@@ -75,30 +75,38 @@ def buy(client, symbol, usd, stop_price, cash, key, sleep=time.sleep, stop_file=
     return {"qty": float(held), "price": float(done.get("avgPx") or price), "stop_id": stop["algoId"]}
 
 
-def sell(client, symbol, key, sleep=time.sleep):
-    """Bekleyen stoplari iptal eder, eldeki tum miktari satar. Satis HICBIR ZAMAN engellenmez."""
+def own_stops(client, inst):
+    """Yalnizca bu sistemin koydugu stoplar (kimligi mts ile baslar)."""
+    return [r for r in client.pending_stops(inst) if str(r.get("algoClOrdId", "mts")).startswith("mts")]
+
+
+def sell(client, symbol, qty, key, sleep=time.sleep):
+    """Bot kaydindaki miktari satar; hesapta baska coin varsa dokunmaz.
+    Once kendi stoplarini iptal eder. Satis HICBIR ZAMAN engellenmez."""
     inst = inst_of(symbol)
-    for row in client.pending_stops(inst):
+    for row in own_stops(client, inst):
         client.cancel_stop(inst, row["algoId"])
     info = client.instrument(inst)
-    size = floor_to(client.available(inst.split("-")[0]), info["lotSz"])
+    have = client.available(inst.split("-")[0])
+    size = floor_to(min(qty, have), info["lotSz"])
     if size < Decimal(info["minSz"]):
         return None
-    cl_id = clean_id("mts", key)
+    cl_id = clean_id("mtq", key)
     client.market(inst, "sell", size, cl_id)
     return wait_filled(client, inst, cl_id, sleep)
 
 
-def reconcile(client, expected, tolerance=0.02):
-    """expected: {sembol: bot kaydindaki miktar}. Sorun listesi doner; bos = uyumlu."""
-    problems = []
+def reconcile(client, expected, baseline=None, tolerance=0.02):
+    """expected: {sembol: bot kaydindaki miktar}; baseline: {sembol: hesapta onceden olan miktar}
+    (demo hesapta hazir bakiye olur). Sorun listesi doner; bos = uyumlu."""
+    problems, baseline = [], baseline or {}
     for symbol in ALLOWED:
         inst = inst_of(symbol)
-        have = client.available(inst.split("-")[0])
+        have = client.available(inst.split("-")[0]) - baseline.get(symbol, 0.0)
         want = expected.get(symbol, 0.0)
         if abs(have - want) > max(tolerance * want, 1e-9) and not (want == 0 and have < 1e-6):
             problems.append(f"{symbol}: borsada {have:g}, kayitta {want:g}")
-        stops = client.pending_stops(inst)
+        stops = own_stops(client, inst)
         if want > 0 and not stops:
             problems.append(f"{symbol}: borsada zarar durdurma emri YOK")
     return problems

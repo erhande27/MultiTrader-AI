@@ -46,7 +46,7 @@ class FakeOkx:
             self.algos["A1"] = data
             return self.reply([{"sCode": "0", "algoId": "A1"}])
         if u.path.endswith("/orders-algo-pending"):
-            return self.reply([{"algoId": k} for k in self.algos])
+            return self.reply([{"algoId": k, "algoClOrdId": v.get("algoClOrdId", "")} for k, v in self.algos.items()])
         if u.path.endswith("/cancel-algos"):
             self.algos.clear()
             return self.reply([{"sCode": "0"}])
@@ -105,9 +105,17 @@ class Tests(unittest.TestCase):
         fake = FakeOkx()
         c = client(fake)
         executor.buy(c, "BTC-USD", 20, 95, 1000, "k3", lambda s: None, self.none)
-        executor.sell(c, "BTC-USD", "k3", lambda s: None)
+        fake.coins["BTC"] += 1.0  # hesapta onceden olan coin
+        qty = fake.coins["BTC"] - 1.0
+        executor.sell(c, "BTC-USD", qty, "k3", lambda s: None)
         self.assertEqual(fake.algos, {})
-        self.assertLess(fake.coins["BTC"], 0.0001)
+        self.assertAlmostEqual(fake.coins["BTC"], 1.0, places=3)  # onceki coine dokunulmadi
+
+    def test_reconcile_with_baseline(self):
+        fake = FakeOkx()
+        fake.coins["BTC"] = 1.0
+        self.assertEqual(executor.reconcile(client(fake), {}, {"BTC-USD": 1.0}), [])
+        self.assertTrue(executor.reconcile(client(fake), {}))
 
     def test_reconcile(self):
         fake = FakeOkx()
