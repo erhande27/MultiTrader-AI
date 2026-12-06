@@ -56,7 +56,8 @@ class Client:
             path += "?" + urllib.parse.urlencode(params)
         payload = json.dumps(body, separators=(",", ":")) if body is not None else ""
         ts = stamp(self.clock())
-        headers = {"Content-Type": "application/json", "OK-ACCESS-KEY": self.key,
+        headers = {"Content-Type": "application/json", "User-Agent": "MultiTrader-AI/1.0 (paper trading)",
+                   "OK-ACCESS-KEY": self.key,
                    "OK-ACCESS-SIGN": self.sign(ts, method, path, payload),
                    "OK-ACCESS-TIMESTAMP": ts, "OK-ACCESS-PASSPHRASE": self.passphrase}
         if self.demo:
@@ -65,7 +66,8 @@ class Client:
         try:
             data = json.loads(text)
         except ValueError:
-            raise OkxError(f"{path}: gecersiz yanit (HTTP {status})") from None
+            hint = " ".join(text.replace("<", " <").split())[:120]
+            raise OkxError(f"{path}: gecersiz yanit (HTTP {status}) {hint}") from None
         if data.get("code") != "0":
             detail = (data.get("data") or [{}])[0].get("sMsg", "") if data.get("data") else ""
             raise OkxError(f"{path}: {data.get('code')} {data.get('msg', '')} {detail}".strip())
