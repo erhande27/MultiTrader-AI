@@ -15,7 +15,7 @@ class FakeOkx:
     """Basit sahte borsa: transport olarak kullanilir."""
     def __init__(self, price=100.0, fail_stop=False, partial=False):
         self.price, self.fail_stop = price, fail_stop
-        self.coins, self.orders, self.algos, self.seen = {"BTC": 0.0}, {}, {}, []
+        self.coins, self.orders, self.algos, self.seen = {"BTC": 0.0, "ETH": 0.0, "SOL": 0.0}, {}, {}, []
 
     def reply(self, data=None, code="0", msg=""):
         return 200, json.dumps({"code": code, "msg": msg, "data": data or []})
@@ -30,15 +30,18 @@ class FakeOkx:
         if u.path.endswith("/ticker"):
             return self.reply([{"last": str(self.price)}])
         if u.path.endswith("/account/balance"):
-            frozen = sum(float(a["sz"]) for a in self.algos.values())  # stop coini kilitler
-            return self.reply([{"details": [
-                {"ccy": "BTC", "availBal": str(self.coins["BTC"] - frozen), "cashBal": str(self.coins["BTC"]),
-                 "frozenBal": str(frozen)},
-                {"ccy": "USDT", "availBal": "5000", "cashBal": "5000", "frozenBal": "0"}]}])
+            details = []
+            for coin, amount in self.coins.items():
+                frozen = sum(float(a["sz"]) for a in self.algos.values() if a["instId"].startswith(coin))
+                details.append({"ccy": coin, "availBal": str(amount - frozen), "cashBal": str(amount),
+                                "frozenBal": str(frozen)})
+            details.append({"ccy": "USDT", "availBal": "5000", "cashBal": "5000", "frozenBal": "0"})
+            return self.reply([{"details": details}])
         if u.path == "/api/v5/trade/order" and method == "POST":
             sz = float(data["sz"])
+            coin = data["instId"].split("-")[0]
             fee = -sz * 0.001 if data["side"] == "buy" else 0
-            self.coins["BTC"] += sz + fee if data["side"] == "buy" else -sz
+            self.coins[coin] += sz + fee if data["side"] == "buy" else -sz
             self.orders[data["clOrdId"]] = {"state": "filled", "accFillSz": str(sz), "fee": str(fee),
                                             "feeCcy": "BTC", "avgPx": str(self.price), "side": data["side"]}
             return self.reply([{"sCode": "0", "ordId": "1"}])
@@ -47,12 +50,15 @@ class FakeOkx:
         if u.path.endswith("/order-algo"):
             if self.fail_stop:
                 return self.reply([{"sCode": "51000", "sMsg": "hata"}], code="1")
-            self.algos["A1"] = data
-            return self.reply([{"sCode": "0", "algoId": "A1"}])
+            algo_id = f"A{len(self.algos) + 1}"
+            self.algos[algo_id] = data
+            return self.reply([{"sCode": "0", "algoId": algo_id}])
         if u.path.endswith("/orders-algo-pending"):
-            return self.reply([{"algoId": k, "algoClOrdId": v.get("algoClOrdId", "")} for k, v in self.algos.items()])
+            return self.reply([{"algoId": k, "algoClOrdId": v.get("algoClOrdId", "")} for k, v in self.algos.items()
+                               if not q.get("instId") or v["instId"] == q["instId"]])
         if u.path.endswith("/cancel-algos"):
-            self.algos.clear()
+            for item in data:
+                self.algos.pop(item["algoId"], None)
             return self.reply([{"sCode": "0"}])
         return self.reply(code="50000", msg="bilinmeyen")
 
@@ -85,10 +91,11 @@ class Tests(unittest.TestCase):
     def test_buy_places_exchange_stop(self):
         fake = FakeOkx()
         r = executor.buy(client(fake), "BTC-USD", 20, 95.55, 1000, "k1", lambda s: None, self.none)
-        self.assertEqual(r["stop_id"], "A1")
+        self.assertTrue(r["stop_id"])
         self.assertAlmostEqual(r["qty"], 0.1998, places=4)  # komisyon dusuldu
-        self.assertEqual(fake.algos["A1"]["slTriggerPx"], "95.5")
-        self.assertEqual(fake.algos["A1"]["sz"], "0.1998")
+        stop = next(iter(fake.algos.values()))
+        self.assertEqual(stop["slTriggerPx"], "95.5")
+        self.assertEqual(stop["sz"], "0.1998")
 
     def test_stop_failure_flattens(self):
         fake = FakeOkx(fail_stop=True)
