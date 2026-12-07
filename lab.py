@@ -8,6 +8,7 @@ import os
 from dataclasses import replace
 
 import broker
+import ema15
 import joker
 import simulate
 import risk_manager
@@ -330,6 +331,11 @@ def main():
     text = report(data)
     if data:
         text += "\n\n" + simulate.report(hourly)
+    try:
+        fast = {symbol: ema15.fetch(symbol) for market, symbol in CONFIG.symbols if market == "yahoo"}
+        text += "\n\n" + ema15.report(fast)
+    except Exception as error:  # bu ek rapor digerlerini asla bozmasin
+        text += f"\n\nEMA200 + RSI KESISIMI: hesaplanamadi ({error})"
     print(text)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
