@@ -58,6 +58,20 @@ def rsi_series(values, period=RSI_PERIOD):
     return out
 
 
+def atr_series(candles, period=14):
+    """Wilder ATR; her mum icin o mum kapandiginda bilinen deger."""
+    out = [None] * len(candles)
+    if len(candles) <= period:
+        return out
+    ranges = [max(c[2] - c[3], abs(c[2] - p[4]), abs(c[3] - p[4])) for p, c in zip(candles, candles[1:])]
+    value = sum(ranges[:period]) / period
+    out[period] = value
+    for i, r in enumerate(ranges[period:], period + 1):
+        value = (value * (period - 1) + r) / period
+        out[i] = value
+    return out
+
+
 def signals(candles):
     """Her mum icin True/False: o mum KAPANDIGINDA al sinyali var mi."""
     closes = [c[4] for c in candles]
@@ -75,10 +89,12 @@ def signals(candles):
     return out
 
 
-def backtest(candles, cfg, start=0, end=None):
-    """candles: (zaman, acilis, yuksek, dusuk, kapanis, ...). Tek sembol, tek pozisyon."""
+def backtest(candles, cfg, start=0, end=None, stop_atr=None):
+    """candles: (zaman, acilis, yuksek, dusuk, kapanis, ...). Tek sembol, tek pozisyon.
+    stop_atr None: stop sinyal mumunun dibi; sayi: stop = giris - sayi x ATR(14)."""
     end = len(candles) if end is None else end
     flags = signals(candles)
+    atrs = atr_series(candles)
     cash, position, curve, trades, skipped = cfg.starting_capital, None, [cfg.starting_capital], [], 0
 
     def close(price, reason, i):
@@ -100,7 +116,12 @@ def backtest(candles, cfg, start=0, end=None):
         if not position and i >= 1 and flags[i - 1] and i - 1 >= start:
             signal = candles[i - 1]
             entry = c[1] * (1 + cfg.slippage)
-            stop = signal[3]
+            if stop_atr is None:
+                stop = signal[3]
+            elif atrs[i - 1] is None:
+                continue
+            else:
+                stop = entry - stop_atr * atrs[i - 1]
             distance = (entry - stop) / entry
             if not (MIN_STOP <= distance <= MAX_STOP):
                 skipped += 1
@@ -148,31 +169,37 @@ def fetch(symbol):
         return []
 
 
+VARIANTS = (("A) stop = sinyal mumu dibi", None), ("B) stop = 1.5 x ATR", 1.5))
+
+
 def report(data):
     """data: {sembol: 15 dk mumlar}. Yalnizca kripto (24 saat acik)."""
     data = {s: r for s, r in data.items() if len(r) > WARMUP + 200}
     if not data:
         return "EMA200 + RSI KESISIMI (15 dk): veri yok, degerlendirme yapilamadi."
     cfg = for_market(CONFIG, "yahoo")
-    lines = ["EMA200 + RSI KESISIMI (15 dk, son ~60 gun, yalnizca gecmis veri testi)",
-             f"{'sembol':10}{'donem':>8}{'getiri':>8}{'al-tut':>8}{'dusus':>7}{'islem':>6}{'kazanan':>8}{'ort R':>7}"]
-    total = {"islem": 0, "pnl": 0.0}
-    for symbol, rows in data.items():
-        mid = WARMUP + (len(rows) - WARMUP) // 2
-        for label, start, end in (("tumu", 0, len(rows)), ("1.yari", 0, mid), ("2.yari", mid, len(rows))):
-            r = backtest(rows, cfg, start, end)
-            lines.append(f"{symbol:10}{label:>8}{r['getiri']:+7.2f}%{r['al_tut']:+7.2f}%{r['dusus']:6.1f}%"
-                         f"{r['islem']:6}{r['kazanan']:5}/{r['islem']:<2}{r['ort_r']:+7.2f}")
-            if label == "tumu":
-                total["islem"] += r["islem"]
-                total["pnl"] += r["getiri"]
-    count = len(data)
-    mean = total["pnl"] / count
-    enough = total["islem"] >= 30
-    lines += ["", f"ORTALAMA GETIRI: {mean:+.2f}%  TOPLAM ISLEM: {total['islem']}",
-              ("SONUC: Ornek yeterli ve ortalama pozitif; yine de KANIT DEGILDIR, ayri sanal hesapla izlenebilir."
-               if enough and mean > 0 else
-               "SONUC: Kanit yok. " + ("Islem sayisi 30'un altinda, ornek cok kucuk." if not enough
-                                       else "Ortalama getiri pozitif degil.")),
-              "Varsayim: giris sonraki mum acilisi, stop sinyal mumu dibi, hedef 2R, masraf %0.1+%0.05 kayma/yon."]
+    lines = ["EMA200 + RSI KESISIMI (15 dk, son ~60 gun, yalnizca gecmis veri testi)"]
+    verdicts = []
+    for title, stop_atr in VARIANTS:
+        lines += ["", title,
+                  f"{'sembol':10}{'donem':>8}{'getiri':>8}{'al-tut':>8}{'dusus':>7}{'islem':>6}{'kazanan':>8}{'ort R':>7}"]
+        total = {"islem": 0, "pnl": 0.0}
+        for symbol, rows in data.items():
+            mid = WARMUP + (len(rows) - WARMUP) // 2
+            for label, start, end in (("tumu", 0, len(rows)), ("1.yari", 0, mid), ("2.yari", mid, len(rows))):
+                r = backtest(rows, cfg, start, end, stop_atr)
+                lines.append(f"{symbol:10}{label:>8}{r['getiri']:+7.2f}%{r['al_tut']:+7.2f}%{r['dusus']:6.1f}%"
+                             f"{r['islem']:6}{r['kazanan']:5}/{r['islem']:<2}{r['ort_r']:+7.2f}")
+                if label == "tumu":
+                    total["islem"] += r["islem"]
+                    total["pnl"] += r["getiri"]
+        mean = total["pnl"] / len(data)
+        enough = total["islem"] >= 30
+        lines.append(f"ORTALAMA GETIRI: {mean:+.2f}%  TOPLAM ISLEM: {total['islem']}")
+        verdicts.append(enough and mean > 0)
+    lines += ["",
+              ("SONUC: Bir varyant ortalamada pozitif; ikinci denemedir, KANIT DEGILDIR, ayri sanal hesapla izlenebilir."
+               if any(verdicts) else "SONUC: Kanit yok (iki varyantta da ya ortalama getiri pozitif degil ya da islem sayisi 30'un altinda)."),
+              "Varsayim: giris sonraki mum acilisi, hedef 2R, masraf %0.1+%0.05 kayma/yon. Iki varyant denendi.",
+              ]
     return "\n".join(lines)

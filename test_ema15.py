@@ -62,10 +62,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["islem"], 1)
         self.assertLess(r["getiri"], 0)  # hedef degil stop sayilir
 
+    def test_atr_stop_variant(self):
+        rows = make(WAVE)
+        atrs = ema15.atr_series(rows)
+        self.assertIsNone(atrs[13])
+        self.assertTrue(all(a > 0 for a in atrs[14:]))
+        a = ema15.backtest(rows, CFG)
+        b = ema15.backtest(rows, CFG, stop_atr=1.5)
+        self.assertGreater(b["islem"], 0)
+        self.assertTrue(math.isfinite(b["getiri"]))
+        self.assertLess(b["dusus"], 10)
+        self.assertNotEqual((a["getiri"], a["islem"]), (b["getiri"], b["islem"]))
+
     def test_report(self):
         text = ema15.report({"BTC-USD": make(WAVE)})
         self.assertIn("EMA200 + RSI", text)
         self.assertIn("SONUC", text)
+        self.assertIn("1.5 x ATR", text)
         self.assertIn("veri yok", ema15.report({}))
 
 
