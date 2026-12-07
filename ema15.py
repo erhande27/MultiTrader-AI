@@ -10,6 +10,7 @@ Varsayimlar (kullanici soylemedi, acikca varsayildi):
   hedef  : riskin 2 kati
   boyut  : bakiyenin %0.5'i risk, tek islem en fazla %25 bakiye
   ayni mumda hem stop hem hedef degerse STOP sayilir (kotumser)
+Her sembol kendi 1000 $ hesabiyla, digerlerini beklemeden ayri test edilir.
 Yahoo 15 dk veriyi yalnizca son ~60 gun verir: ornek kucuktur, KANIT DEGILDIR.
 """
 import logging
@@ -21,6 +22,7 @@ EMA_PERIOD = 200
 RSI_PERIOD = 14
 SIGNAL_PERIOD = 14
 REWARD = 2.0
+SYMBOLS = ("BTC-USD", "ETH-USD", "XRP-USD")  # her biri BAGIMSIZ: hangisinde sinyal gelirse orada islem
 MIN_STOP = 0.002    # stop mesafesi %0.2'den darsa masraf riski yutar: atla
 MAX_STOP = 0.03     # %3'ten genisse boyut cok kuculur: atla
 WARMUP = EMA_PERIOD + RSI_PERIOD + SIGNAL_PERIOD

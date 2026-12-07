@@ -332,7 +332,7 @@ def main():
     if data:
         text += "\n\n" + simulate.report(hourly)
     try:
-        fast = {symbol: ema15.fetch(symbol) for market, symbol in CONFIG.symbols if market == "yahoo"}
+        fast = {symbol: ema15.fetch(symbol) for symbol in ema15.SYMBOLS}
         text += "\n\n" + ema15.report(fast)
     except Exception as error:  # bu ek rapor digerlerini asla bozmasin
         text += f"\n\nEMA200 + RSI KESISIMI: hesaplanamadi ({error})"
