@@ -156,31 +156,32 @@ def backtest(candles, cfg, start=0, end=None, stop_atr=None):
             "al_tut": (candles[end - 1][4] / candles[first][1] - 1) * 100 * cfg.max_position_fraction}
 
 
-def fetch(symbol):
+def fetch(symbol, period="60d", interval="15m"):
     try:
         import yfinance as yf
-        data = yf.Ticker(symbol).history(period="60d", interval="15m", auto_adjust=True)
+        data = yf.Ticker(symbol).history(period=period, interval=interval, auto_adjust=True)
         rows = [(int(i.timestamp()), float(r.Open), float(r.High), float(r.Low), float(r.Close))
                 for i, r in data.iterrows()]
         return sorted(r for r in rows if all(math.isfinite(x) for x in r) and min(r[1:]) > 0
                       and r[3] <= min(r[1], r[4]) and r[2] >= max(r[1], r[4]))
     except Exception as error:
-        logging.error("%s 15 dk verisi alinamadi: %s", symbol, error)
+        logging.error("%s verisi alinamadi: %s", symbol, error)
         return []
 
 
 VARIANTS = (("A) stop = sinyal mumu dibi", None), ("B) stop = 1.5 x ATR", 1.5))
 
 
-def report(data):
-    """data: {sembol: 15 dk mumlar}. Yalnizca kripto (24 saat acik)."""
+def report(data, label="15 dk, son ~60 gun", variants=None):
+    """data: {sembol: mumlar}. Yalnizca kripto (24 saat acik)."""
+    variants = variants or VARIANTS
     data = {s: r for s, r in data.items() if len(r) > WARMUP + 200}
     if not data:
-        return "EMA200 + RSI KESISIMI (15 dk): veri yok, degerlendirme yapilamadi."
+        return f"EMA200 + RSI KESISIMI ({label}): veri yok, degerlendirme yapilamadi."
     cfg = for_market(CONFIG, "yahoo")
-    lines = ["EMA200 + RSI KESISIMI (15 dk, son ~60 gun, yalnizca gecmis veri testi)"]
+    lines = [f"EMA200 + RSI KESISIMI ({label}, yalnizca gecmis veri testi)"]
     verdicts = []
-    for title, stop_atr in VARIANTS:
+    for title, stop_atr in variants:
         lines += ["", title,
                   f"{'sembol':10}{'donem':>8}{'getiri':>8}{'al-tut':>8}{'dusus':>7}{'islem':>6}{'kazanan':>8}{'ort R':>7}"]
         total = {"islem": 0, "pnl": 0.0}
@@ -198,8 +199,15 @@ def report(data):
         lines.append(f"ORTALAMA GETIRI: {mean:+.2f}%  TOPLAM ISLEM: {total['islem']}")
         verdicts.append(enough and mean > 0)
     lines += ["",
-              ("SONUC: Bir varyant ortalamada pozitif; ikinci denemedir, KANIT DEGILDIR, ayri sanal hesapla izlenebilir."
-               if any(verdicts) else "SONUC: Kanit yok (iki varyantta da ya ortalama getiri pozitif degil ya da islem sayisi 30'un altinda)."),
-              "Varsayim: giris sonraki mum acilisi, hedef 2R, masraf %0.1+%0.05 kayma/yon. Iki varyant denendi.",
+              ("SONUC: Ortalamada pozitif; tekrarlanan denemedir, KANIT DEGILDIR, ayri sanal hesapla izlenebilir."
+               if any(verdicts) else "SONUC: Kanit yok (ya ortalama getiri pozitif degil ya da islem sayisi 30'un altinda)."),
+              f"Varsayim: giris sonraki mum acilisi, hedef 2R, masraf %0.1+%0.05 kayma/yon. {len(variants)} varyant denendi.",
               ]
     return "\n".join(lines)
+
+
+HOURLY = (("stop = 1.5 x ATR", 1.5),)  # tek, onceden belirlenmis deneme: ayar kurcalanmaz
+
+
+def report_hourly(data):
+    return report(data, "1 saat, son ~2 yil", HOURLY)

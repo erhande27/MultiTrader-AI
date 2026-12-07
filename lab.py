@@ -334,6 +334,8 @@ def main():
     try:
         fast = {symbol: ema15.fetch(symbol) for symbol in ema15.SYMBOLS}
         text += "\n\n" + ema15.report(fast)
+        slow = {symbol: ema15.fetch(symbol, "730d", "1h") for symbol in ema15.SYMBOLS}
+        text += "\n\n" + ema15.report_hourly(slow)
     except Exception as error:  # bu ek rapor digerlerini asla bozmasin
         text += f"\n\nEMA200 + RSI KESISIMI: hesaplanamadi ({error})"
     print(text)

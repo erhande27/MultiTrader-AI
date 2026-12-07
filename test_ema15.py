@@ -74,6 +74,13 @@ class Tests(unittest.TestCase):
         self.assertLess(b["dusus"], 10)
         self.assertNotEqual((a["getiri"], a["islem"]), (b["getiri"], b["islem"]))
 
+    def test_hourly_report(self):
+        text = ema15.report_hourly({"BTC-USD": make(WAVE), "ETH-USD": make(WAVE)})
+        self.assertIn("1 saat", text)
+        self.assertIn("1.5 x ATR", text)
+        self.assertNotIn("A) stop", text)
+        self.assertIn("veri yok", ema15.report_hourly({}))
+
     def test_report(self):
         text = ema15.report({"BTC-USD": make(WAVE)})
         self.assertIn("EMA200 + RSI", text)
