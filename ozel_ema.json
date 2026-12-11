@@ -1,0 +1,13 @@
+{
+  "cash": 1000.0,
+  "positions": {},
+  "trades": [],
+  "day": "2026-12-11",
+  "day_start": 1000.0,
+  "last_equity": 1000.0,
+  "peak": 1000.0,
+  "halted": false,
+  "last_entry": {},
+  "cooldown": {},
+  "data_alerts": {}
+}
