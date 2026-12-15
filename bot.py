@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone
 
 import broker
+from agents import capital_guardian, opportunity_hunter
 import guards
 import market_data
 import risk_manager
@@ -128,7 +129,21 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             if not guard["approved"]:
                 log.info("SNIPER REDDETTI %s: %s", symbol, guard["reason"])
                 continue
-            p = broker.buy(state, symbol, candles[-1][4], signal["atr"], closed[-1][0],
+            attack = opportunity_hunter.review(closed, signal, for_market(cfg, wanted[symbol]))
+            if not attack["approved"]:
+                log.info("FORVET REDDETTI %s: %s", symbol, attack["reason"])
+                continue
+            entry_price = candles[-1][4]
+            stop_price = entry_price - for_market(cfg, wanted[symbol]).atr_stop * signal["atr"]
+            defense = capital_guardian.review(
+                state, broker.equity(state), entry_price, stop_price,
+                for_market(cfg, wanted[symbol]))
+            if not defense["approved"]:
+                log.info("DEFANS REDDETTI %s: %s", symbol, defense["reason"])
+                continue
+            log.info("TAKIM ONAYI %s | Forvet %.1f/100 | Defans risk %.2f USD",
+                     symbol, attack["score"], defense["risk_amount"])
+            p = broker.buy(state, symbol, entry_price, signal["atr"], closed[-1][0],
                            for_market(cfg, wanted[symbol]))
             if p:
                 p["opened"] = p["checked"] = candles[-1][0]

@@ -40,3 +40,10 @@ Every entry is screened by independent sentinels before it reaches the paper bro
 - A market-specific ATR/price ceiling blocks unusually volatile entries.
 - The same guard is applied in historical backtests and the live paper loop.
 - The guard is a hypothesis to test, not a profitability guarantee. Real orders remain disabled.
+
+
+## FORVET & DEFANS takimi (paper-only)
+- **FORVET / Opportunity Hunter:** pozitif ana sinyal, EMA trend uyumu, RSI ve momentum kalitesini kontrol eder; zayif veya asiri isinmis firsatlari reddeder.
+- **DEFANS / Capital Guardian:** gunluk/toplam kayip kilidi, acik pozisyon siniri, nakit ve pozisyon risk butcesini emirden once yeniden denetler.
+- Islem ancak mevcut SNIPER GUARD + FORVET + DEFANS onaylarinin hepsinden gecerse sanal broker'a ulasir.
+- Bu katmanlar kar garantisi vermez; amac kotu girisleri azaltmak ve sermaye riskini sinirlamaktir.
