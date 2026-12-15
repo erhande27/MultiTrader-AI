@@ -33,13 +33,23 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         self.assertEqual(len(research.RISK_REWARD_GRID), 6)
         self.assertEqual(len(set(research.RISK_REWARD_GRID)), 6)
 
-    def test_accepts_two_positive_folds_and_penalizes_one_loser(self):
+    def test_accepts_only_positive_robustness_score(self):
         results = [
-            self.fold(2.0, drawdown=1.0),
-            self.fold(1.0, drawdown=1.5),
-            self.fold(-0.2, drawdown=2.0),
+            self.fold(3.0, drawdown=0.5),
+            self.fold(2.0, drawdown=0.5),
+            self.fold(-0.1, drawdown=0.5),
         ]
-        self.assertTrue(research._robust_score(results) > float("-inf"))
+        self.assertGreater(research._robust_score(results), 0.0)
+
+    def test_rejects_candidate_when_robustness_score_is_negative(self):
+        # This matches the previously selected candidate: +1.99% median,
+        # 1.36% worst drawdown and one losing fold => score -0.19.
+        results = [
+            self.fold(-0.12, drawdown=0.49),
+            self.fold(1.99, drawdown=1.36),
+            self.fold(4.82, drawdown=1.31),
+        ]
+        self.assertEqual(research._robust_score(results), float("-inf"))
 
     def test_rejects_two_losing_folds(self):
         results = [
