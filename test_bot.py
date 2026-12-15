@@ -389,6 +389,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(result["exit"])
         self.assertGreaterEqual(result["votes"], 2)
         self.assertIn("lower_highs_and_lows", result["checks"])
+        self.assertTrue(result["checks"]["ema20_slope_down"])
 
     def test_trend_sentinel_does_not_exit_in_rising_market(self):
         result = trend_sentinel.review(rising(80))
