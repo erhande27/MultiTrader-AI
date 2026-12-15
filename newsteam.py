@@ -173,7 +173,9 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     def cached(market, symbol):
         raw_data[symbol] = fetch(market, symbol)
         candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds)
-        market_reports[symbol] = analyze_market(candles)
+        closed = [candle for candle in candles
+                  if candle[0] + cfg.timeframe_seconds <= now]
+        market_reports[symbol] = analyze_market(closed)
         return raw_data[symbol]
 
     result, events = paper.step(
