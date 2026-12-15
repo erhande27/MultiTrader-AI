@@ -7,6 +7,7 @@ import broker
 import guards
 import risk_manager
 import sniper_guard
+from agents import capital_guardian, opportunity_hunter
 import strategy
 from config import CONFIG, for_market
 from bot import day_of
@@ -89,12 +90,27 @@ def run(data, cfg=CONFIG, starts=None):
             )
             if reason:
                 continue
-            guard = sniper_guard.review(histories[symbol][-strategy.WINDOW:],
-                                        markets[symbol], cfg, signal)
+            market_cfg = for_market(cfg, markets[symbol])
+            history = histories[symbol][-strategy.WINDOW:]
+
+            # Match the live paper bot: Sniper, Forvet and Defans must all approve.
+            guard = sniper_guard.review(history, markets[symbol], market_cfg, signal)
             if not guard["approved"]:
                 continue
+
+            attack = opportunity_hunter.review(history, signal, market_cfg)
+            if not attack["approved"]:
+                continue
+
+            stop = candle[1] - market_cfg.atr_stop * signal["atr"]
+            defense = capital_guardian.review(
+                state, total, candle[1], stop, market_cfg
+            )
+            if not defense["approved"]:
+                continue
+
             position = broker.buy(state, symbol, candle[1], signal["atr"],
-                                  timestamp, for_market(cfg, markets[symbol]))
+                                  timestamp, market_cfg)
             if position:
                 max_positions = max(max_positions, len(state["positions"]))
 
