@@ -7,6 +7,7 @@ from dataclasses import replace
 import backtester
 import bot
 import broker
+import guards
 import market_data
 import research
 import risk_manager
@@ -127,6 +128,22 @@ class Tests(unittest.TestCase):
         pick = lambda d: research.choose({"X": ("stock", d)})[0]
         self.assertEqual(pick(rows), pick(changed))
 
+
+    def test_bot_daily_entry_limit_blocks_new_positions(self):
+        rows = rising()
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        s = broker.new_state(cfg)
+        s["trades"] = [
+            {"symbol": f"OLD{i}", "opened": NOW - 3600, "closed": NOW - 1800, "pnl": 1.0}
+            for i in range(3)
+        ]
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: rows, NOW, cfg)
+        self.assertEqual(s["positions"], {})
+
+    def test_cost_critic_rejects_costly_signal(self):
+        cfg = replace(self.cfg, fee_rate=0.01, slippage=0.01)
+        self.assertIsNotNone(guards.critic("crypto", 100.0, 0.1, cfg))
 
     def test_sniper_guard_rejects_insufficient_data(self):
         result = sniper_guard.review(rising(100), "crypto", self.cfg)

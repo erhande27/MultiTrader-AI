@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone
 
 import broker
+import guards
 import market_data
 import risk_manager
 import strategy
@@ -116,11 +117,13 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 continue
             if candles[-1][4] < closed[-1][4] - signal["atr"]:
                 continue  # sinyalden sonra fiyat sert dusmus
-            if veto:
+            reason = guards.discipline(state, now) or guards.critic(
+                wanted[symbol], candles[-1][4], signal["atr"], cfg)
+            if not reason and veto:
                 reason = veto(state, symbol, wanted[symbol], candles[-1][4], signal["atr"], now)
-                if reason:
-                    log.info("ALIM REDDEDILDI %s: %s", symbol, reason)
-                    continue
+            if reason:
+                log.info("NOBETCI REDDETTI %s: %s", symbol, reason)
+                continue
             guard = sniper_guard.review(closed, wanted[symbol], cfg, signal)
             if not guard["approved"]:
                 log.info("SNIPER REDDETTI %s: %s", symbol, guard["reason"])

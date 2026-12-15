@@ -1,5 +1,6 @@
 """Gecmis veri testi. Canli botla ayni strateji, risk ve broker kodunu kullanir."""
 import broker
+import guards
 import risk_manager
 import strategy
 import sniper_guard
@@ -19,7 +20,8 @@ def run(symbol, candles, cfg=CONFIG, start=0, market="crypto"):
         elif not p and signal["action"] == "BUY":
             risk_manager.update_limits(state, broker.equity(state), day_of(candle[0]), cfg)
             guard = sniper_guard.review(candles[max(0, i - strategy.WINDOW):i], market, cfg, signal)
-            if guard["approved"]:
+            cost_veto = guards.critic(market, candle[1], signal["atr"], cfg)
+            if guard["approved"] and not cost_veto:
                 broker.buy(state, symbol, candle[1], signal["atr"], candle[0], cfg)
         p = state["positions"].get(symbol)
         if p:
