@@ -22,6 +22,36 @@ def closed_candles(rows, now=None, interval_seconds=3600):
     return [row for row in rows if row[0] + interval_seconds <= now]
 
 
+def fetch_quote(market, symbol):
+    """Fetch the newest one-minute OHLC quote for independent stop monitoring.
+
+    A missing/stale quote is not replaced with an hourly close. The watcher
+    rejects it and blocks new entries until fresh monitoring resumes.
+    """
+    try:
+        import yfinance as yf
+        data = yf.Ticker(symbol).history(
+            period="1d", interval="1m", auto_adjust=True, prepost=True)
+        if data is None or data.empty:
+            return None
+        row = data.iloc[-1]
+        stamp = int(data.index[-1].timestamp())
+        quote = {
+            "timestamp": stamp,
+            "open": float(row.Open),
+            "high": float(row.High),
+            "low": float(row.Low),
+            "price": float(row.Close),
+        }
+        if not all(math.isfinite(v) and v > 0 for v in
+                   (quote["open"], quote["high"], quote["low"], quote["price"])):
+            return None
+        return quote
+    except Exception as error:
+        log.error("%s anlik fiyat verisi alinamadi: %s", symbol, error)
+        return None
+
+
 def fetch(market, symbol, limit=1000):
     """Hata olursa bos liste doner. Son mum henuz kapanmamis olabilir."""
     global _exchange
@@ -41,14 +71,7 @@ def fetch(market, symbol, limit=1000):
 
 
 def resample(candles, seconds, market=None):
-    """Aggregate only complete hourly groups; stocks are grouped by session.
-
-    Equities have overnight/weekend gaps and a shorter trading session. UTC
-    clock buckets can therefore turn 1-3 stock hours into a fake 4-hour bar. Such partial bars distort ATR, EMA and breakout levels.
-    For stocks, group consecutive trading-hour candles from each session and
-    discard the incomplete tail. For continuous markets, require a complete,
-    consecutive UTC bucket as well.
-    """
+    """Aggregate only complete hourly groups; stocks are grouped by session."""
     if seconds == 3600:
         return candles
     if seconds < 3600 or seconds % 3600:
@@ -74,12 +97,11 @@ def resample(candles, seconds, market=None):
             current.append(row)
         if current:
             sessions.append(current)
-
         for session in sessions:
             for offset in range(0, len(session) - width + 1, width):
                 group = session[offset:offset + width]
-                if (len(group) == width and
-                        all(b[0] - a[0] == 3600 for a, b in zip(group, group[1:]))):
+                if len(group) == width and all(
+                        b[0] - a[0] == 3600 for a, b in zip(group, group[1:])):
                     out.append(aggregate(group))
         return out
 
@@ -87,7 +109,6 @@ def resample(candles, seconds, market=None):
     for row in candles:
         start = row[0] - row[0] % seconds
         groups.setdefault(start, []).append(row)
-
     for start, rows in sorted(groups.items()):
         if len(rows) != width:
             continue
@@ -102,7 +123,6 @@ def resample(candles, seconds, market=None):
 def demo(seed, count=1500, now=None):
     """Internetsiz deneme icin SAHTE veri."""
     import random
-    import time
     rng = random.Random(seed)
     start = int(now or time.time()) // 3600 * 3600 - (count - 1) * 3600
     price, drift, rows = 100.0, 0.0, []
