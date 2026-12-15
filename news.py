@@ -10,8 +10,7 @@ URL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={}&region=US&lang=en-U
 BAD = ("bankruptcy", "fraud", "hack", "hacked", "lawsuit", "investigation", "probe", "crash",
        "plunge", "plunges", "downgrade", "downgraded", "sanctions", "default", "recall",
        "delisting", "war")
-PATTERN = re.compile(r"\\b(" + "|".join(BAD) + r")\\b", re.IGNORECASE)
-# Intraday trading should not treat yesterday's headline as breaking news.
+PATTERN = re.compile(r"\b(" + "|".join(BAD) + r")\b", re.IGNORECASE)
 MAX_AGE = 6 * 3600
 
 
@@ -43,8 +42,7 @@ def parse(xml, now):
     root = ET.fromstring(xml)
     titles, seen = [], set()
     for item in root.iter():
-        tag = _local_name(item.tag)
-        if tag not in ("item", "entry"):
+        if _local_name(item.tag) not in ("item", "entry"):
             continue
         title = _child_text(item, {"title"})
         published = _child_text(item, {"pubdate", "published", "updated"})
