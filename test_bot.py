@@ -63,6 +63,34 @@ class Tests(unittest.TestCase):
         risk_manager.update_limits(s, 999, "d4")
         self.assertTrue(s["halted"])
 
+    def test_broker_preserves_entry_quality_metadata(self):
+        s = broker.new_state(self.cfg)
+        metadata = {
+            "strategy": "breakout",
+            "signal_score": 1.25,
+            "rsi": 61.0,
+            "sniper_votes": 2,
+        }
+        broker.buy(s, "X", 100, 1, 1, self.cfg, entry_metadata=metadata)
+        trade = broker.sell(s, "X", 103, "TARGET", 2, self.cfg)
+        self.assertEqual(trade["entry_metadata"], metadata)
+
+    def test_trade_diagnostics_lists_entry_metrics_per_closed_trade(self):
+        trades = [{
+            "symbol": "X", "opened": 100, "closed": 200,
+            "reason": "STOP", "pnl": -2.0,
+            "entry_metadata": {
+                "signal_score": 1.75, "rsi": 68.0,
+                "ema200_gap_pct": 3.2, "atr_fraction": 0.01,
+                "sniper_votes": 2,
+            },
+        }]
+        report = "\\n".join(research._trade_diagnostics(trades))
+        self.assertIn("ISLEM BAZINDA GIRIS KALITESI", report)
+        self.assertIn("RSI 68.0", report)
+        self.assertIn("skor 1.75", report)
+        self.assertIn("STOP | -2.00 USD", report)
+
     def test_gap_and_both_hit(self):
         p = {"stop": 98, "target": 104}
         self.assertEqual(broker.exit_price(p, (0, 95, 96, 94, 95)), (95, "STOP"))
@@ -117,8 +145,39 @@ class Tests(unittest.TestCase):
             self.assertLess(r["en_buyuk_dusus_%"], 8)
 
     def test_resample(self):
-        rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
-        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3)])
+        rows = [
+            (0, 1, 5, 1, 2), (3600, 2, 9, 2, 3),
+            (7200, 3, 6, 2, 4), (10800, 4, 7, 3, 5),
+            (14400, 5, 8, 4, 6),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400),
+                         [(0, 1, 9, 1, 5)])
+
+    def test_resample_discards_incomplete_continuous_market_buckets(self):
+        rows = [
+            (0, 1, 2, 1, 2), (3600, 2, 3, 2, 3),
+            (14400, 3, 4, 3, 4), (18000, 4, 5, 4, 5),
+            (21600, 5, 6, 5, 6),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [])
+
+    def test_stock_resample_groups_complete_session_hours_and_drops_tail(self):
+        rows = [
+            (13 * 3600, 10, 11, 9, 10.5),
+            (14 * 3600, 10.5, 12, 10, 11.5),
+            (15 * 3600, 11.5, 13, 11, 12.5),
+            (16 * 3600, 12.5, 14, 12, 13.5),
+            (17 * 3600, 13.5, 15, 13, 14.5),
+            (18 * 3600, 14.5, 16, 14, 15.5),
+            (24 * 3600 + 13 * 3600, 15.5, 17, 15, 16.5),
+            (24 * 3600 + 14 * 3600, 16.5, 18, 16, 17.5),
+            (24 * 3600 + 15 * 3600, 17.5, 19, 17, 18.5),
+            (24 * 3600 + 16 * 3600, 18.5, 20, 18, 19.5),
+        ]
+        result = market_data.resample(rows, 14400, "stock")
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0], (13 * 3600, 10, 14, 9, 13.5))
+        self.assertEqual(result[1], (24 * 3600 + 13 * 3600, 15.5, 20, 15, 19.5))
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)
@@ -148,6 +207,31 @@ class Tests(unittest.TestCase):
         self.assertEqual(set(result["sembol_pnl"]), {"X", "Y"})
         self.assertGreater(result["son_bakiye"], 0)
         self.assertGreater(result["al_tut_bakiye"], 0)
+
+    def test_shared_portfolio_checks_stop_on_entry_candle(self):
+        rows = [
+            (0, 100.0, 101.0, 99.0, 100.0),
+            (3600, 100.0, 110.0, 90.0, 100.0),
+        ]
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        buy_signal = {"action": "BUY", "atr": 1.0, "score": 1.0}
+
+        with patch("portfolio_backtester.strategy.analyze",
+                   side_effect=lambda history, name: buy_signal if history else {
+                       "action": "HOLD", "atr": 0.0, "score": 0.0}), \
+             patch("portfolio_backtester.sniper_guard.review",
+                   return_value={"approved": True}), \
+             patch("portfolio_backtester.opportunity_hunter.review",
+                   return_value={"approved": True, "score": 80}), \
+             patch("portfolio_backtester.capital_guardian.review",
+                   return_value={"approved": True, "risk_amount": 2.0}), \
+             patch("portfolio_backtester.guards.discipline", return_value=None), \
+             patch("portfolio_backtester.guards.critic", return_value=None):
+            result = portfolio_backtester.run({"X": ("crypto", rows)}, cfg)
+
+        self.assertEqual(result["islem"], 1)
+        self.assertEqual(result["islemler"][0]["reason"], "STOP")
+        self.assertEqual(result["max_acik_pozisyon"], 1)
 
     def test_bot_daily_entry_limit_blocks_new_positions(self):
         rows = rising()
