@@ -283,7 +283,7 @@ def _entry_funnel_summary(folds):
     """Aggregate entry-gate counters across the same validation folds."""
     keys = ("buy_signals", "already_open", "cooldown", "portfolio_risk",
             "discipline_or_critic", "sniper_rejected", "opportunity_rejected",
-            "capital_rejected", "filled")
+            "capital_rejected", "broker_buy_failed", "filled")
     totals = {key: 0 for key in keys}
     patterns = {}
     for fold in folds:
@@ -301,6 +301,7 @@ def _entry_funnel_summary(folds):
         f"sniper ret {totals['sniper_rejected']}",
         f"forvet ret {totals['opportunity_rejected']}",
         f"defans ret {totals['capital_rejected']}",
+        f"broker alim hatasi {totals['broker_buy_failed']}",
         f"gerceklesen alim {totals['filled']}",
     )
     vote_text = ", ".join(f"{name or 'oy yok'}:{count}"
