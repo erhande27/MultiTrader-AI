@@ -36,7 +36,9 @@ Sinirlar yeni alimi durdurur; ani fiyat boslugunda kayip siniri asabilir.
 ## SNIPER GUARD (paper-only)
 Every entry is screened by independent sentinels before it reaches the paper broker:
 - Three strategy voters (EMA, trend, breakout); at least two must vote BUY.
-- A long-term EMA200 regime filter blocks long entries below the trend.
+- A long-term EMA200 regime filter blocks entries below the trend and when EMA200 is falling over the latest 20 completed candles.
+- The EMA200 slope gate is a research hypothesis, not a proven edge; evaluate it only on training/validation windows, then use new unseen forward paper data.
+- EMA/Trend/Breakout votes share indicators and are correlated; 2/3 votes must not be interpreted as three independent confirmations.
 - A market-specific ATR/price ceiling blocks unusually volatile entries.
 - The same guard is applied in historical backtests and the live paper loop.
 - The guard is a hypothesis to test, not a profitability guarantee. Real orders remain disabled.
