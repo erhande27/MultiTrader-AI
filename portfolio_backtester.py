@@ -48,6 +48,18 @@ def run(data, cfg=CONFIG, starts=None):
 
     curve = [cfg.starting_capital]
     max_positions = 0
+    funnel = {
+        "buy_signals": 0,
+        "already_open": 0,
+        "cooldown": 0,
+        "portfolio_risk": 0,
+        "discipline_or_critic": 0,
+        "sniper_rejected": 0,
+        "opportunity_rejected": 0,
+        "capital_rejected": 0,
+        "filled": 0,
+        "sniper_vote_patterns": {},
+    }
     for timestamp in sorted(timeline):
         current = timeline[timestamp]
         candidates = []
@@ -76,35 +88,47 @@ def run(data, cfg=CONFIG, starts=None):
                 else:
                     position["last_price"] = candle[4]
             elif signal["action"] == "BUY":
+                funnel["buy_signals"] += 1
                 candidates.append((signal["score"], symbol, candle, signal))
 
         total = broker.equity(state)
         risk_manager.update_limits(state, total, day_of(timestamp), cfg)
 
         # Best-scoring candidates compete for the same cash and position slots.
-        for _, symbol, candle, signal in sorted(candidates, reverse=True):
+        ordered_candidates = sorted(candidates, reverse=True)
+        for candidate_index, (_, symbol, candle, signal) in enumerate(ordered_candidates):
             if symbol in state["positions"]:
+                funnel["already_open"] += 1
                 continue
             if timestamp <= state["cooldown"].get(symbol, -1):
+                funnel["cooldown"] += 1
                 continue
             total = broker.equity(state)
             if risk_manager.block_reason(state, total, cfg):
+                funnel["portfolio_risk"] += len(ordered_candidates) - candidate_index
                 break
             reason = guards.discipline(state, timestamp) or guards.critic(
                 markets[symbol], candle[1], signal["atr"], cfg
             )
             if reason:
+                funnel["discipline_or_critic"] += 1
                 continue
             market_cfg = for_market(cfg, markets[symbol])
             history = histories[symbol][-strategy.WINDOW:]
 
             # Match the live paper bot: Sniper, Forvet and Defans must all approve.
             guard = sniper_guard.review(history, markets[symbol], market_cfg, signal)
+            votes = tuple(sorted(guard.get("voters", [])))
+            pattern = "+".join(votes) if votes else "no_votes"
+            funnel["sniper_vote_patterns"][pattern] = (
+                funnel["sniper_vote_patterns"].get(pattern, 0) + 1)
             if not guard["approved"]:
+                funnel["sniper_rejected"] += 1
                 continue
 
             attack = opportunity_hunter.review(history, signal, market_cfg)
             if not attack["approved"]:
+                funnel["opportunity_rejected"] += 1
                 continue
 
             stop = candle[1] - market_cfg.atr_stop * signal["atr"]
@@ -112,6 +136,7 @@ def run(data, cfg=CONFIG, starts=None):
                 state, total, candle[1], stop, market_cfg
             )
             if not defense["approved"]:
+                funnel["capital_rejected"] += 1
                 continue
 
             closes = [row[4] for row in history[-strategy.WINDOW:]]
@@ -136,6 +161,7 @@ def run(data, cfg=CONFIG, starts=None):
             position = broker.buy(state, symbol, candle[1], signal["atr"],
                                   timestamp, market_cfg, entry_metadata=entry_metadata)
             if position:
+                funnel["filled"] += 1
                 max_positions = max(max_positions, len(state["positions"]))
                 # Entry is filled at this candle's open, so its remaining range
                 # must be checked for stop/target hits before advancing time.
@@ -187,4 +213,7 @@ def run(data, cfg=CONFIG, starts=None):
         "sembol_pnl": {s: round(v, 2) for s, v in pnl_by_symbol.items()},
         # Preserve auditable closed-trade detail for post-run diagnosis.
         "islemler": [dict(trade) for trade in trades],
+        # Funnel counters explain where BUY candidates are rejected; they do
+        # not alter entry decisions, sizing, exits, or portfolio accounting.
+        "giris_funnel": funnel,
     }
