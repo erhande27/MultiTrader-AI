@@ -122,6 +122,30 @@ class Tests(unittest.TestCase):
             bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
         self.assertEqual(s["positions"], {})
 
+    def test_stop_exit_blocks_reentry_on_same_completed_signal_candle(self):
+        rows = rising()
+        last = rows[-1][4]
+        crash = rows + [(rows[-1][0] + 3600, last, last, last * 0.5, last * 0.5)]
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        state = broker.new_state(cfg)
+        position = broker.buy(state, "X", 100.0, 1.0, rows[0][0] - 3600, cfg)
+        # Keep the target above this fixture candle so the test isolates STOP.
+        position["target"] = last * 2
+        buy_signal = {"action": "BUY", "atr": 1.0, "score": 1.0}
+
+        with patch("bot.strategy.analyze", return_value=buy_signal), \
+             patch("bot.sniper_guard.review", return_value={"approved": True}), \
+             patch("bot.opportunity_hunter.review",
+                   return_value={"approved": True, "score": 80}), \
+             patch("bot.capital_guardian.review",
+                   return_value={"approved": True, "risk_amount": 2.0}):
+            bot.run_once(state, lambda market, symbol: crash,
+                         NOW + 7200, cfg)
+
+        self.assertEqual(state["trades"][0]["reason"], "STOP")
+        self.assertEqual(state["positions"], {})
+        self.assertEqual(state["cooldown"]["X"], crash[-1][0])
+
     def test_stale_data_and_stop_file(self):
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
         s = broker.new_state(cfg)

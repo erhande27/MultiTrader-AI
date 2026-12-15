@@ -128,7 +128,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 if d[2]["action"] == "BUY" and d[0] and d[1]]
         for _, symbol in sorted(buys, reverse=True):
             candles, closed, signal, raw_candles, raw_closed = data[symbol]
-            if closed[-1][0] < state["cooldown"].get(symbol, 0):
+            if closed[-1][0] <= state["cooldown"].get(symbol, 0):
                 continue
             if candles[-1][4] < closed[-1][4] - signal["atr"]:
                 continue  # sinyalden sonra fiyat sert dusmus

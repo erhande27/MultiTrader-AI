@@ -78,6 +78,11 @@ def check_positions(state, quote_fetch, market_by_symbol, now=None,
             trade = broker.sell(
                 state, symbol, hit[0], hit[1], int(now),
                 for_market(cfg or CONFIG, market))
+            # Prevent a still-valid BUY signal from reopening this symbol
+            # in the same strategy candle after an independent watcher exit.
+            state["cooldown"][symbol] = max(
+                state["cooldown"].get(symbol, 0),
+                int(quote["timestamp"]) + 1)
             log.warning("STOP WATCH: %s %s tetiklendi | fiyat %.8f | PnL %.2f USD",
                         symbol, hit[1], hit[0], trade["pnl"])
         checked.append(symbol)
