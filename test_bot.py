@@ -145,8 +145,39 @@ class Tests(unittest.TestCase):
             self.assertLess(r["en_buyuk_dusus_%"], 8)
 
     def test_resample(self):
-        rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
-        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3)])
+        rows = [
+            (0, 1, 5, 1, 2), (3600, 2, 9, 2, 3),
+            (7200, 3, 6, 2, 4), (10800, 4, 7, 3, 5),
+            (14400, 5, 8, 4, 6),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400),
+                         [(0, 1, 9, 1, 5)])
+
+    def test_resample_discards_incomplete_continuous_market_buckets(self):
+        rows = [
+            (0, 1, 2, 1, 2), (3600, 2, 3, 2, 3),
+            (14400, 3, 4, 3, 4), (18000, 4, 5, 4, 5),
+            (21600, 5, 6, 5, 6), (25200, 6, 7, 6, 7),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [])
+
+    def test_stock_resample_groups_complete_session_hours_and_drops_tail(self):
+        rows = [
+            (13 * 3600, 10, 11, 9, 10.5),
+            (14 * 3600, 10.5, 12, 10, 11.5),
+            (15 * 3600, 11.5, 13, 11, 12.5),
+            (16 * 3600, 12.5, 14, 12, 13.5),
+            (17 * 3600, 13.5, 15, 13, 14.5),
+            (18 * 3600, 14.5, 16, 14, 15.5),
+            (24 * 3600 + 13 * 3600, 15.5, 17, 15, 16.5),
+            (24 * 3600 + 14 * 3600, 16.5, 18, 16, 17.5),
+            (24 * 3600 + 15 * 3600, 17.5, 19, 17, 18.5),
+            (24 * 3600 + 16 * 3600, 18.5, 20, 18, 19.5),
+        ]
+        result = market_data.resample(rows, 14400, "stock")
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0], (13 * 3600, 10, 14, 9, 13.5))
+        self.assertEqual(result[1], (24 * 3600 + 13 * 3600, 15.5, 19, 15, 18.5))
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)
