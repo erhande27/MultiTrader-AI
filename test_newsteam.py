@@ -17,10 +17,14 @@ BAD = ["Exchange hacked", "Fraud probe", "Lawsuit filed"]
 class Tests(unittest.TestCase):
     def run_cycle(self, state, titles, rows=None, now=NOW, general=()):
         rows = rows or rising()
-        with patch("bot.sniper_guard.review", return_value={"approved": True}), \\
-             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \\
-             patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
-            return newsteam.cycle(state, lambda m, s: rows, (list(general), 3, {"X": titles}), now, CFG)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            with patch("bot.opportunity_hunter.review",
+                       return_value={"approved": True, "score": 80}):
+                with patch("bot.capital_guardian.review",
+                           return_value={"approved": True, "risk_amount": 2.0}):
+                    return newsteam.cycle(
+                        state, lambda m, s: rows,
+                        (list(general), 3, {"X": titles}), now, CFG)
 
     def test_analyst_needs_two_distinct(self):
         self.assertEqual(newsteam.analyze(["hack", "hack"])["mood"], "NOTR")
@@ -78,14 +82,14 @@ class Tests(unittest.TestCase):
         s = broker.new_state(CFG)
         self.run_cycle(s, [])
         self.run_cycle(s, BAD, now=NOW + 60)
-        self.assertIn("X", s["positions"])  # fiyat dusmedi: satmaz
+        self.assertIn("X", s["positions"])
         p = s["positions"]["X"]
         price = p["entry"] - 0.7 * (p["entry"] - p["stop"])
         rows = rising()
         t, o, h, low, c = rows[-1]
         dipped = rows[:-1] + [(t, o, h, min(low, price), price)]
         self.run_cycle(s, [], dipped, NOW + 90)
-        self.assertIn("X", s["positions"])  # haber yok: satmaz
+        self.assertIn("X", s["positions"])
         events = self.run_cycle(s, BAD, dipped, NOW + 120)[0]
         self.assertIn("HABER_ALARMI", events[0])
         self.assertEqual(s["positions"], {})
