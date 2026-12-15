@@ -34,7 +34,7 @@ def portfolio_data(data, seconds, part):
         if len(candles) < 500:
             continue
         cut_time = candles[int(len(candles) * TRAIN)][0]
-        rows = market_data.resample(candles, seconds)
+        rows = market_data.resample(candles, seconds, market)
         train_end, test_start = split_indices(rows, cut_time, seconds)
         if part == "train":
             selected, start = rows[:train_end], 0
