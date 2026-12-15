@@ -47,6 +47,7 @@ def portfolio_data(data, seconds, part):
 def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     """Build chronological validation windows, retaining prior candles as warm-up."""
     training, _ = portfolio_data(data, seconds, "train")
+    training = {s: (m, rows) for s, (m, rows) in training.items() if len(rows) > 220}
     if not training:
         return []
 
