@@ -31,3 +31,11 @@ Sinirlar yeni alimi durdurur; ani fiyat boslugunda kayip siniri asabilir.
 - Acil durdurma: klasorde `STOP` adli dosya olusturun (acik pozisyonlarin cikislari surer).
 - Sifirlama: `state.json` dosyasini silin.
 - Stoplar yalnizca bot calisirken kontrol edilir.
+
+## SNIPER GUARD (paper-only)
+Every entry is screened by independent sentinels before it reaches the paper broker:
+- Three strategy voters (EMA, trend, breakout); at least two must vote BUY.
+- A long-term EMA200 regime filter blocks long entries below the trend.
+- A market-specific ATR/price ceiling blocks unusually volatile entries.
+- The same guard is applied in historical backtests and the live paper loop.
+- The guard is a hypothesis to test, not a profitability guarantee. Real orders remain disabled.
