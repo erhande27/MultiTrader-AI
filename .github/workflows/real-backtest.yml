@@ -25,7 +25,7 @@ jobs:
       - name: Backtest real historical market data
         run: |
           set -o pipefail
-          python main.py backtest 2>&1 | tee real-market-backtest.txt
+          python real_backtest.py 2>&1 | tee real-market-backtest.txt
           grep -q "TEST bolumu" real-market-backtest.txt
           grep -q "SONUC:" real-market-backtest.txt
       - name: Save report
