@@ -279,6 +279,56 @@ def _trade_diagnostics(trades, limit=5):
     return lines
 
 
+def _entry_funnel_summary(folds):
+    """Aggregate entry-gate counters across the same validation folds."""
+    keys = ("buy_signals", "already_open", "cooldown", "portfolio_risk",
+            "discipline_or_critic", "sniper_rejected", "opportunity_rejected",
+            "capital_rejected", "broker_buy_failed", "filled")
+    totals = {key: 0 for key in keys}
+    patterns = {}
+    reason_groups = {
+        "disiplin/critic": {},
+        "sniper": {},
+        "forvet": {},
+        "defans": {},
+    }
+    reason_keys = {
+        "disiplin/critic": "discipline_reasons",
+        "sniper": "sniper_reasons",
+        "forvet": "opportunity_reasons",
+        "defans": "capital_reasons",
+    }
+    for fold in folds:
+        funnel = fold.get("giris_funnel", {})
+        for key in keys:
+            totals[key] += int(funnel.get(key, 0))
+        for pattern, count in funnel.get("sniper_vote_patterns", {}).items():
+            patterns[pattern] = patterns.get(pattern, 0) + int(count)
+        for label, key in reason_keys.items():
+            for reason, count in funnel.get(key, {}).items():
+                reason_groups[label][reason] = reason_groups[label].get(reason, 0) + int(count)
+    stages = (
+        f"BUY sinyali {totals['buy_signals']}",
+        f"acik pozisyon {totals['already_open']}",
+        f"cooldown {totals['cooldown']}",
+        f"portfoy risk kilidi {totals['portfolio_risk']}",
+        f"disiplin/critic {totals['discipline_or_critic']}",
+        f"sniper ret {totals['sniper_rejected']}",
+        f"forvet ret {totals['opportunity_rejected']}",
+        f"defans ret {totals['capital_rejected']}",
+        f"broker alim hatasi {totals['broker_buy_failed']}",
+        f"gerceklesen alim {totals['filled']}",
+    )
+    vote_text = ", ".join(f"{name or 'oy yok'}:{count}"
+                          for name, count in sorted(patterns.items())) or "oy dagilimi yok"
+    reason_text = " ; ".join(
+        label + ": " + ", ".join(f"{reason} ({count})"
+                                 for reason, count in sorted(items.items(), key=lambda pair: -pair[1]))
+        for label, items in reason_groups.items() if items
+    ) or "ret nedeni kaydedilmedi"
+    return " | ".join(stages) + " | sniper oy desenleri: " + vote_text + " | ret nedenleri: " + reason_text
+
+
 def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
@@ -297,6 +347,8 @@ def report(data):
             f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R "
             f"puan: {shown} | {reason} | {fold_summary}"
         )
+        if folds:
+            lines.append("    GIRIS ELEME HUNISI: " + _entry_funnel_summary(folds))
     if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 

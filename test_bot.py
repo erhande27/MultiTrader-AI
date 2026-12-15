@@ -211,6 +211,27 @@ class Tests(unittest.TestCase):
         self.assertEqual(set(result["sembol_pnl"]), {"X", "Y"})
         self.assertGreater(result["son_bakiye"], 0)
         self.assertGreater(result["al_tut_bakiye"], 0)
+        funnel = result["giris_funnel"]
+        self.assertGreaterEqual(funnel["buy_signals"], funnel["filled"])
+        self.assertEqual(funnel["filled"], result["islem"])
+        self.assertEqual(funnel["buy_signals"],
+                         funnel["already_open"] + funnel["cooldown"]
+                         + funnel["portfolio_risk"] + funnel["discipline_or_critic"]
+                         + funnel["sniper_rejected"] + funnel["opportunity_rejected"]
+                         + funnel["capital_rejected"] + funnel["broker_buy_failed"]
+                         + funnel["filled"])
+        self.assertEqual(sum(funnel["sniper_vote_patterns"].values()),
+                         funnel["sniper_rejected"] + funnel["opportunity_rejected"]
+                         + funnel["capital_rejected"] + funnel["broker_buy_failed"]
+                         + funnel["filled"])
+        self.assertEqual(sum(funnel["discipline_reasons"].values()),
+                         funnel["discipline_or_critic"])
+        self.assertEqual(sum(funnel["sniper_reasons"].values()),
+                         funnel["sniper_rejected"])
+        self.assertEqual(sum(funnel["opportunity_reasons"].values()),
+                         funnel["opportunity_rejected"])
+        self.assertEqual(sum(funnel["capital_reasons"].values()),
+                         funnel["capital_rejected"])
         metadata = result["islemler"][0]["entry_metadata"]
         self.assertEqual(metadata["sniper_actions"],
                          {"ema": "BUY", "trend": "BUY", "breakout": "HOLD"})
