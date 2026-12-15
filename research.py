@@ -14,6 +14,7 @@ from config import CONFIG
 TRAIN = 0.6
 TIMEFRAMES = (3600, 14400)
 WALK_FORWARD_FOLDS = 3
+LAST_DIAGNOSTICS = {}
 # Small, pre-declared grid. Tuning stays inside training folds; final holdout is untouched.
 RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0), (2.5, 2.0),
                     (2.0, 2.5), (2.0, 3.0), (2.5, 3.0))
@@ -77,19 +78,35 @@ def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     return windows
 
 
+def _rejection_reason(results):
+    """Explain why a walk-forward candidate did not pass the robustness gate."""
+    if len(results) != WALK_FORWARD_FOLDS:
+        return f"dogrulama penceresi eksik ({len(results)}/{WALK_FORWARD_FOLDS})"
+    total_trades = sum(r["islem"] for r in results)
+    if total_trades < 3:
+        return f"yetersiz islem ({total_trades}/3)"
+    returns = sorted(r["getiri"] for r in results)
+    median_return = returns[len(returns) // 2]
+    losing_folds = sum(r["getiri"] <= 0 for r in results)
+    if median_return <= 0:
+        return "medyan getiri sifir veya negatif"
+    if losing_folds > 1:
+        return f"zararli pencere sayisi fazla ({losing_folds}/3)"
+    score = median_return - 0.5 * max(r["en_buyuk_dusus_%"] for r in results) - 1.5 * losing_folds
+    if score <= 0:
+        return f"risk-duzeltilmis puan sifir/negatif ({score:+.2f})"
+    return "KABUL"
+
+
 def _robust_score(results):
     """Reward repeatable returns; penalize drawdown and losing validation windows."""
-    if len(results) != WALK_FORWARD_FOLDS or sum(r["islem"] for r in results) < 3:
+    if _rejection_reason(results) != "KABUL":
         return float("-inf")
     returns = sorted(r["getiri"] for r in results)
     median_return = returns[len(returns) // 2]
     worst_drawdown = max(r["en_buyuk_dusus_%"] for r in results)
     losing_folds = sum(r["getiri"] <= 0 for r in results)
-    if median_return <= 0 or losing_folds > 1:
-        return float("-inf")
     score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
-    # A candidate with a non-positive robustness score is not deployable,
-    # even when it is merely the least-bad member of the search grid.
     return score if score > 0 else float("-inf")
 
 
@@ -121,13 +138,16 @@ def validate_candidate(data, name, seconds, cfg=CONFIG,
 def choose(data):
     """Choose by walk-forward robustness, never by the final holdout."""
     scores = {}
+    LAST_DIAGNOSTICS.clear()
     for name in strategy.NAMES:
         for seconds in TIMEFRAMES:
             for atr_stop, reward_ratio in RISK_REWARD_GRID:
                 folds = validate_candidate(data, name, seconds,
                                            atr_stop=atr_stop,
                                            reward_ratio=reward_ratio)
-                scores[name, seconds, atr_stop, reward_ratio] = _robust_score(folds)
+                key = (name, seconds, atr_stop, reward_ratio)
+                LAST_DIAGNOSTICS[key] = folds
+                scores[key] = _robust_score(folds)
     return max(scores, key=scores.get), scores
 
 
@@ -264,7 +284,16 @@ def report(data):
              "Adaylar: strateji + zaman dilimi + ATR stop + risk/getiri hedefi"]
     for (n, t, stop, target), value in sorted(scores.items(), key=lambda x: -x[1]):
         shown = f"{value:+.2f}" if math.isfinite(value) else "elenmis"
-        lines.append(f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
+        folds = LAST_DIAGNOSTICS.get((n, t, stop, target), [])
+        reason = _rejection_reason(folds)
+        fold_summary = " | ".join(
+            f"P{i}: {fold['getiri']:+.2f}% / {fold['islem']} islem / DD %{fold['en_buyuk_dusus_%']:.2f}"
+            for i, fold in enumerate(folds, 1)
+        ) or "pencere verisi yok"
+        lines.append(
+            f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R "
+            f"puan: {shown} | {reason} | {fold_summary}"
+        )
     if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
