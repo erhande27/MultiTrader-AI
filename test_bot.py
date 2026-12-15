@@ -125,7 +125,7 @@ class Tests(unittest.TestCase):
     def test_stop_exit_blocks_reentry_on_same_completed_signal_candle(self):
         rows = rising()
         last = rows[-1][4]
-        crash = rows + [(rows[-1][0] + 3600, last, last, last * 0.8, last * 0.8)]
+        crash = rows + [(rows[-1][0] + 3600, last, last, last * 0.5, last * 0.5)]
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
         state = broker.new_state(cfg)
         position = broker.buy(state, "X", 100.0, 1.0, rows[0][0] - 3600, cfg)
