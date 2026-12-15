@@ -13,16 +13,28 @@ TRAIN = 0.6
 TIMEFRAMES = (3600, 14400)
 
 
+def split_indices(rows, cut_time, seconds):
+    """Sinir mumunu iki bolumden de cikar; egitim/test verisi karismasin."""
+    train_end = next((i for i, row in enumerate(rows)
+                      if row[0] + seconds > cut_time), len(rows))
+    test_start = next((i for i, row in enumerate(rows)
+                       if row[0] >= cut_time), len(rows))
+    return train_end, test_start
+
+
 def evaluate(market, symbol, candles, name, seconds, part, cfg=CONFIG):
     cut_time = candles[int(len(candles) * TRAIN)][0]
     rows = market_data.resample(candles, seconds)
-    cut = next((i for i, r in enumerate(rows) if r[0] + seconds > cut_time), len(rows))
-    # olcum icin kalici kilit kapali; dusus ayrica raporlanir
+    train_end, test_start = split_indices(rows, cut_time, seconds)
+    # Olcum icin kalici kilit kapali; dusus ayrica raporlanir.
     c = replace(for_market(cfg, market), strategy=name, timeframe_seconds=seconds, max_total_drawdown=1.0)
     if part == "train":
-        rows, start = rows[:cut], 0
+        rows, start = rows[:train_end], 0
     else:
-        start = cut
+        # Kesim zamanini iceren mum iki bolumden de cikarilir.
+        # Test sinyali egitim verisini kullanabilir, ancak testten onceki
+        # kismi mumun OHLC degerlerini kesinlikle gormez.
+        rows, start = rows[:train_end] + rows[test_start:], train_end
     r = backtester.run(symbol, rows, c, start)
     first = rows[min(max(start, strategy.MIN_CANDLES), len(rows) - 1)][1]
     r["getiri"] = (r["son_bakiye"] / c.starting_capital - 1) * 100
