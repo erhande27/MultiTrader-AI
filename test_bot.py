@@ -353,7 +353,7 @@ class Tests(unittest.TestCase):
             "breakout": {"action": "HOLD", "atr": 1.0, "score": 0.0},
         }
         with patch("sniper_guard.strategy.analyze", side_effect=lambda history, name: actions[name]), \
-             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \\
+             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \
              patch("sniper_guard.strategy.rsi", return_value=60.0):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertFalse(result["approved"])
@@ -368,7 +368,7 @@ class Tests(unittest.TestCase):
             "breakout": {"action": "BUY", "atr": 1.0, "score": 1.0},
         }
         with patch("sniper_guard.strategy.analyze", side_effect=lambda history, name: actions[name]), \
-             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \\
+             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \
              patch("sniper_guard.strategy.rsi", return_value=60.0):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertTrue(result["approved"])
