@@ -24,6 +24,7 @@ class StopWatcherTests(unittest.TestCase):
         self.assertTrue(result["healthy"])
         self.assertEqual(self.state["positions"], {})
         self.assertEqual(self.state["trades"][0]["reason"], "STOP")
+        self.assertEqual(self.state["cooldown"]["BTC-USD"], NOW - 9)
 
     def test_stop_has_priority_when_stop_and_target_hit_in_same_minute(self):
         quote = {"timestamp": NOW - 10, "open": 100.0, "high": 110.0,
@@ -40,6 +41,7 @@ class StopWatcherTests(unittest.TestCase):
             self.state, lambda market, symbol: quote,
             {"BTC-USD": "yahoo"}, now=NOW, cfg=self.cfg)
         self.assertEqual(self.state["trades"][0]["reason"], "KAR_AL")
+        self.assertEqual(self.state["cooldown"]["BTC-USD"], NOW - 9)
 
     def test_stale_quote_does_not_fake_a_fill_and_marks_watcher_unhealthy(self):
         quote = {"timestamp": NOW - 600, "open": 97.0, "high": 99.0,
