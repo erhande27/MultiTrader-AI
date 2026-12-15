@@ -28,14 +28,29 @@ class CryptoQuoteSourceTests(unittest.TestCase):
             "price": 103.0,
         })
 
-    def test_crypto_quote_failure_returns_none_without_fallback(self):
+    def test_configured_yahoo_crypto_symbols_are_routed_to_binance(self):
+        exchange = FakeExchange()
+        with patch.object(market_data, "_exchange", exchange):
+            for symbol, expected in (
+                ("BTC-USD", "BTC/USDT"),
+                ("ETH-USD", "ETH/USDT"),
+                ("SOL-USD", "SOL/USDT"),
+            ):
+                self.assertIsNotNone(market_data.fetch_quote("yahoo", symbol))
+        self.assertEqual(exchange.calls, [
+            ("BTC/USDT", "1m", 2),
+            ("ETH/USDT", "1m", 2),
+            ("SOL/USDT", "1m", 2),
+        ])
+
+    def test_configured_crypto_quote_failure_returns_none_without_yahoo_fallback(self):
         class BrokenExchange:
             def fetch_ohlcv(self, *args, **kwargs):
                 raise RuntimeError("exchange unavailable")
 
         with patch.object(market_data, "_exchange", BrokenExchange()), \
              patch.dict("sys.modules", {"yfinance": None}):
-            quote = market_data.fetch_quote("crypto", "BTC/USDT")
+            quote = market_data.fetch_quote("yahoo", "BTC-USD")
 
         self.assertIsNone(quote)
 
