@@ -122,6 +122,15 @@ class Tests(unittest.TestCase):
         pick = lambda d: research.choose({"X": ("stock", d)})[0]
         self.assertEqual(pick(rows), pick(changed))
 
+    def test_resampled_split_excludes_boundary_candle(self):
+        raw = market_data.demo(44, 2400, NOW)
+        cut_time = raw[int(len(raw) * research.TRAIN)][0]
+        rows = market_data.resample(raw, 14400)
+        train_end, test_start = research.split_indices(rows, cut_time, 14400)
+        self.assertLessEqual(rows[train_end - 1][0] + 14400, cut_time)
+        self.assertGreaterEqual(rows[test_start][0], cut_time)
+        self.assertGreater(test_start, train_end)
+
 
 if __name__ == "__main__":
     unittest.main()
