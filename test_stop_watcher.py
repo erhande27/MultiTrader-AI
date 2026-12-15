@@ -51,6 +51,15 @@ class StopWatcherTests(unittest.TestCase):
         self.assertIn("BTC-USD", self.state["positions"])
         self.assertEqual(self.state["trades"], [])
 
+    def test_exit_uses_market_specific_execution_costs(self):
+        quote = {"timestamp": NOW - 10, "open": 97.0, "high": 99.0,
+                 "low": 96.0, "price": 97.0}
+        stop_watcher.check_positions(
+            self.state, lambda market, symbol: quote,
+            {"BTC-USD": "stock"}, now=NOW, cfg=self.cfg)
+        trade = self.state["trades"][0]
+        self.assertAlmostEqual(trade["exit"], 97.0 * (1 - 0.0005), places=7)
+
     def test_missing_market_mapping_fails_closed(self):
         result = stop_watcher.check_positions(
             self.state, lambda market, symbol: None,
