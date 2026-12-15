@@ -30,10 +30,16 @@ def fetch_quote(market, symbol):
     """
     global _exchange
     try:
-        if market == "crypto":
+        # CONFIG still labels Yahoo historical symbols as "yahoo" (BTC-USD,
+        # ETH-USD, SOL-USD). Route those configured crypto assets to Binance too;
+        # otherwise the exchange branch is silently bypassed in production.
+        crypto_symbols = {"BTC-USD": "BTC/USDT", "ETH-USD": "ETH/USDT",
+                          "SOL-USD": "SOL/USDT"}
+        exchange_symbol = crypto_symbols.get(symbol, symbol)
+        if market == "crypto" or symbol in crypto_symbols:
             import ccxt
             _exchange = _exchange or ccxt.binance({"enableRateLimit": True})
-            rows = _exchange.fetch_ohlcv(symbol, timeframe="1m", limit=2)
+            rows = _exchange.fetch_ohlcv(exchange_symbol, timeframe="1m", limit=2)
             if not rows:
                 return None
             row = rows[-1]
