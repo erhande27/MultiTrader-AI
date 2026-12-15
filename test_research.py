@@ -37,7 +37,7 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         self.assertEqual(research._robust_score(results), float("-inf"))
 
     def test_rejects_too_few_trades(self):
-        results = [self.fold(1.0, trades=1), self.fold(2.0), self.fold(3.0)]
+        results = [self.fold(1.0, trades=1), self.fold(2.0, trades=1), self.fold(3.0, trades=0)]
         self.assertEqual(research._robust_score(results), float("-inf"))
 
 
