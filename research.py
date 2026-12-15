@@ -50,7 +50,7 @@ def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     if not training:
         return []
 
-    common_start = max(rows[0][0] for _, rows in training.values())
+    common_start = max(rows[220][0] for _, rows in training.values() if len(rows) > 220)
     common_end = min(rows[-1][0] for _, rows in training.values())
     if common_end <= common_start:
         return []
@@ -123,7 +123,7 @@ def report(data):
         shown = f"{value:+.2f}" if math.isfinite(value) else "yetersiz"
         lines.append(f"  {n:9} {t // 3600}s  saglamlik puani: {shown}")
     if not math.isfinite(scores[name, seconds]):
-        return "\n".join(lines + ["", "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
     folds = validate_candidate(data, name, seconds)
     lines += ["", f"SECILEN: {name} {seconds // 3600} saat",
