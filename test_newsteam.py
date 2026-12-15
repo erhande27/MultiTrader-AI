@@ -48,6 +48,15 @@ class Tests(unittest.TestCase):
         xml = f"<rss><channel><item><title>Market crash</title><pubDate>{published}</pubDate></item></channel></rss>"
         self.assertEqual(news.parse(xml, NOW), ["Market crash"])
 
+    def test_market_data_view_uses_stock_session_resampling(self):
+        rows = rising(20)
+        cfg = replace(CFG, timeframe_seconds=14400)
+        with patch("newsteam.market_data.resample", return_value=[]) as resample:
+            result = newsteam.market_data_view(
+                {"AAPL": rows}, cfg, {"AAPL": "stock"})
+        self.assertEqual(result, {"AAPL": []})
+        resample.assert_called_once_with(rows, 14400, "stock")
+
     def test_market_analyst_reports_uptrend(self):
         report = newsteam.analyze_market(rising(260))
         self.assertEqual(report["regime"], "YUKARI")
