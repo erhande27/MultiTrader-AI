@@ -214,9 +214,16 @@ class Tests(unittest.TestCase):
         funnel = result["giris_funnel"]
         self.assertGreaterEqual(funnel["buy_signals"], funnel["filled"])
         self.assertEqual(funnel["filled"], result["islem"])
+        self.assertEqual(funnel["buy_signals"],
+                         funnel["already_open"] + funnel["cooldown"]
+                         + funnel["portfolio_risk"] + funnel["discipline_or_critic"]
+                         + funnel["sniper_rejected"] + funnel["opportunity_rejected"]
+                         + funnel["capital_rejected"] + funnel["broker_buy_failed"]
+                         + funnel["filled"])
         self.assertEqual(sum(funnel["sniper_vote_patterns"].values()),
                          funnel["sniper_rejected"] + funnel["opportunity_rejected"]
-                         + funnel["capital_rejected"] + funnel["filled"])
+                         + funnel["capital_rejected"] + funnel["broker_buy_failed"]
+                         + funnel["filled"])
         metadata = result["islemler"][0]["entry_metadata"]
         self.assertEqual(metadata["sniper_actions"],
                          {"ema": "BUY", "trend": "BUY", "breakout": "HOLD"})
