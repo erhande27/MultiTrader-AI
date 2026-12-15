@@ -1,15 +1,17 @@
-name: SNIPER guarded real-data backtest
+name: Shared portfolio real-data backtest
 
 on:
   push:
-    branches: [feature/sniper-guard-team]
+    branches: [main, feature/shared-portfolio-backtest]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  guarded-backtest:
+  portfolio-backtest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,16 +24,16 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run all unit tests
         run: python -m unittest discover -v
-      - name: Run guarded real historical backtest
+      - name: Run shared-cash real historical backtest
         run: |
           set -o pipefail
-          python main.py backtest 2>&1 | tee sniper-backtest.txt
-          grep -q "TEST bolumu" sniper-backtest.txt
-          grep -q "SONUC:" sniper-backtest.txt
+          python main.py backtest 2>&1 | tee portfolio-backtest.txt
+          grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt
+          grep -q "SONUC:" portfolio-backtest.txt
       - name: Upload full report
         uses: actions/upload-artifact@v4
         with:
-          name: sniper-guard-real-market-report
-          path: sniper-backtest.txt
+          name: shared-portfolio-real-market-report
+          path: portfolio-backtest.txt
           if-no-files-found: error
           retention-days: 30
