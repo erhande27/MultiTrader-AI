@@ -172,7 +172,7 @@ def cycle(state, fetch, collected, now, cfg=CFG):
 
     def cached(market, symbol):
         raw_data[symbol] = fetch(market, symbol)
-        candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds)
+        candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds, market)
         closed = [candle for candle in candles
                   if candle[0] + cfg.timeframe_seconds <= now]
         market_reports[symbol] = analyze_market(closed)
@@ -181,7 +181,8 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     result, events = paper.step(
         state, cached, now, run_cfg,
         make_veto(reports, market_state, rejected, run_cfg, market_reports))
-    closed_data = market_data_view(raw_data, cfg)
+    markets = {symbol: market for market, symbol in cfg.symbols}
+    closed_data = market_data_view(raw_data, cfg, markets)
     events += alarm(state, reports, closed_data, now, cfg)
     result.update(bakiye=round(broker.equity(state), 2), acik=list(state["positions"]),
                   islem_sayisi=len(state["trades"]))
@@ -199,9 +200,12 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     return events, rejected, report_text
 
 
-def market_data_view(data, cfg):
-    return {symbol: market_data.resample(candles, cfg.timeframe_seconds)
-            for symbol, candles in data.items()}
+def market_data_view(data, cfg, market_by_symbol):
+    return {
+        symbol: market_data.resample(
+            candles, cfg.timeframe_seconds, market_by_symbol[symbol])
+        for symbol, candles in data.items()
+    }
 
 
 def comparison():
