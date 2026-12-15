@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 
 import backtester
@@ -69,16 +70,19 @@ class Tests(unittest.TestCase):
         rows, s = rising(), broker.new_state(self.cfg)
         self.assertEqual(strategy.analyze(rows[:-1])["action"], "BUY")
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
-        bot.run_once(s, lambda m, n: rows, NOW, cfg)
-        bot.run_once(s, lambda m, n: rows, NOW + 60, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: rows, NOW, cfg)
+            bot.run_once(s, lambda m, n: rows, NOW + 60, cfg)
         self.assertEqual(list(s["positions"]), ["X"])
         self.assertEqual(s["trades"], [])
         last = rows[-1][4]
         crash = rows + [(rows[-1][0] + 3600, last, last, last * .8, last * .8)]
-        bot.run_once(s, lambda m, n: crash, NOW + 3600, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: crash, NOW + 3600, cfg)
         self.assertEqual(s["trades"][0]["reason"], "STOP")
         self.assertEqual(s["positions"], {})
-        bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
         self.assertEqual(s["positions"], {})
 
     def test_stale_data_and_stop_file(self):
