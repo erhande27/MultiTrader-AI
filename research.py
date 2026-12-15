@@ -87,7 +87,10 @@ def _robust_score(results):
     losing_folds = sum(r["getiri"] <= 0 for r in results)
     if median_return <= 0 or losing_folds > 1:
         return float("-inf")
-    return median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
+    score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
+    # A candidate with a non-positive robustness score is not deployable,
+    # even when it is merely the least-bad member of the search grid.
+    return score if score > 0 else float("-inf")
 
 
 def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
