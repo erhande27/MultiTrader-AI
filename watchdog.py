@@ -105,6 +105,7 @@ def notify(lines, manual=False, send=None):
         return False
     message = "\n".join(lines) if lines else "Acil durum yok."
     (send or tracker.send)("ACIL DURUM BEKCISI (SANAL)\n" + message[:3900])
+    return True
 
 
 def main():
