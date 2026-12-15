@@ -43,13 +43,19 @@ def review(candles, market, cfg, selected_signal=None):
                 "strategy_actions": strategy_actions,
                 "ema200_slope_pct": round(slope_pct, 6)}
 
-    if len(votes) < 2:
+    # EMA and trend share the same EMA20/EMA50/RSI inputs; counting both
+    # as independent confirmations creates false consensus. Require a
+    # structural breakout vote plus at least one trend/momentum vote.
+    has_breakout = "breakout" in votes
+    has_trend_confirmation = any(name in votes for name in ("ema", "trend"))
+    if not (has_breakout and has_trend_confirmation):
         return {
             "approved": False,
-            "reason": "Uzman botlar ayni fikirde degil (2/3 onay gerekli)",
+            "reason": "Bagimsiz teyit yok: breakout + EMA/trend onayi gerekli",
             "votes": len(votes),
             "voters": votes,
             "strategy_actions": strategy_actions,
+            "independent_confirmations": int(has_breakout) + int(has_trend_confirmation),
         }
 
     signal = selected_signal or signals[cfg.strategy]
@@ -66,10 +72,11 @@ def review(candles, market, cfg, selected_signal=None):
 
     return {
         "approved": True,
-        "reason": "2/3 strateji onayi + yukari egimli EMA200 + volatilite filtresi",
+        "reason": "Breakout + EMA/trend bagimsiz teyidi + yukari egimli EMA200 + volatilite filtresi",
         "votes": len(votes),
         "voters": votes,
         "strategy_actions": strategy_actions,
+        "independent_confirmations": 2,
         "atr_fraction": round(atr_fraction, 6),
         "ema200_slope_pct": round(slope_pct, 6),
     }
