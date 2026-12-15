@@ -44,7 +44,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(news.parse(xml, NOW), ["Market update"])
 
     def test_market_analyst_reports_uptrend(self):
-        report = newsteam.analyze_market(rising())
+        report = newsteam.analyze_market(rising(260))
         self.assertEqual(report["regime"], "YUKARI")
         self.assertGreaterEqual(report["volatility_pct"], 0)
         self.assertIn("momentum_pct", report)
