@@ -279,6 +279,35 @@ def _trade_diagnostics(trades, limit=5):
     return lines
 
 
+def _entry_funnel_summary(folds):
+    """Aggregate entry-gate counters across the same validation folds."""
+    keys = ("buy_signals", "already_open", "cooldown", "portfolio_risk",
+            "discipline_or_critic", "sniper_rejected", "opportunity_rejected",
+            "capital_rejected", "filled")
+    totals = {key: 0 for key in keys}
+    patterns = {}
+    for fold in folds:
+        funnel = fold.get("giris_funnel", {})
+        for key in keys:
+            totals[key] += int(funnel.get(key, 0))
+        for pattern, count in funnel.get("sniper_vote_patterns", {}).items():
+            patterns[pattern] = patterns.get(pattern, 0) + int(count)
+    stages = (
+        f"BUY sinyali {totals['buy_signals']}",
+        f"acik pozisyon {totals['already_open']}",
+        f"cooldown {totals['cooldown']}",
+        f"portfoy risk kilidi {totals['portfolio_risk']}",
+        f"disiplin/critic {totals['discipline_or_critic']}",
+        f"sniper ret {totals['sniper_rejected']}",
+        f"forvet ret {totals['opportunity_rejected']}",
+        f"defans ret {totals['capital_rejected']}",
+        f"gerceklesen alim {totals['filled']}",
+    )
+    vote_text = ", ".join(f"{name or 'oy yok'}:{count}"
+                          for name, count in sorted(patterns.items())) or "oy dagilimi yok"
+    return " | ".join(stages) + " | sniper oy desenleri: " + vote_text
+
+
 def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
@@ -297,6 +326,8 @@ def report(data):
             f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R "
             f"puan: {shown} | {reason} | {fold_summary}"
         )
+        if folds:
+            lines.append("    GIRIS ELEME HUNISI: " + _entry_funnel_summary(folds))
     if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
