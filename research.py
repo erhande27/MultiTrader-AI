@@ -95,9 +95,10 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
     prepared, starts = portfolio_data(data, seconds, part)
     if not prepared:
         return None
+    # Keep the same daily/total risk limits used by the live paper bot.
+    # Disabling the drawdown lock here makes validation unrealistically permissive.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
-                      atr_stop=atr_stop, reward_ratio=reward_ratio,
-                      max_total_drawdown=1.0)
+                      atr_stop=atr_stop, reward_ratio=reward_ratio)
     result = portfolio_backtester.run(prepared, run_cfg, starts)
     result["sembol_sayisi"] = len(prepared)
     return result

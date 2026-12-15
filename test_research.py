@@ -1,6 +1,9 @@
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
 
 import research
+from config import CONFIG
 
 
 class WalkForwardRiskRewardTests(unittest.TestCase):
@@ -11,6 +14,20 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
             "islem": trades,
             "en_buyuk_dusus_%": drawdown,
         }
+
+    def test_validation_preserves_live_total_drawdown_limit(self):
+        cfg = replace(CONFIG, max_total_drawdown=0.03)
+        with patch("research._training_folds", return_value=[({}, {})]), \
+             patch("research.portfolio_backtester.run", return_value={"getiri": 0.0}) as run:
+            research.validate_candidate({}, "breakout", 14400, cfg, 1.5, 2.0)
+        self.assertEqual(run.call_args.args[1].max_total_drawdown, 0.03)
+
+    def test_holdout_preserves_live_total_drawdown_limit(self):
+        cfg = replace(CONFIG, max_total_drawdown=0.04)
+        with patch("research.portfolio_data", return_value=({"X": ("stock", [])}, {"X": 0})), \
+             patch("research.portfolio_backtester.run", return_value={"son_bakiye": 1000}) as run:
+            research.evaluate_portfolio({}, "breakout", 14400, "test", cfg, 1.5, 2.0)
+        self.assertEqual(run.call_args.args[1].max_total_drawdown, 0.04)
 
     def test_grid_contains_distinct_predeclared_profiles(self):
         self.assertEqual(len(research.RISK_REWARD_GRID), 6)
