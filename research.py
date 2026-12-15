@@ -158,6 +158,66 @@ def _trade_diagnostics(trades, limit=5):
     for symbol, stats in sorted(symbol_totals.items(), key=lambda pair: pair[1]["pnl"]):
         win_rate = 100 * stats["wins"] / stats["count"]
         lines.append(f"  {symbol}: {stats['wins']}/{stats['count']} kazanan (%{win_rate:.1f}) | {stats['pnl']:+.2f} USD")
+
+    # Entry quality is measured only from information available at entry time.
+    quality_by_symbol = {}
+    score_bands = {
+        "<0.5": {"count": 0, "wins": 0, "pnl": 0.0},
+        "0.5-1.0": {"count": 0, "wins": 0, "pnl": 0.0},
+        "1.0-1.5": {"count": 0, "wins": 0, "pnl": 0.0},
+        "1.5+": {"count": 0, "wins": 0, "pnl": 0.0},
+    }
+    for trade in trades:
+        meta = trade.get("entry_metadata") or {}
+        if not meta:
+            continue
+        symbol = trade.get("symbol", "?")
+        item = quality_by_symbol.setdefault(symbol, {
+            "count": 0, "wins": 0, "pnl": 0.0, "score": 0.0,
+            "rsi": 0.0, "atr_fraction": 0.0, "ema200_gap_pct": 0.0,
+            "votes": 0, "rsi_count": 0, "ema_count": 0,
+        })
+        item["count"] += 1
+        item["wins"] += trade.get("pnl", 0.0) > 0
+        item["pnl"] += trade.get("pnl", 0.0)
+        item["score"] += float(meta.get("signal_score") or 0.0)
+        item["atr_fraction"] += float(meta.get("atr_fraction") or 0.0)
+        item["votes"] += int(meta.get("sniper_votes") or 0)
+        if meta.get("rsi") is not None:
+            item["rsi"] += float(meta["rsi"])
+            item["rsi_count"] += 1
+        if meta.get("ema200_gap_pct") is not None:
+            item["ema200_gap_pct"] += float(meta["ema200_gap_pct"])
+            item["ema_count"] += 1
+        score = float(meta.get("signal_score") or 0.0)
+        band = "<0.5" if score < 0.5 else "0.5-1.0" if score < 1.0 else "1.0-1.5" if score < 1.5 else "1.5+"
+        bucket = score_bands[band]
+        bucket["count"] += 1
+        bucket["wins"] += trade.get("pnl", 0.0) > 0
+        bucket["pnl"] += trade.get("pnl", 0.0)
+
+    if quality_by_symbol:
+        lines.append("GIRIS KALITESI - sembol bazinda (yalnizca giris anindaki veri):")
+        for symbol, item in sorted(quality_by_symbol.items(), key=lambda pair: pair[1]["pnl"]):
+            count = item["count"]
+            rsi_avg = item["rsi"] / item["rsi_count"] if item["rsi_count"] else 0.0
+            ema_avg = item["ema200_gap_pct"] / item["ema_count"] if item["ema_count"] else 0.0
+            lines.append(
+                f"  {symbol}: skor ort {item['score']/count:.2f} | RSI ort {rsi_avg:.1f} | "
+                f"ATR/fiyat ort %{100*item['atr_fraction']/count:.2f} | "
+                f"EMA200 farki ort %{ema_avg:.2f} | Sniper oy ort {item['votes']/count:.1f} | "
+                f"{item['wins']}/{count} kazanan | {item['pnl']:+.2f} USD"
+            )
+        lines.append("Sinyal skoru bandina gore sonuc:")
+        for band, item in score_bands.items():
+            if item["count"]:
+                win_rate = 100 * item["wins"] / item["count"]
+                lines.append(
+                    f"  {band}: {item['wins']}/{item['count']} kazanan (%{win_rate:.1f}) | "
+                    f"{item['pnl']:+.2f} USD"
+                )
+    else:
+        lines.append("GIRIS KALITESI: Bu rapordaki eski islemlerde giris metaverisi yok.")
     gap_pnl = sum(trade.get("pnl", 0.0) for trade in gap_trades)
     lines.append(f"Stop seviyesinin altinda acilis kaynakli kayip: {len(gap_trades)} islem | {gap_pnl:+.2f} USD")
     for trade in sorted(gap_trades, key=lambda item: item.get("stop_gap_pct", 0.0), reverse=True)[:limit]:

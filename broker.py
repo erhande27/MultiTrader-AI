@@ -34,7 +34,7 @@ def equity(state):
     return state["cash"] + sum(p["qty"] * p["last_price"] for p in state["positions"].values())
 
 
-def buy(state, symbol, price, atr, candle_time, cfg=CONFIG):
+def buy(state, symbol, price, atr, candle_time, cfg=CONFIG, entry_metadata=None):
     if symbol in state["positions"] or state["last_entry"].get(symbol) == candle_time:
         return None
     total = equity(state)
@@ -53,7 +53,8 @@ def buy(state, symbol, price, atr, candle_time, cfg=CONFIG):
         "qty": qty, "entry": fill, "fee": fee, "stop": stop,
         "target": price + cfg.reward_ratio * (price - stop),
         "planned_risk": planned_risk,
-        "last_price": price, "opened": candle_time, "checked": candle_time}
+        "last_price": price, "opened": candle_time, "checked": candle_time,
+        "entry_metadata": dict(entry_metadata or {})}
     state["last_entry"][symbol] = candle_time
     return state["positions"][symbol]
 
@@ -71,7 +72,8 @@ def sell(state, symbol, price, reason, when, cfg=CONFIG):
              "planned_risk": p.get("planned_risk", 0.0),
              "realized_r": pnl / p["planned_risk"] if p.get("planned_risk", 0.0) > 0 else 0.0,
              "stop_gap_pct": stop_gap_pct, "pnl": pnl,
-             "reason": reason, "opened": p["opened"], "closed": when}
+             "reason": reason, "opened": p["opened"], "closed": when,
+             "entry_metadata": dict(p.get("entry_metadata", {}))}
     state["trades"].append(trade)
     return trade
 
