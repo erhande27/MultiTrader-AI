@@ -1,8 +1,11 @@
 import unittest
+from email.utils import formatdate
+from datetime import datetime, timezone
 from unittest.mock import patch
 from dataclasses import replace
 
 import broker
+import news
 import newsteam
 from test_bot import NOW, rising
 
@@ -14,8 +17,8 @@ BAD = ["Exchange hacked", "Fraud probe", "Lawsuit filed"]
 class Tests(unittest.TestCase):
     def run_cycle(self, state, titles, rows=None, now=NOW, general=()):
         rows = rows or rising()
-        with patch("bot.sniper_guard.review", return_value={"approved": True}), \
-             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), \\
+             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \\
              patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
             return newsteam.cycle(state, lambda m, s: rows, (list(general), 3, {"X": titles}), now, CFG)
 
@@ -24,6 +27,35 @@ class Tests(unittest.TestCase):
         self.assertEqual(newsteam.analyze(BAD)["mood"], "OLUMSUZ")
         self.assertEqual(newsteam.analyze(["Shares surge", "Analyst upgrade"])["mood"], "OLUMLU")
         self.assertEqual(newsteam.analyze(None)["mood"], "YOK")
+        self.assertGreater(newsteam.analyze(BAD)["confidence"], 0)
+
+    def test_news_parser_supports_atom_deduplicates_and_rejects_stale(self):
+        recent = datetime.fromtimestamp(NOW - 60, timezone.utc).isoformat().replace("+00:00", "Z")
+        stale = formatdate(NOW - news.MAX_AGE - 60, usegmt=True)
+        xml = f"""<feed xmlns="http://www.w3.org/2005/Atom">
+          <entry><title>Market update</title><updated>{recent}</updated></entry>
+          <entry><title> market UPDATE </title><updated>{recent}</updated></entry>
+          <entry><title>Old headline</title><updated>{stale}</updated></entry>
+        </feed>"""
+        self.assertEqual(news.parse(xml, NOW), ["Market update"])
+
+    def test_market_analyst_reports_uptrend(self):
+        report = newsteam.analyze_market(rising())
+        self.assertEqual(report["regime"], "YUKARI")
+        self.assertGreaterEqual(report["volatility_pct"], 0)
+        self.assertIn("momentum_pct", report)
+
+    def test_collect_reads_symbol_and_macro_feeds(self):
+        recent = formatdate(NOW - 60, usegmt=True)
+        xml = f"<rss><channel><item><title>Market crash warning</title><pubDate>{recent}</pubDate></item></channel></rss>"
+        def symbol_feed(symbol):
+            return xml
+        def general_feed(url):
+            return xml
+        general, sources, per_symbol = newsteam.collect(["X", "Y"], NOW, symbol_feed, general_feed)
+        self.assertEqual(sources, len(newsteam.GENERAL_FEEDS))
+        self.assertEqual(set(per_symbol), {"X", "Y"})
+        self.assertTrue(general)
 
     def test_budget(self):
         self.assertEqual(newsteam.budget([], 3), ("NORMAL", 1.0))
