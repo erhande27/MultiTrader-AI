@@ -218,6 +218,29 @@ def _trade_diagnostics(trades, limit=5):
                 )
     else:
         lines.append("GIRIS KALITESI: Bu rapordaki eski islemlerde giris metaverisi yok.")
+    # Keep every closed trade auditable: aggregate averages can hide mixed winners/losers.
+    detailed = [trade for trade in trades if trade.get("entry_metadata")]
+    if detailed:
+        lines.append("ISLEM BAZINDA GIRIS KALITESI (kapanis zamani sirasiyla):")
+        for trade in sorted(detailed, key=lambda item: (item.get("opened", 0), item.get("closed", 0))):
+            meta = trade.get("entry_metadata") or {}
+            rsi_value = meta.get("rsi")
+            ema_value = meta.get("ema200_gap_pct")
+            lines.append(
+                f"  {trade.get('symbol', '?')} | acilis {trade.get('opened', '?')} | "
+                f"RSI {float(rsi_value):.1f}" if rsi_value is not None else
+                f"  {trade.get('symbol', '?')} | acilis {trade.get('opened', '?')} | RSI n/a"
+            )
+            lines.append(
+                f"    skor {float(meta.get('signal_score') or 0.0):.2f} | "
+                f"EMA200 farki {float(ema_value):+.2f}%" if ema_value is not None else
+                f"    skor {float(meta.get('signal_score') or 0.0):.2f} | EMA200 farki n/a"
+            )
+            lines.append(
+                f"    ATR/fiyat %{100 * float(meta.get('atr_fraction') or 0.0):.2f} | "
+                f"Sniper {int(meta.get('sniper_votes') or 0)} oy | "
+                f"{trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD"
+            )
     gap_pnl = sum(trade.get("pnl", 0.0) for trade in gap_trades)
     lines.append(f"Stop seviyesinin altinda acilis kaynakli kayip: {len(gap_trades)} islem | {gap_pnl:+.2f} USD")
     for trade in sorted(gap_trades, key=lambda item: item.get("stop_gap_pct", 0.0), reverse=True)[:limit]:

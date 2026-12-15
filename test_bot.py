@@ -75,6 +75,22 @@ class Tests(unittest.TestCase):
         trade = broker.sell(s, "X", 103, "TARGET", 2, self.cfg)
         self.assertEqual(trade["entry_metadata"], metadata)
 
+    def test_trade_diagnostics_lists_entry_metrics_per_closed_trade(self):
+        trades = [{
+            "symbol": "X", "opened": 100, "closed": 200,
+            "reason": "STOP", "pnl": -2.0,
+            "entry_metadata": {
+                "signal_score": 1.75, "rsi": 68.0,
+                "ema200_gap_pct": 3.2, "atr_fraction": 0.01,
+                "sniper_votes": 2,
+            },
+        }]
+        report = "\\n".join(research._trade_diagnostics(trades))
+        self.assertIn("ISLEM BAZINDA GIRIS KALITESI", report)
+        self.assertIn("RSI 68.0", report)
+        self.assertIn("skor 1.75", report)
+        self.assertIn("STOP | -2.00 USD", report)
+
     def test_gap_and_both_hit(self):
         p = {"stop": 98, "target": 104}
         self.assertEqual(broker.exit_price(p, (0, 95, 96, 94, 95)), (95, "STOP"))
