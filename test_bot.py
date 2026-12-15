@@ -211,6 +211,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(set(result["sembol_pnl"]), {"X", "Y"})
         self.assertGreater(result["son_bakiye"], 0)
         self.assertGreater(result["al_tut_bakiye"], 0)
+        funnel = result["giris_funnel"]
+        self.assertGreaterEqual(funnel["buy_signals"], funnel["filled"])
+        self.assertEqual(funnel["filled"], result["islem"])
+        self.assertEqual(sum(funnel["sniper_vote_patterns"].values()),
+                         funnel["sniper_rejected"] + funnel["opportunity_rejected"]
+                         + funnel["capital_rejected"] + funnel["filled"])
         metadata = result["islemler"][0]["entry_metadata"]
         self.assertEqual(metadata["sniper_actions"],
                          {"ema": "BUY", "trend": "BUY", "breakout": "HOLD"})
