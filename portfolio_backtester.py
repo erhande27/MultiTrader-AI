@@ -14,6 +14,12 @@ from config import CONFIG, for_market
 from bot import day_of
 
 
+def _count_reason(bucket, reason):
+    """Count a gate's exact rejection reason without losing the original text."""
+    key = str(reason or "neden belirtilmedi")
+    bucket[key] = bucket.get(key, 0) + 1
+
+
 def buy_and_hold(data, starts, cfg=CONFIG):
     """Equal-weight baseline with one buy and one liquidation per asset."""
     if not data:
@@ -60,6 +66,10 @@ def run(data, cfg=CONFIG, starts=None):
         "broker_buy_failed": 0,
         "filled": 0,
         "sniper_vote_patterns": {},
+        "discipline_reasons": {},
+        "sniper_reasons": {},
+        "opportunity_reasons": {},
+        "capital_reasons": {},
     }
     for timestamp in sorted(timeline):
         current = timeline[timestamp]
@@ -119,6 +129,7 @@ def run(data, cfg=CONFIG, starts=None):
             )
             if reason:
                 funnel["discipline_or_critic"] += 1
+                _count_reason(funnel["discipline_reasons"], reason)
                 continue
             market_cfg = for_market(cfg, markets[symbol])
             history = histories[symbol][-strategy.WINDOW:]
@@ -131,11 +142,13 @@ def run(data, cfg=CONFIG, starts=None):
                 funnel["sniper_vote_patterns"].get(pattern, 0) + 1)
             if not guard["approved"]:
                 funnel["sniper_rejected"] += 1
+                _count_reason(funnel["sniper_reasons"], guard.get("reason"))
                 continue
 
             attack = opportunity_hunter.review(history, signal, market_cfg)
             if not attack["approved"]:
                 funnel["opportunity_rejected"] += 1
+                _count_reason(funnel["opportunity_reasons"], attack.get("reason"))
                 continue
 
             stop = candle[1] - market_cfg.atr_stop * signal["atr"]
@@ -144,6 +157,7 @@ def run(data, cfg=CONFIG, starts=None):
             )
             if not defense["approved"]:
                 funnel["capital_rejected"] += 1
+                _count_reason(funnel["capital_reasons"], defense.get("reason"))
                 continue
 
             closes = [row[4] for row in history[-strategy.WINDOW:]]
