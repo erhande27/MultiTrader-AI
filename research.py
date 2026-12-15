@@ -107,9 +107,9 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
 def validate_candidate(data, name, seconds, cfg=CONFIG,
                        atr_stop=2.0, reward_ratio=2.0):
     """Evaluate one strategy/risk profile on three training-only folds."""
+    # Preserve the configured live-paper drawdown lock during validation.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
-                      atr_stop=atr_stop, reward_ratio=reward_ratio,
-                      max_total_drawdown=1.0)
+                      atr_stop=atr_stop, reward_ratio=reward_ratio)
     results = [portfolio_backtester.run(prepared, run_cfg, starts)
                for prepared, starts in _training_folds(data, seconds)]
     return results
