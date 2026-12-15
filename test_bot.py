@@ -224,6 +224,14 @@ class Tests(unittest.TestCase):
                          funnel["sniper_rejected"] + funnel["opportunity_rejected"]
                          + funnel["capital_rejected"] + funnel["broker_buy_failed"]
                          + funnel["filled"])
+        self.assertEqual(sum(funnel["discipline_reasons"].values()),
+                         funnel["discipline_or_critic"])
+        self.assertEqual(sum(funnel["sniper_reasons"].values()),
+                         funnel["sniper_rejected"])
+        self.assertEqual(sum(funnel["opportunity_reasons"].values()),
+                         funnel["opportunity_rejected"])
+        self.assertEqual(sum(funnel["capital_reasons"].values()),
+                         funnel["capital_rejected"])
         metadata = result["islemler"][0]["entry_metadata"]
         self.assertEqual(metadata["sniper_actions"],
                          {"ema": "BUY", "trend": "BUY", "breakout": "HOLD"})
