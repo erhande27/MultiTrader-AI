@@ -3,7 +3,7 @@ ACIL DURUM BEKCISI (SANAL). Yalnizca ACIK pozisyon varken fiyata bakar ve sunlar
   ACIL_STOP    fiyat zarar durdurmanin altinda
   ANI_DUSUS    pozisyon acildiktan sonraki son 4 saatin tepesinden %5 dusus
   KILIT_CIKIS  %5 dusus kilidi devredeyse (kapatmak istemezseniz CLOSE_ON_HALT = False)
-Yeni alim YAPMAZ. Gercek emir gondermez. Veri 3 saatten eskiyse (piyasa kapali) dokunmaz.
+Yeni alim YAPMAZ. Gercek emir gondermez. Stop icin taze 1 dakikalik fiyat, ani dusus icin en fazla 3 saatlik gecmis veri kullanir.
 """
 import glob
 import logging
