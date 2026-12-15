@@ -69,11 +69,15 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
 
     def test_rejection_diagnostics_explain_negative_median(self):
         results = [self.fold(1.0), self.fold(0.0), self.fold(-0.1)]
-        self.assertEqual(research._rejection_reason(results), "medyan getiri sifir veya negatif")
+        reason = research._rejection_reason(results)
+        self.assertIn("zararli pencere sayisi fazla (2/3)", reason)
+        self.assertIn("medyan getiri sifir veya negatif", reason)
 
     def test_rejection_diagnostics_explain_losing_folds(self):
         results = [self.fold(2.0), self.fold(-0.1), self.fold(-0.2)]
-        self.assertEqual(research._rejection_reason(results), "zararli pencere sayisi fazla (2/3)")
+        reason = research._rejection_reason(results)
+        self.assertIn("zararli pencere sayisi fazla (2/3)", reason)
+        self.assertIn("medyan getiri sifir veya negatif", reason)
 
     def test_rejection_diagnostics_explain_risk_adjusted_score(self):
         results = [self.fold(-0.12, drawdown=0.49), self.fold(1.99, drawdown=1.36),
