@@ -157,10 +157,14 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             p = broker.buy(state, symbol, entry_price, signal["atr"], closed[-1][0],
                            for_market(cfg, wanted[symbol]))
             if p:
-                p["opened"] = p["checked"] = candles[-1][0]
-                p["seen_high"], p["seen_low"] = candles[-1][2], candles[-1][3]
-                p["ref"] = [closed[-1][0], closed[-1][4]]
-                state["last_entry"][symbol] = closed[-1][0]
+                # Emir, tamamlanmis sinyal mumunun kapanisinda varsayilir.
+                # Mumun icindeki eski saatlik fiyat hareketleri alim sonrasi
+                # stop/kar-al kontrolune dahil edilmemelidir.
+                p["opened"] = p["checked"] = candles[-1][0] + cfg.timeframe_seconds
+                p["seen_high"] = p["seen_low"] = entry_price
+                if raw_closed:
+                    p["ref"] = [raw_closed[-1][0], raw_closed[-1][4]]
+                state["last_entry"][symbol] = p["opened"]
                 log.info("ALIS %s fiyat %.5f stop %.5f hedef %.5f", symbol, p["entry"], p["stop"], p["target"])
     return {"bakiye": round(broker.equity(state), 2), "nakit": round(state["cash"], 2),
             "acik": list(state["positions"]), "islem_sayisi": len(state["trades"])}
