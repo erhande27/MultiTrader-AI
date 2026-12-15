@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import broker
 import paper
@@ -27,7 +28,7 @@ def quote(price, low=None, high=None, timestamp=NOW):
 
 class LiveWatchdogTests(unittest.TestCase):
     def test_watchdog_sends_alerts_and_manual_status_to_telegram(self):
-        with unittest.mock.patch("watchdog.tracker.send") as send:
+        with patch("watchdog.tracker.send") as send:
             self.assertTrue(watchdog.notify(["STOP BTC-USD"]))
             send.assert_called_once()
             self.assertIn("STOP BTC-USD", send.call_args.args[0])
