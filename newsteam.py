@@ -72,11 +72,22 @@ def collect(symbols, now, get_symbol=news.download, get_general=download):
     return sorted(set(general)), sources, per_symbol
 
 
+def _unique_headlines(titles):
+    """Deduplicate headlines case-insensitively across independent RSS feeds."""
+    unique = {}
+    for title in titles:
+        cleaned = " ".join(title.split())
+        key = cleaned.casefold()
+        if key:
+            unique.setdefault(key, cleaned)
+    return list(unique.values())
+
+
 def analyze(titles):
     """Distinct headlines and weighted sentiment; one repeated headline is not consensus."""
     if titles is None:
         return {"mood": "YOK", "bad": [], "good": [], "score": 0, "confidence": 0}
-    unique = sorted(set(" ".join(title.split()) for title in titles if title))
+    unique = sorted(_unique_headlines(titles))
     bad = [title for title in unique if news.PATTERN.search(title)]
     good = [title for title in unique if GOOD.search(title) and title not in bad]
     score = len(good) - 2 * len(bad)
@@ -115,8 +126,8 @@ def analyze_market(candles):
 
 def budget(general, sources):
     """Macro risk throttle; positive headlines never increase risk above baseline."""
-    hits = [title for title in general if CRISIS.search(title)]
-    if len(set(hits)) >= 3:
+    hits = _unique_headlines(title for title in general if CRISIS.search(title))
+    if len(hits) >= 3:
         return "ALARM", 0.0
     if hits or sources == 0:
         return "DIKKAT", 0.5
