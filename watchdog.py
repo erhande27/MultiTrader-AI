@@ -99,6 +99,14 @@ def evaluate_live(state, quote_fetch, history_fetch, now,
     return events, watch
 
 
+def notify(lines, manual=False, send=None):
+    """Send watchdog events and health warnings to Telegram; manual runs get a status."""
+    if not lines and not manual:
+        return False
+    message = "\n".join(lines) if lines else "Acil durum yok."
+    (send or tracker.send)("ACIL DURUM BEKCISI (SANAL)\n" + message[:3900])
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     now = time.time()
@@ -107,7 +115,9 @@ def main():
     loaded = [(n, p, broker.load(p, c), c) for n, p, c in accounts if os.path.exists(p)]
     active = [x for x in loaded if x[2]["positions"]]
     if not active:
-        print("Acik pozisyon yok, bekci bir sey yapmadi.")
+        lines = ["Acik pozisyon yok, bekci bir sey yapmadi."]
+        print(lines[0])
+        notify(lines, manual=os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
         return
 
     quote_cache = {}
@@ -139,7 +149,9 @@ def main():
             lines += [f"{name}: {event}" for event in events]
             lines += alerts.warnings(state, latest, cfg.symbols, now)
             broker.save(state, path)
-    print("\n".join(lines) or "Acil durum yok.")
+    report = "\n".join(lines) or "Acil durum yok."
+    print(report)
+    notify(lines, manual=os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
 
 
 if __name__ == "__main__":
