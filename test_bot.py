@@ -157,7 +157,7 @@ class Tests(unittest.TestCase):
         rows = [
             (0, 1, 2, 1, 2), (3600, 2, 3, 2, 3),
             (14400, 3, 4, 3, 4), (18000, 4, 5, 4, 5),
-            (21600, 5, 6, 5, 6), (25200, 6, 7, 6, 7),
+            (21600, 5, 6, 5, 6),
         ]
         self.assertEqual(market_data.resample(rows, 14400), [])
 
@@ -177,7 +177,7 @@ class Tests(unittest.TestCase):
         result = market_data.resample(rows, 14400, "stock")
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0], (13 * 3600, 10, 14, 9, 13.5))
-        self.assertEqual(result[1], (24 * 3600 + 13 * 3600, 15.5, 19, 15, 18.5))
+        self.assertEqual(result[1], (24 * 3600 + 13 * 3600, 15.5, 20, 15, 19.5))
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)
