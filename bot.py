@@ -11,6 +11,7 @@ import market_data
 import risk_manager
 import strategy
 import sniper_guard
+import trend_sentinel
 from config import CONFIG, for_market
 
 log = logging.getLogger(__name__)
@@ -98,8 +99,10 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             hit = price, "STOP"
         if not hit and price >= p["target"]:
             hit = price, "KAR_AL"
-        if not hit and closed and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
-            hit = price, "TREND_DONDU"
+        if not hit and closed and closed[-1][0] > p["opened"]:
+            trend_check = trend_sentinel.review(closed)
+            if trend_check["exit"]:
+                hit = price, "TREND_DONDU"
         if hit:
             # borsada bekleyen emir yok: gec fark edilen cikis, simdiki fiyat daha kotuyse ondan
             hit = min(hit[0], price), hit[1]
