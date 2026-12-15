@@ -88,6 +88,9 @@ def _rejection_reason(results):
     returns = sorted(r["getiri"] for r in results)
     median_return = returns[len(returns) // 2]
     losing_folds = sum(r["getiri"] <= 0 for r in results)
+    if losing_folds > 1 and median_return <= 0:
+        return (f"zararli pencere sayisi fazla ({losing_folds}/3); "
+                "medyan getiri sifir veya negatif")
     if losing_folds > 1:
         return f"zararli pencere sayisi fazla ({losing_folds}/3)"
     if median_return <= 0:
