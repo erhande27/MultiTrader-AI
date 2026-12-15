@@ -109,16 +109,6 @@ def main():
     if not active:
         print("Acik pozisyon yok, bekci bir sey yapmadi.")
         return
-def main():
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    now = time.time()
-    accounts = [("Al-sat", paper.CFG.state_file, paper.CFG), ("Haber ekibi", newsteam.CFG.state_file, newsteam.CFG)]
-    accounts += [(f"Ozel {p[5:-5]}", p, paper.CFG) for p in sorted(glob.glob("ozel_*.json"))]
-    loaded = [(n, p, broker.load(p, c), c) for n, p, c in accounts if os.path.exists(p)]
-    active = [x for x in loaded if x[2]["positions"]]
-    if not active:
-        print("Acik pozisyon yok, bekci bir sey yapmadi.")
-        return
 
     quote_cache = {}
     history_cache = {}
