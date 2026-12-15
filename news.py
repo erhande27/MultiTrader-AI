@@ -3,7 +3,7 @@ import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
 URL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={}&region=US&lang=en-US"
@@ -32,8 +32,9 @@ def _published(value):
         parsed = parsedate_to_datetime(value)
     except (TypeError, ValueError, OverflowError):
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    # RSS commonly uses -0000 to mean UTC; email.utils represents that as naive.
     if parsed.tzinfo is None:
-        raise ValueError("publication time has no timezone")
+        parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.timestamp()
 
 
