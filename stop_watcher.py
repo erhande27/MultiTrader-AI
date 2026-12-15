@@ -8,6 +8,7 @@ import math
 import time
 
 import broker
+from config import CONFIG, for_market
 
 log = logging.getLogger(__name__)
 MAX_QUOTE_AGE_SECONDS = 120
@@ -74,7 +75,9 @@ def check_positions(state, quote_fetch, market_by_symbol, now=None,
             hit = (max(opening, p["target"], price), "KAR_AL")
 
         if hit:
-            trade = broker.sell(state, symbol, hit[0], hit[1], int(now), cfg or broker.CONFIG)
+            trade = broker.sell(
+                state, symbol, hit[0], hit[1], int(now),
+                for_market(cfg or CONFIG, market))
             log.warning("STOP WATCH: %s %s tetiklendi | fiyat %.8f | PnL %.2f USD",
                         symbol, hit[1], hit[0], trade["pnl"])
         checked.append(symbol)
