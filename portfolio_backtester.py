@@ -113,6 +113,14 @@ def run(data, cfg=CONFIG, starts=None):
                                   timestamp, market_cfg)
             if position:
                 max_positions = max(max_positions, len(state["positions"]))
+                # Entry is filled at this candle's open, so its remaining range
+                # must be checked for stop/target hits before advancing time.
+                hit = broker.exit_price(position, candle)
+                if hit:
+                    broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
+                    state["cooldown"][symbol] = timestamp
+                else:
+                    position["last_price"] = candle[4]
 
         # Current candle becomes history only after all decisions at this timestamp.
         for symbol, candle in current.items():
