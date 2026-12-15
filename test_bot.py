@@ -9,6 +9,7 @@ import bot
 import broker
 import guards
 import market_data
+import portfolio_backtester
 import research
 import risk_manager
 import strategy
@@ -128,6 +129,19 @@ class Tests(unittest.TestCase):
         pick = lambda d: research.choose({"X": ("stock", d)})[0]
         self.assertEqual(pick(rows), pick(changed))
 
+
+
+    def test_shared_portfolio_uses_one_cash_pool(self):
+        rows = rising(320)
+        data = {"X": ("crypto", rows), "Y": ("crypto", rows)}
+        with patch("portfolio_backtester.sniper_guard.review",
+                   return_value={"approved": True}):
+            result = portfolio_backtester.run(data, self.cfg)
+        self.assertGreater(result["islem"], 0)
+        self.assertLessEqual(result["max_acik_pozisyon"], self.cfg.max_open_positions)
+        self.assertEqual(set(result["sembol_pnl"]), {"X", "Y"})
+        self.assertGreater(result["son_bakiye"], 0)
+        self.assertGreater(result["al_tut_bakiye"], 0)
 
     def test_bot_daily_entry_limit_blocks_new_positions(self):
         rows = rising()
