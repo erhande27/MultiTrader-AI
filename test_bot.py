@@ -193,5 +193,30 @@ class Tests(unittest.TestCase):
         self.assertGreaterEqual(test_start, train_end)
 
 
+    def test_walk_forward_score_penalizes_inconsistent_results(self):
+        consistent = [
+            {"getiri": 4.0, "en_buyuk_dusus_%": 2.0, "islem": 4},
+            {"getiri": 5.0, "en_buyuk_dusus_%": 2.5, "islem": 5},
+            {"getiri": 6.0, "en_buyuk_dusus_%": 3.0, "islem": 4},
+        ]
+        inconsistent = [
+            {"getiri": 8.0, "en_buyuk_dusus_%": 3.0, "islem": 5},
+            {"getiri": 4.0, "en_buyuk_dusus_%": 4.0, "islem": 4},
+            {"getiri": -3.0, "en_buyuk_dusus_%": 8.0, "islem": 5},
+        ]
+        self.assertGreater(research._robust_score(consistent),
+                           research._robust_score(inconsistent))
+        self.assertEqual(research._robust_score(consistent[:2]), float("-inf"))
+
+    def test_walk_forward_folds_keep_indicator_warmup_history(self):
+        rows = market_data.demo(7, 1800, NOW)
+        folds = research._training_folds({"X": ("crypto", rows)}, 3600)
+        self.assertEqual(len(folds), research.WALK_FORWARD_FOLDS)
+        for prepared, starts in folds:
+            self.assertGreaterEqual(starts["X"], 220)
+            self.assertGreaterEqual(len(prepared["X"][1]) - starts["X"],
+                                    strategy.MIN_CANDLES)
+
+
 if __name__ == "__main__":
     unittest.main()
