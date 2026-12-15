@@ -200,13 +200,27 @@ class Tests(unittest.TestCase):
         rows = rising(320)
         data = {"X": ("crypto", rows), "Y": ("crypto", rows)}
         with patch("portfolio_backtester.sniper_guard.review",
-                   return_value={"approved": True}):
+                   return_value={"approved": True, "votes": 2,
+                                 "voters": ["ema", "trend"],
+                                 "strategy_actions": {"ema": "BUY", "trend": "BUY",
+                                                      "breakout": "HOLD"}}):
             result = portfolio_backtester.run(data, self.cfg)
         self.assertGreater(result["islem"], 0)
         self.assertLessEqual(result["max_acik_pozisyon"], self.cfg.max_open_positions)
         self.assertEqual(set(result["sembol_pnl"]), {"X", "Y"})
         self.assertGreater(result["son_bakiye"], 0)
         self.assertGreater(result["al_tut_bakiye"], 0)
+        metadata = result["islemler"][0]["entry_metadata"]
+        self.assertEqual(metadata["sniper_actions"],
+                         {"ema": "BUY", "trend": "BUY", "breakout": "HOLD"})
+        self.assertIn("defense_risk_amount", metadata)
+        self.assertIn("defense_risk_limit", metadata)
+
+    def test_sniper_guard_exposes_each_correlated_strategy_vote(self):
+        result = sniper_guard.review(rising(300), "crypto", self.cfg)
+        self.assertEqual(set(result["strategy_actions"]), set(strategy.NAMES))
+        self.assertEqual(result["votes"],
+                         sum(action == "BUY" for action in result["strategy_actions"].values()))
 
     def test_shared_portfolio_checks_stop_on_entry_candle(self):
         rows = [
