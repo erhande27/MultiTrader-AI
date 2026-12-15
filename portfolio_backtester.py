@@ -7,6 +7,7 @@ import broker
 import guards
 import risk_manager
 import sniper_guard
+import trend_sentinel
 from agents import capital_guardian, opportunity_hunter
 import strategy
 from config import CONFIG, for_market
@@ -65,8 +66,10 @@ def run(data, cfg=CONFIG, starts=None):
                 # If the candle gaps through the stop, broker.exit_price records
                 # the opening price; if stop and target both trade, it records STOP.
                 hit = broker.exit_price(position, candle)
-                if hit is None and signal["action"] == "SELL":
-                    hit = (candle[1], "TREND_DONDU")
+                if hit is None and history:
+                    trend_check = trend_sentinel.review(history)
+                    if trend_check["exit"]:
+                        hit = (candle[1], "TREND_DONDU")
                 if hit:
                     broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
                     state["cooldown"][symbol] = timestamp
