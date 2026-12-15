@@ -43,6 +43,11 @@ class Tests(unittest.TestCase):
         </feed>"""
         self.assertEqual(news.parse(xml, NOW), ["Market update"])
 
+    def test_rss_minus_zero_timestamp_is_utc(self):
+        published = formatdate(NOW - 60)
+        xml = f"<rss><channel><item><title>Market crash</title><pubDate>{published}</pubDate></item></channel></rss>"
+        self.assertEqual(news.parse(xml, NOW), ["Market crash"])
+
     def test_market_analyst_reports_uptrend(self):
         report = newsteam.analyze_market(rising(260))
         self.assertEqual(report["regime"], "YUKARI")
