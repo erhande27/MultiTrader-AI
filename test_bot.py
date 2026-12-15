@@ -330,7 +330,7 @@ class Tests(unittest.TestCase):
 
     def test_sniper_guard_rejects_price_above_falling_ema200(self):
         rows = rising(300)
-        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[101.0, 100.0]):
+        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[100.0, 101.0]):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertFalse(result["approved"])
         self.assertIn("egimli degil", result["reason"])
@@ -338,7 +338,7 @@ class Tests(unittest.TestCase):
 
     def test_sniper_guard_reports_positive_ema200_slope(self):
         rows = rising(300)
-        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[99.0, 100.0]):
+        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[101.0, 100.0]):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertTrue(result["approved"])
         self.assertGreater(result["ema200_slope_pct"], 0.0)
