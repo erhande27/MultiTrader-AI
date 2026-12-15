@@ -2,9 +2,9 @@ name: Shared portfolio real-data backtest
 
 on:
   push:
-    branches: [main, feature/shared-portfolio-backtest]
+    branches: [main, feature/shared-portfolio-backtest, feature/independent-stop-watcher]
   pull_request:
-    branches: [main]
+    branches: [main, research/exit-priority-and-diagnostics]
   workflow_dispatch:
 
 permissions:
