@@ -67,6 +67,29 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         results = [self.fold(1.0, trades=1), self.fold(2.0, trades=1), self.fold(3.0, trades=0)]
         self.assertEqual(research._robust_score(results), float("-inf"))
 
+    def test_rejection_diagnostics_explain_negative_median(self):
+        results = [self.fold(1.0), self.fold(0.0), self.fold(-0.1)]
+        reason = research._rejection_reason(results)
+        self.assertIn("zararli pencere sayisi fazla (2/3)", reason)
+        self.assertIn("medyan getiri sifir veya negatif", reason)
+
+    def test_rejection_diagnostics_explain_losing_folds(self):
+        results = [self.fold(2.0), self.fold(-0.1), self.fold(-0.2)]
+        reason = research._rejection_reason(results)
+        self.assertIn("zararli pencere sayisi fazla (2/3)", reason)
+        self.assertIn("medyan getiri sifir veya negatif", reason)
+
+    def test_rejection_diagnostics_explain_risk_adjusted_score(self):
+        results = [self.fold(-0.12, drawdown=0.49), self.fold(1.99, drawdown=1.36),
+                   self.fold(4.82, drawdown=1.31)]
+        self.assertIn("risk-duzeltilmis puan sifir/negatif",
+                      research._rejection_reason(results))
+
+    def test_rejection_diagnostics_explain_insufficient_trades(self):
+        results = [self.fold(1.0, trades=1), self.fold(2.0, trades=1),
+                   self.fold(3.0, trades=0)]
+        self.assertEqual(research._rejection_reason(results), "yetersiz islem (2/3)")
+
 
     def test_trade_diagnostics_identifies_worst_trade_and_exit_reason(self):
         trades = [

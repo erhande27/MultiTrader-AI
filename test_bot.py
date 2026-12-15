@@ -330,7 +330,8 @@ class Tests(unittest.TestCase):
 
     def test_sniper_guard_rejects_price_above_falling_ema200(self):
         rows = rising(300)
-        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[100.0, 101.0]):
+        close = rows[-1][4]
+        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[close - 1.0, close]), patch("sniper_guard.strategy.rsi", return_value=60.0):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertFalse(result["approved"])
         self.assertIn("egimli degil", result["reason"])
@@ -338,10 +339,42 @@ class Tests(unittest.TestCase):
 
     def test_sniper_guard_reports_positive_ema200_slope(self):
         rows = rising(300)
-        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[101.0, 100.0]):
+        close = rows[-1][4]
+        with patch("sniper_guard.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("sniper_guard.strategy.ema", side_effect=[close - 1.0, close - 2.0]), patch("sniper_guard.strategy.rsi", return_value=60.0):
             result = sniper_guard.review(rows, "crypto", self.cfg)
         self.assertTrue(result["approved"])
         self.assertGreater(result["ema200_slope_pct"], 0.0)
+
+    def test_sniper_guard_rejects_correlated_ema_trend_votes_without_breakout(self):
+        rows = rising(300)
+        actions = {
+            "ema": {"action": "BUY", "atr": 1.0, "score": 1.0},
+            "trend": {"action": "BUY", "atr": 1.0, "score": 1.0},
+            "breakout": {"action": "HOLD", "atr": 1.0, "score": 0.0},
+        }
+        with patch("sniper_guard.strategy.analyze", side_effect=lambda history, name: actions[name]), \
+             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \
+             patch("sniper_guard.strategy.rsi", return_value=60.0):
+            result = sniper_guard.review(rows, "crypto", self.cfg)
+        self.assertFalse(result["approved"])
+        self.assertIn("Bagimsiz teyit yok", result["reason"])
+        self.assertEqual(result["independent_confirmations"], 1)
+
+    def test_sniper_guard_accepts_breakout_plus_trend_family_confirmation(self):
+        rows = rising(300)
+        actions = {
+            "ema": {"action": "BUY", "atr": 1.0, "score": 1.0},
+            "trend": {"action": "HOLD", "atr": 1.0, "score": 0.0},
+            "breakout": {"action": "BUY", "atr": 1.0, "score": 1.0},
+        }
+        with patch("sniper_guard.strategy.analyze", side_effect=lambda history, name: actions[name]), \
+             patch("sniper_guard.strategy.ema", side_effect=[rows[-1][4] - 1.0, rows[-1][4] - 2.0]), \
+             patch("sniper_guard.strategy.rsi", return_value=60.0):
+            result = sniper_guard.review(rows, "crypto", self.cfg)
+        self.assertTrue(result["approved"])
+        self.assertEqual(result["independent_confirmations"], 2)
+        self.assertIn("breakout", result["voters"])
+        self.assertIn("ema", result["voters"])
 
     def test_sniper_guard_rejects_bear_market(self):
         rows = []

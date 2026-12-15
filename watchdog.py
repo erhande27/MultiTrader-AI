@@ -3,7 +3,7 @@ ACIL DURUM BEKCISI (SANAL). Yalnizca ACIK pozisyon varken fiyata bakar ve sunlar
   ACIL_STOP    fiyat zarar durdurmanin altinda
   ANI_DUSUS    pozisyon acildiktan sonraki son 4 saatin tepesinden %5 dusus
   KILIT_CIKIS  %5 dusus kilidi devredeyse (kapatmak istemezseniz CLOSE_ON_HALT = False)
-Yeni alim YAPMAZ. Gercek emir gondermez. Veri 3 saatten eskiyse (piyasa kapali) dokunmaz.
+Yeni alim YAPMAZ. Gercek emir gondermez. Stop icin taze 1 dakikalik fiyat, ani dusus icin en fazla 3 saatlik gecmis veri kullanir.
 """
 import glob
 import logging
@@ -16,6 +16,7 @@ import market_data
 import newsteam
 import paper
 import risk_manager
+import stop_watcher
 import tracker
 from bot import day_of
 from config import for_market
@@ -54,6 +55,50 @@ def evaluate(state, fetch, now, cfg=paper.CFG, close_on_halt=CLOSE_ON_HALT):
     return events
 
 
+def evaluate_live(state, quote_fetch, history_fetch, now,
+                  cfg=paper.CFG, close_on_halt=CLOSE_ON_HALT):
+    """Use fresh one-minute quotes for stops; hourly history is only for 4h drop detection."""
+    markets = {symbol: market for market, symbol in cfg.symbols}
+    before = len(state["trades"])
+    watch = stop_watcher.check_positions(
+        state, quote_fetch, markets, now=now, cfg=cfg)
+    events = [
+        f"SATIS {trade['symbol']} fiyat {trade['exit']:.5g} "
+        f"K/Z {trade['pnl']:+.2f} $ ({trade['reason']})"
+        for trade in state["trades"][before:]
+    ]
+
+    # The live stop check is independent; stale history cannot veto it.
+    for symbol in watch["checked"]:
+        position = state["positions"].get(symbol)
+        if not position:
+            continue
+        price = float(position["last_price"])
+        reason = None
+        if close_on_halt and state["halted"]:
+            reason = "KILIT_CIKIS"
+        else:
+            candles = history_fetch(symbol)
+            if candles and now - candles[-1][0] <= MAX_AGE:
+                recent = [c for c in candles
+                          if c[0] >= max(position["opened"], now - DROP_WINDOW)]
+                peak = max((c[2] for c in recent), default=price)
+                if price <= peak * (1 - DROP):
+                    reason = "ANI_DUSUS"
+        if reason:
+            trade = broker.sell(state, symbol, price, reason, int(now),
+                                for_market(cfg, markets[symbol]))
+            state["cooldown"][symbol] = int(now)
+            events.append(
+                f"SATIS {symbol} fiyat {trade['exit']:.5g} "
+                f"K/Z {trade['pnl']:+.2f} $ ({reason})"
+            )
+
+    if events:
+        risk_manager.update_limits(state, broker.equity(state), day_of(now), cfg)
+    return events, watch
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     now = time.time()
@@ -64,25 +109,37 @@ def main():
     if not active:
         print("Acik pozisyon yok, bekci bir sey yapmadi.")
         return
-    cache = {}
 
-    def fetch(symbol):
-        if symbol not in cache:
-            market = next((m for m, s in paper.CFG.symbols if s == symbol), "yahoo")
-            cache[symbol] = market_data.fetch(market, symbol, 500)
-        return cache[symbol]
+    quote_cache = {}
+    history_cache = {}
+
+    def fetch_quote(market, symbol):
+        if symbol not in quote_cache:
+            quote_cache[symbol] = market_data.fetch_quote(market, symbol)
+        return quote_cache[symbol]
+
+    def fetch_history(symbol, cfg):
+        if symbol not in history_cache:
+            market = next((m for m, s in cfg.symbols if s == symbol), None)
+            history_cache[symbol] = market_data.fetch(market, symbol, 500) if market else []
+        return history_cache[symbol]
 
     lines = []
     for name, path, state, cfg in active:
-        events = evaluate(state, fetch, now, cfg)
-        if events:
+        events, watch = evaluate_live(
+            state, fetch_quote, lambda symbol: fetch_history(symbol, cfg), now, cfg)
+        latest = {
+            symbol: quote.get("timestamp") if quote else None
+            for symbol, quote in quote_cache.items()
+        }
+        if not watch["healthy"]:
+            lines.append(f"{name}: UYARI - stop izleme sagliksiz; eksik/eski fiyatla pozisyon kapatilamadi.")
+        if events or not watch["healthy"]:
             broker.save(state, path)
-            latest = {s: (cache[s][-1][0] if cache.get(s) else None) for s in state["positions"]}
-            lines += [f"{name}: {e}" for e in events] + alerts.warnings(state, latest, cfg.symbols, now)
+            lines += [f"{name}: {event}" for event in events]
+            lines += alerts.warnings(state, latest, cfg.symbols, now)
             broker.save(state, path)
     print("\n".join(lines) or "Acil durum yok.")
-    if lines:
-        tracker.send("ACIL DURUM BEKCISI (SANAL)\n" + "\n".join(lines))
 
 
 if __name__ == "__main__":
