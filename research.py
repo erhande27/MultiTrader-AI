@@ -286,12 +286,27 @@ def _entry_funnel_summary(folds):
             "capital_rejected", "broker_buy_failed", "filled")
     totals = {key: 0 for key in keys}
     patterns = {}
+    reason_groups = {
+        "disiplin/critic": {},
+        "sniper": {},
+        "forvet": {},
+        "defans": {},
+    }
+    reason_keys = {
+        "disiplin/critic": "discipline_reasons",
+        "sniper": "sniper_reasons",
+        "forvet": "opportunity_reasons",
+        "defans": "capital_reasons",
+    }
     for fold in folds:
         funnel = fold.get("giris_funnel", {})
         for key in keys:
             totals[key] += int(funnel.get(key, 0))
         for pattern, count in funnel.get("sniper_vote_patterns", {}).items():
             patterns[pattern] = patterns.get(pattern, 0) + int(count)
+        for label, key in reason_keys.items():
+            for reason, count in funnel.get(key, {}).items():
+                reason_groups[label][reason] = reason_groups[label].get(reason, 0) + int(count)
     stages = (
         f"BUY sinyali {totals['buy_signals']}",
         f"acik pozisyon {totals['already_open']}",
@@ -306,7 +321,12 @@ def _entry_funnel_summary(folds):
     )
     vote_text = ", ".join(f"{name or 'oy yok'}:{count}"
                           for name, count in sorted(patterns.items())) or "oy dagilimi yok"
-    return " | ".join(stages) + " | sniper oy desenleri: " + vote_text
+    reason_text = " ; ".join(
+        label + ": " + ", ".join(f"{reason} ({count})"
+                                 for reason, count in sorted(items.items(), key=lambda pair: -pair[1]))
+        for label, items in reason_groups.items() if items
+    ) or "ret nedeni kaydedilmedi"
+    return " | ".join(stages) + " | sniper oy desenleri: " + vote_text + " | ret nedenleri: " + reason_text
 
 
 def report(data):
