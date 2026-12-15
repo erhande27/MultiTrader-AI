@@ -58,28 +58,37 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
         if symbol not in wanted:
             log.warning("%s listede yok, takip edilemiyor", symbol)
     for symbol, market in wanted.items():
-        candles = market_data.resample(fetch(market, symbol), cfg.timeframe_seconds)
-        if not candles or now - candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
+        # Ham saatlik mumlar stop/kar-al takibi icin korunur. Strateji
+        # yalnizca kapanmis saatlik veriden uretilen tamamlanmis ust mumlari gorur.
+        raw_candles = fetch(market, symbol)
+        if not raw_candles or now - raw_candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
             log.info("%s: veri yok veya eski (piyasa kapali olabilir)", symbol)
             continue
+        raw_closed = market_data.closed_candles(raw_candles, now, 3600)
+        candles = market_data.resample(raw_closed, cfg.timeframe_seconds)
         closed = [c for c in candles if c[0] + cfg.timeframe_seconds <= now]
-        data[symbol] = (candles, closed, strategy.analyze(closed, cfg.strategy))
+        signal = strategy.analyze(closed, cfg.strategy) if closed else {"action": "HOLD", "score": 0}
+        # Ust zaman diliminde henuz tamamlanmis mum bulunmasa bile acik
+        # pozisyonlarin koruyucu cikis kontrolleri calismaya devam etmelidir.
+        data[symbol] = (candles, closed, signal, raw_candles, raw_closed)
 
     # 1) Once cikislar
     for symbol in list(state["positions"]):
         if symbol not in data:
             continue
-        candles, closed, signal = data[symbol]
+        candles, closed, signal, raw_candles, raw_closed = data[symbol]
         p = state["positions"][symbol]
         if wanted.get(symbol) == "stock":
-            adjust_for_corporate_action(p, closed)
-        price, hit = candles[-1][4], None
-        for candle in candles:
+            adjust_for_corporate_action(p, raw_closed)
+        # Acik pozisyon risk takibi daima ham saatlik mumlarla yapilir;
+        # boylece 4 saatlik strateji mumu kapanmadan stop tetiklenebilir.
+        price, hit = raw_candles[-1][4], None
+        for candle in raw_candles:
             if candle[0] == p["opened"]:
                 hit = entry_candle_hit(p, candle)
                 if hit:
                     break
-            # giristen sonraki mumlar (kapali kalinan sure dahil)
+            # giristen sonraki saatlik mumlar (kapanmis sure dahil)
             if candle[0] > p["opened"] and candle[0] >= p["checked"]:
                 hit = broker.exit_price(p, candle)
                 p["checked"] = candle[0]
@@ -89,17 +98,18 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             hit = price, "STOP"
         if not hit and price >= p["target"]:
             hit = price, "KAR_AL"
-        if not hit and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
+        if not hit and closed and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
             hit = price, "TREND_DONDU"
         if hit:
             # borsada bekleyen emir yok: gec fark edilen cikis, simdiki fiyat daha kotuyse ondan
             hit = min(hit[0], price), hit[1]
         p["last_price"] = price
-        p["ref"] = [closed[-1][0], closed[-1][4]]
+        if raw_closed:
+            p["ref"] = [raw_closed[-1][0], raw_closed[-1][4]]
         if hit:
             t = broker.sell(state, symbol, hit[0], hit[1], int(now), for_market(cfg, wanted[symbol]))
             # cikisin oldugu saat mumu kapanmadan geri alim yok
-            state["cooldown"][symbol] = candles[-1][0]
+            state["cooldown"][symbol] = raw_candles[-1][0]
             log.info("SATIS %s %s K/Z: %.2f", symbol, t["reason"], t["pnl"])
 
     total = broker.equity(state)
@@ -111,9 +121,10 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
     elif reason := risk_manager.block_reason(state, total, cfg):
         log.warning("Yeni alim yok: %s", reason)
     else:
-        buys = [(d[2]["score"], s) for s, d in data.items() if d[2]["action"] == "BUY"]
+        buys = [(d[2]["score"], s) for s, d in data.items()
+                if d[2]["action"] == "BUY" and d[0] and d[1]]
         for _, symbol in sorted(buys, reverse=True):
-            candles, closed, signal = data[symbol]
+            candles, closed, signal, raw_candles, raw_closed = data[symbol]
             if closed[-1][0] < state["cooldown"].get(symbol, 0):
                 continue
             if candles[-1][4] < closed[-1][4] - signal["atr"]:
