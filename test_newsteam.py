@@ -48,6 +48,15 @@ class Tests(unittest.TestCase):
         xml = f"<rss><channel><item><title>Market crash</title><pubDate>{published}</pubDate></item></channel></rss>"
         self.assertEqual(news.parse(xml, NOW), ["Market crash"])
 
+    def test_market_data_view_uses_stock_session_resampling(self):
+        rows = rising(20)
+        cfg = replace(CFG, timeframe_seconds=14400)
+        with patch("newsteam.market_data.resample", return_value=[]) as resample:
+            result = newsteam.market_data_view(
+                {"AAPL": rows}, cfg, {"AAPL": "stock"})
+        self.assertEqual(result, {"AAPL": []})
+        resample.assert_called_once_with(rows, 14400, "stock")
+
     def test_market_analyst_reports_uptrend(self):
         report = newsteam.analyze_market(rising(260))
         self.assertEqual(report["regime"], "YUKARI")
@@ -70,6 +79,15 @@ class Tests(unittest.TestCase):
         self.assertEqual(newsteam.budget([], 3), ("NORMAL", 1.0))
         self.assertEqual(newsteam.budget([], 0)[1], 0.5)
         self.assertEqual(newsteam.budget(["market crash", "bank collapse", "invasion"], 3)[1], 0)
+
+    def test_macro_alarm_does_not_count_case_variants_as_distinct_events(self):
+        self.assertEqual(
+            newsteam.budget(
+                ["Market crash", "market CRASH", "MARKET CRASH"], 3),
+            ("DIKKAT", 0.5))
+        self.assertEqual(
+            newsteam.analyze(["Exchange hacked", "exchange HACKED"])["mood"],
+            "NOTR")
 
     def test_buys_and_halves_size_on_caution(self):
         a, b = broker.new_state(CFG), broker.new_state(CFG)

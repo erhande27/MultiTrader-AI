@@ -2,9 +2,9 @@ name: Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
   pull_request:
-    branches: [main]
+    branches: [main, feature/independent-stop-watcher]
   workflow_dispatch:
 
 permissions:

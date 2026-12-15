@@ -72,11 +72,22 @@ def collect(symbols, now, get_symbol=news.download, get_general=download):
     return sorted(set(general)), sources, per_symbol
 
 
+def _unique_headlines(titles):
+    """Deduplicate headlines case-insensitively across independent RSS feeds."""
+    unique = {}
+    for title in titles:
+        cleaned = " ".join(title.split())
+        key = cleaned.casefold()
+        if key:
+            unique.setdefault(key, cleaned)
+    return list(unique.values())
+
+
 def analyze(titles):
     """Distinct headlines and weighted sentiment; one repeated headline is not consensus."""
     if titles is None:
         return {"mood": "YOK", "bad": [], "good": [], "score": 0, "confidence": 0}
-    unique = sorted(set(" ".join(title.split()) for title in titles if title))
+    unique = sorted(_unique_headlines(titles))
     bad = [title for title in unique if news.PATTERN.search(title)]
     good = [title for title in unique if GOOD.search(title) and title not in bad]
     score = len(good) - 2 * len(bad)
@@ -115,8 +126,8 @@ def analyze_market(candles):
 
 def budget(general, sources):
     """Macro risk throttle; positive headlines never increase risk above baseline."""
-    hits = [title for title in general if CRISIS.search(title)]
-    if len(set(hits)) >= 3:
+    hits = _unique_headlines(title for title in general if CRISIS.search(title))
+    if len(hits) >= 3:
         return "ALARM", 0.0
     if hits or sources == 0:
         return "DIKKAT", 0.5
@@ -172,7 +183,7 @@ def cycle(state, fetch, collected, now, cfg=CFG):
 
     def cached(market, symbol):
         raw_data[symbol] = fetch(market, symbol)
-        candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds)
+        candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds, market)
         closed = [candle for candle in candles
                   if candle[0] + cfg.timeframe_seconds <= now]
         market_reports[symbol] = analyze_market(closed)
@@ -181,7 +192,8 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     result, events = paper.step(
         state, cached, now, run_cfg,
         make_veto(reports, market_state, rejected, run_cfg, market_reports))
-    closed_data = market_data_view(raw_data, cfg)
+    markets = {symbol: market for market, symbol in cfg.symbols}
+    closed_data = market_data_view(raw_data, cfg, markets)
     events += alarm(state, reports, closed_data, now, cfg)
     result.update(bakiye=round(broker.equity(state), 2), acik=list(state["positions"]),
                   islem_sayisi=len(state["trades"]))
@@ -199,9 +211,12 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     return events, rejected, report_text
 
 
-def market_data_view(data, cfg):
-    return {symbol: market_data.resample(candles, cfg.timeframe_seconds)
-            for symbol, candles in data.items()}
+def market_data_view(data, cfg, market_by_symbol):
+    return {
+        symbol: market_data.resample(
+            candles, cfg.timeframe_seconds, market_by_symbol[symbol])
+        for symbol, candles in data.items()
+    }
 
 
 def comparison():
