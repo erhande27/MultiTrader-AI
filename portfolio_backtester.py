@@ -7,6 +7,7 @@ import broker
 import guards
 import risk_manager
 import sniper_guard
+import trend_sentinel
 from agents import capital_guardian, opportunity_hunter
 import strategy
 from config import CONFIG, for_market
@@ -61,10 +62,14 @@ def run(data, cfg=CONFIG, starts=None):
             market_cfg = for_market(cfg, markets[symbol])
             if position:
                 hit = None
-                if signal["action"] == "SELL":
-                    hit = (candle[1], "TREND_DONDU")
-                else:
-                    hit = broker.exit_price(position, candle)
+                # Protective price exits take priority over a strategy reversal.
+                # If the candle gaps through the stop, broker.exit_price records
+                # the opening price; if stop and target both trade, it records STOP.
+                hit = broker.exit_price(position, candle)
+                if hit is None and history:
+                    trend_check = trend_sentinel.review(history)
+                    if trend_check["exit"]:
+                        hit = (candle[1], "TREND_DONDU")
                 if hit:
                     broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
                     state["cooldown"][symbol] = timestamp
@@ -109,10 +114,37 @@ def run(data, cfg=CONFIG, starts=None):
             if not defense["approved"]:
                 continue
 
+            closes = [row[4] for row in history[-strategy.WINDOW:]]
+            ema200 = strategy.ema(closes, 200) if len(closes) >= 200 else 0.0
+            entry_price = candle[1]
+            atr_value = float(signal.get("atr", 0.0))
+            entry_metadata = {
+                "strategy": cfg.strategy,
+                "signal_score": round(float(signal.get("score", 0.0)), 6),
+                "atr": round(atr_value, 8),
+                "atr_fraction": round(atr_value / entry_price, 6) if entry_price > 0 else 0.0,
+                "rsi": round(strategy.rsi(closes), 2) if len(closes) >= 15 else None,
+                "ema200_gap_pct": round((entry_price / ema200 - 1) * 100, 3) if ema200 > 0 else None,
+                "sniper_votes": int(guard.get("votes", 0)),
+                "sniper_voters": list(guard.get("voters", [])),
+                "sniper_actions": dict(guard.get("strategy_actions", {})),
+                "defense_risk_amount": defense.get("risk_amount"),
+                "defense_risk_limit": defense.get("risk_limit"),
+                "opportunity_score": attack.get("score"),
+                "opportunity_rsi": attack.get("rsi"),
+            }
             position = broker.buy(state, symbol, candle[1], signal["atr"],
-                                  timestamp, market_cfg)
+                                  timestamp, market_cfg, entry_metadata=entry_metadata)
             if position:
                 max_positions = max(max_positions, len(state["positions"]))
+                # Entry is filled at this candle's open, so its remaining range
+                # must be checked for stop/target hits before advancing time.
+                hit = broker.exit_price(position, candle)
+                if hit:
+                    broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
+                    state["cooldown"][symbol] = timestamp
+                else:
+                    position["last_price"] = candle[4]
 
         # Current candle becomes history only after all decisions at this timestamp.
         for symbol, candle in current.items():

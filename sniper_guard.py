@@ -20,13 +20,28 @@ def review(candles, market, cfg, selected_signal=None):
         return {"approved": False, "reason": "Gecersiz son fiyat", "votes": 0}
 
     signals = {name: strategy.analyze(candles, name) for name in strategy.NAMES}
+    strategy_actions = {name: signal["action"] for name, signal in signals.items()}
     votes = [name for name, signal in signals.items() if signal["action"] == "BUY"]
     if selected_signal is not None and selected_signal.get("action") != "BUY":
-        return {"approved": False, "reason": "Ana strateji AL demiyor", "votes": len(votes)}
+        return {"approved": False, "reason": "Ana strateji AL demiyor", "votes": len(votes),
+                "voters": votes, "strategy_actions": strategy_actions}
 
-    long_trend = strategy.ema([c[4] for c in candles[-400:]], 200)
-    if close <= long_trend:
-        return {"approved": False, "reason": "Uzun vadeli trend yukari degil", "votes": len(votes)}
+    closes = [c[4] for c in candles[-400:]]
+    long_trend = strategy.ema(closes, 200)
+    # Compare EMA200 values from the same continuously seeded series.
+    # A price merely sitting above a falling EMA200 is not a confirmed uptrend.
+    if len(closes) < 220:
+        return {"approved": False, "reason": "EMA200 egimi icin yeterli veri yok",
+                "votes": len(votes), "voters": votes,
+                "strategy_actions": strategy_actions}
+    previous_long_trend = strategy.ema(closes[:-20], 200)
+    slope_pct = (long_trend / previous_long_trend - 1.0) * 100 if previous_long_trend > 0 else 0.0
+    if close <= long_trend or long_trend <= previous_long_trend:
+        return {"approved": False,
+                "reason": "EMA200 yukari egimli degil veya fiyat uzun trendin altinda",
+                "votes": len(votes), "voters": votes,
+                "strategy_actions": strategy_actions,
+                "ema200_slope_pct": round(slope_pct, 6)}
 
     if len(votes) < 2:
         return {
@@ -34,6 +49,7 @@ def review(candles, market, cfg, selected_signal=None):
             "reason": "Uzman botlar ayni fikirde degil (2/3 onay gerekli)",
             "votes": len(votes),
             "voters": votes,
+            "strategy_actions": strategy_actions,
         }
 
     signal = selected_signal or signals[cfg.strategy]
@@ -45,12 +61,15 @@ def review(candles, market, cfg, selected_signal=None):
             "reason": f"Volatilite limiti disinda ({atr_fraction:.2%}, limit {ceiling:.2%})",
             "votes": len(votes),
             "voters": votes,
+            "strategy_actions": strategy_actions,
         }
 
     return {
         "approved": True,
-        "reason": "2/3 strateji onayi + yukari trend + volatilite filtresi",
+        "reason": "2/3 strateji onayi + yukari egimli EMA200 + volatilite filtresi",
         "votes": len(votes),
         "voters": votes,
+        "strategy_actions": strategy_actions,
         "atr_fraction": round(atr_fraction, 6),
+        "ema200_slope_pct": round(slope_pct, 6),
     }
