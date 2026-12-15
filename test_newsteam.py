@@ -80,6 +80,15 @@ class Tests(unittest.TestCase):
         self.assertEqual(newsteam.budget([], 0)[1], 0.5)
         self.assertEqual(newsteam.budget(["market crash", "bank collapse", "invasion"], 3)[1], 0)
 
+    def test_macro_alarm_does_not_count_case_variants_as_distinct_events(self):
+        self.assertEqual(
+            newsteam.budget(
+                ["Market crash", "market CRASH", "MARKET CRASH"], 3),
+            ("DIKKAT", 0.5))
+        self.assertEqual(
+            newsteam.analyze(["Exchange hacked", "exchange HACKED"])["mood"],
+            "NOTR")
+
     def test_buys_and_halves_size_on_caution(self):
         a, b = broker.new_state(CFG), broker.new_state(CFG)
         self.assertTrue(self.run_cycle(a, [])[0])
