@@ -130,18 +130,35 @@ def choose(data):
 
 
 def _trade_diagnostics(trades, limit=5):
-    """Compact, deterministic audit of the largest realized winners and losers."""
+    """Audit exit causes, symbol quality, and losses beyond planned stop risk."""
     if not trades:
         return ["Islem detayi: kapanmis islem yok."]
     reason_totals = {}
+    symbol_totals = {}
+    gap_trades = []
     for trade in trades:
         reason = trade.get("reason", "BILINMIYOR")
         stats = reason_totals.setdefault(reason, {"count": 0, "pnl": 0.0})
         stats["count"] += 1
         stats["pnl"] += trade.get("pnl", 0.0)
+        symbol = trade.get("symbol", "?")
+        item = symbol_totals.setdefault(symbol, {"count": 0, "wins": 0, "pnl": 0.0})
+        item["count"] += 1
+        item["wins"] += trade.get("pnl", 0.0) > 0
+        item["pnl"] += trade.get("pnl", 0.0)
+        if trade.get("reason") == "STOP" and trade.get("stop_gap_pct", 0.0) > 0:
+            gap_trades.append(trade)
     lines = ["Cikis nedenine gore net K/Z:"]
     for reason, stats in sorted(reason_totals.items()):
         lines.append(f"  {reason}: {stats['count']} islem | {stats['pnl']:+.2f} USD")
+    lines.append("Sembol bazinda isabet ve net K/Z:")
+    for symbol, stats in sorted(symbol_totals.items(), key=lambda pair: pair[1]["pnl"]):
+        win_rate = 100 * stats["wins"] / stats["count"]
+        lines.append(f"  {symbol}: {stats['wins']}/{stats['count']} kazanan (%{win_rate:.1f}) | {stats['pnl']:+.2f} USD")
+    gap_pnl = sum(trade.get("pnl", 0.0) for trade in gap_trades)
+    lines.append(f"Stop seviyesinin altinda acilis kaynakli kayip: {len(gap_trades)} islem | {gap_pnl:+.2f} USD")
+    for trade in sorted(gap_trades, key=lambda item: item.get("stop_gap_pct", 0.0), reverse=True)[:limit]:
+        lines.append(f"  {trade.get('symbol', '?')} | stop asimi %{trade.get('stop_gap_pct', 0.0):.2f} | K/Z {trade.get('pnl', 0.0):+.2f} USD | {trade.get('realized_r', 0.0):+.2f}R")
     worst = sorted(trades, key=lambda trade: trade.get("pnl", 0.0))[:limit]
     best = sorted(trades, key=lambda trade: trade.get("pnl", 0.0), reverse=True)[:limit]
     lines.append(f"En buyuk {len(worst)} zarar:")
