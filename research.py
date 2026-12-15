@@ -31,10 +31,24 @@ def split_indices(rows, cut_time, seconds):
 
 def portfolio_data(data, seconds, part):
     prepared, starts = {}, {}
-    for symbol, (market, candles) in data.items():
-        if len(candles) < 500:
-            continue
-        cut_time = candles[int(len(candles) * TRAIN)][0]
+    eligible = {
+        symbol: (market, candles)
+        for symbol, (market, candles) in data.items()
+        if len(candles) >= 500
+    }
+    if not eligible:
+        return prepared, starts
+
+    # Use one calendar cut across the overlapping history of every symbol.
+    # Per-symbol 60% row cuts can represent different dates when histories
+    # start/end at different times (especially stocks versus 24/7 crypto).
+    common_start = max(candles[0][0] for _, candles in eligible.values())
+    common_end = min(candles[-1][0] for _, candles in eligible.values())
+    if common_end <= common_start:
+        return prepared, starts
+    cut_time = common_start + int((common_end - common_start) * TRAIN)
+
+    for symbol, (market, candles) in eligible.items():
         rows = market_data.resample(candles, seconds, market)
         train_end, test_start = split_indices(rows, cut_time, seconds)
         if part == "train":
