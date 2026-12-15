@@ -128,6 +128,31 @@ def choose(data):
     return max(scores, key=scores.get), scores
 
 
+
+def _trade_diagnostics(trades, limit=5):
+    """Compact, deterministic audit of the largest realized winners and losers."""
+    if not trades:
+        return ["Islem detayi: kapanmis islem yok."]
+    reason_totals = {}
+    for trade in trades:
+        reason = trade.get("reason", "BILINMIYOR")
+        stats = reason_totals.setdefault(reason, {"count": 0, "pnl": 0.0})
+        stats["count"] += 1
+        stats["pnl"] += trade.get("pnl", 0.0)
+    lines = ["Cikis nedenine gore net K/Z:"]
+    for reason, stats in sorted(reason_totals.items()):
+        lines.append(f"  {reason}: {stats['count']} islem | {stats['pnl']:+.2f} USD")
+    worst = sorted(trades, key=lambda trade: trade.get("pnl", 0.0))[:limit]
+    best = sorted(trades, key=lambda trade: trade.get("pnl", 0.0), reverse=True)[:limit]
+    lines.append(f"En buyuk {len(worst)} zarar:")
+    for trade in worst:
+        lines.append(f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD")
+    lines.append(f"En buyuk {len(best)} kar:")
+    for trade in best:
+        lines.append(f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD")
+    return lines
+
+
 def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
@@ -161,6 +186,8 @@ def report(data):
     ]
     for symbol, pnl in sorted(result["sembol_pnl"].items()):
         lines.append(f"  {symbol:10} {pnl:+.2f} USD")
+    lines += ["", "ISLEM SEVIYESINDE ZARAR/KAR INCELEMESI:"]
+    lines += _trade_diagnostics(result.get("islemler", []))
     limit = CONFIG.max_total_drawdown * 100
     if (result["getiri"] > 0 and result["getiri"] > result["al_tut_getiri"]
             and result["en_buyuk_dusus_%"] < limit and result["islem"] > 0):

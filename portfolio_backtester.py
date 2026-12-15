@@ -153,4 +153,6 @@ def run(data, cfg=CONFIG, starts=None):
         "kilitlendi": state["halted"],
         "max_acik_pozisyon": max_positions,
         "sembol_pnl": {s: round(v, 2) for s, v in pnl_by_symbol.items()},
+        # Preserve auditable closed-trade detail for post-run diagnosis.
+        "islemler": [dict(trade) for trade in trades],
     }

@@ -58,5 +58,18 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         self.assertEqual(research._robust_score(results), float("-inf"))
 
 
+    def test_trade_diagnostics_identifies_worst_trade_and_exit_reason(self):
+        trades = [
+            {"symbol": "BTC-USD", "reason": "STOP", "pnl": -12.5},
+            {"symbol": "AAPL", "reason": "KAR_AL", "pnl": 4.0},
+            {"symbol": "ETH-USD", "reason": "STOP", "pnl": -8.0},
+        ]
+        lines = research._trade_diagnostics(trades, limit=2)
+        report = "\\n".join(lines)
+        self.assertIn("BTC-USD | STOP | -12.50 USD", report)
+        self.assertIn("STOP: 2 islem | -20.50 USD", report)
+        self.assertIn("AAPL | KAR_AL | +4.00 USD", report)
+
+
 if __name__ == "__main__":
     unittest.main()
