@@ -139,7 +139,7 @@ def main():
             lines += [f"{name}: {event}" for event in events]
             lines += alerts.warnings(state, latest, cfg.symbols, now)
             broker.save(state, path)
-    print("\\n".join(lines) or "Acil durum yok.")
+    print("\n".join(lines) or "Acil durum yok.")
 
 
 if __name__ == "__main__":
