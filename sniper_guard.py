@@ -9,6 +9,17 @@ MAX_ATR_FRACTION = {
     "forex": 0.015,
 }
 
+# Holdout diagnostics showed repeated entries near RSI 65-70 and far above
+# EMA200. Reject late/chased entries instead of treating a strong trend as
+# permission to buy at any distance from fair trend value.
+MAX_ENTRY_RSI = 63.0
+MAX_EMA200_EXTENSION_PCT = {
+    "crypto": 12.0,
+    "yahoo": 12.0,
+    "stock": 10.0,
+    "forex": 2.5,
+}
+
 
 def review(candles, market, cfg, selected_signal=None):
     """Return an auditable approval/veto. Never creates or sends orders."""
@@ -43,6 +54,28 @@ def review(candles, market, cfg, selected_signal=None):
                 "strategy_actions": strategy_actions,
                 "ema200_slope_pct": round(slope_pct, 6)}
 
+    strength = strategy.rsi(closes)
+    if strength > MAX_ENTRY_RSI:
+        return {
+            "approved": False,
+            "reason": f"Gec giris filtresi: RSI cok yuksek ({strength:.1f} > {MAX_ENTRY_RSI:.1f})",
+            "votes": len(votes), "voters": votes,
+            "strategy_actions": strategy_actions,
+            "rsi": round(strength, 4),
+        }
+
+    extension_pct = (close / long_trend - 1.0) * 100.0
+    extension_limit = MAX_EMA200_EXTENSION_PCT.get(market, 10.0)
+    if extension_pct > extension_limit:
+        return {
+            "approved": False,
+            "reason": (f"Gec giris filtresi: fiyat EMA200'den %{extension_pct:.2f} "
+                       f"uzakta (limit %{extension_limit:.2f})"),
+            "votes": len(votes), "voters": votes,
+            "strategy_actions": strategy_actions,
+            "ema200_extension_pct": round(extension_pct, 4),
+        }
+
     # EMA and trend share the same EMA20/EMA50/RSI inputs; counting both
     # as independent confirmations creates false consensus. Require a
     # structural breakout vote plus at least one trend/momentum vote.
@@ -72,11 +105,13 @@ def review(candles, market, cfg, selected_signal=None):
 
     return {
         "approved": True,
-        "reason": "Breakout + EMA/trend bagimsiz teyidi + yukari egimli EMA200 + volatilite filtresi",
+        "reason": "Breakout + EMA/trend bagimsiz teyidi + yukari egimli EMA200 + RSI/uzama/volatilite filtreleri",
         "votes": len(votes),
         "voters": votes,
         "strategy_actions": strategy_actions,
         "independent_confirmations": 2,
         "atr_fraction": round(atr_fraction, 6),
         "ema200_slope_pct": round(slope_pct, 6),
+        "ema200_extension_pct": round(extension_pct, 4),
+        "rsi": round(strength, 4),
     }
