@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 
 import bot
@@ -73,7 +74,8 @@ class Tests(unittest.TestCase):
         from test_bot import NOW, rising
         cfg = replace(cfg_for("yahoo"), strategy="ema", timeframe_seconds=3600)
         state = broker.new_state(cfg)
-        bot.run_once(state, lambda m, s: rising(), NOW, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(state, lambda m, s: rising(), NOW, cfg)
         self.assertTrue({"ref", "seen_low", "seen_high"} <= set(state["positions"]["X"]))
 
 
