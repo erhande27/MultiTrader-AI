@@ -26,6 +26,18 @@ def quote(price, low=None, high=None, timestamp=NOW):
 
 
 class LiveWatchdogTests(unittest.TestCase):
+    def test_watchdog_sends_alerts_and_manual_status_to_telegram(self):
+        with unittest.mock.patch("watchdog.tracker.send") as send:
+            self.assertTrue(watchdog.notify(["STOP BTC-USD"]))
+            send.assert_called_once()
+            self.assertIn("STOP BTC-USD", send.call_args.args[0])
+            send.reset_mock()
+            self.assertTrue(watchdog.notify([], manual=True))
+            self.assertIn("Acil durum yok", send.call_args.args[0])
+            send.reset_mock()
+            self.assertFalse(watchdog.notify([]))
+            send.assert_not_called()
+
     def test_scheduled_watchdog_uses_live_quote_for_stop(self):
         state = open_position()
         events, result = watchdog.evaluate_live(
