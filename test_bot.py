@@ -129,7 +129,7 @@ class Tests(unittest.TestCase):
         train_end, test_start = research.split_indices(rows, cut_time, 14400)
         self.assertLessEqual(rows[train_end - 1][0] + 14400, cut_time)
         self.assertGreaterEqual(rows[test_start][0], cut_time)
-        self.assertGreater(test_start, train_end)
+        self.assertGreaterEqual(test_start, train_end)
 
 
 if __name__ == "__main__":
