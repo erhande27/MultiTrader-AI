@@ -233,6 +233,61 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["islemler"][0]["reason"], "STOP")
         self.assertEqual(result["max_acik_pozisyon"], 1)
 
+    def _run_portfolio_exit_case(self, exit_candle, expected_reason, expected_gap=False):
+        rows = [
+            (0, 100.0, 101.0, 99.0, 100.0),
+            (3600, 100.0, 101.0, 99.0, 100.0),
+            exit_candle,
+        ]
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),), atr_stop=2.0,
+                      reward_ratio=2.0)
+
+        def signal_for_history(history, name):
+            if len(history) == 1:
+                return {"action": "BUY", "atr": 1.0, "score": 1.0}
+            if len(history) >= 2:
+                return {"action": "SELL", "atr": 1.0, "score": 1.0}
+            return {"action": "HOLD", "atr": 0.0, "score": 0.0}
+
+        with patch("portfolio_backtester.strategy.analyze", side_effect=signal_for_history), \\
+             patch("portfolio_backtester.sniper_guard.review",
+                   return_value={"approved": True, "votes": 3, "voters": ["ema", "trend", "breakout"]}), \\
+             patch("portfolio_backtester.opportunity_hunter.review",
+                   return_value={"approved": True, "score": 80, "rsi": 60}), \\
+             patch("portfolio_backtester.capital_guardian.review",
+                   return_value={"approved": True, "risk_amount": 5.0}), \\
+             patch("portfolio_backtester.guards.discipline", return_value=None), \\
+             patch("portfolio_backtester.guards.critic", return_value=None):
+            result = portfolio_backtester.run({"X": ("crypto", rows)}, cfg)
+
+        self.assertEqual(result["islem"], 1)
+        trade = result["islemler"][0]
+        self.assertEqual(trade["reason"], expected_reason)
+        if expected_gap:
+            self.assertGreater(trade["stop_gap_pct"], 0.0)
+        else:
+            self.assertEqual(trade["stop_gap_pct"], 0.0)
+        return trade
+
+    def test_shared_portfolio_stop_exit_precedes_trend_reversal(self):
+        # The same candle signals SELL and trades below the stop: classify as STOP.
+        self._run_portfolio_exit_case(
+            (7200, 100.0, 101.0, 97.0, 99.0), "STOP"
+        )
+
+    def test_shared_portfolio_gap_through_stop_is_recorded_separately(self):
+        # The market opens below the stop while the trend signal also reverses.
+        trade = self._run_portfolio_exit_case(
+            (7200, 95.0, 100.0, 94.0, 96.0), "STOP", expected_gap=True
+        )
+        self.assertLess(trade["exit"], trade["stop"])
+
+    def test_shared_portfolio_trend_reversal_without_stop_hit(self):
+        # Trend reversal exits only when neither protective price level is hit.
+        self._run_portfolio_exit_case(
+            (7200, 100.0, 101.0, 99.0, 99.5), "TREND_DONDU"
+        )
+
     def test_bot_daily_entry_limit_blocks_new_positions(self):
         rows = rising()
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
