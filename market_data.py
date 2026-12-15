@@ -28,25 +28,36 @@ def fetch_quote(market, symbol):
     A missing/stale quote is not replaced with an hourly close. The watcher
     rejects it and blocks new entries until fresh monitoring resumes.
     """
+    global _exchange
     try:
+        if market == "crypto":
+            import ccxt
+            _exchange = _exchange or ccxt.binance({"enableRateLimit": True})
+            rows = _exchange.fetch_ohlcv(symbol, timeframe="1m", limit=2)
+            if not rows:
+                return None
+            row = rows[-1]
+            return {
+                "timestamp": int(row[0] / 1000),
+                "open": float(row[1]),
+                "high": float(row[2]),
+                "low": float(row[3]),
+                "price": float(row[4]),
+            }
+
         import yfinance as yf
         data = yf.Ticker(symbol).history(
             period="1d", interval="1m", auto_adjust=True, prepost=True)
         if data is None or data.empty:
             return None
         row = data.iloc[-1]
-        stamp = int(data.index[-1].timestamp())
-        quote = {
-            "timestamp": stamp,
+        return {
+            "timestamp": int(data.index[-1].timestamp()),
             "open": float(row.Open),
             "high": float(row.High),
             "low": float(row.Low),
             "price": float(row.Close),
         }
-        if not all(math.isfinite(v) and v > 0 for v in
-                   (quote["open"], quote["high"], quote["low"], quote["price"])):
-            return None
-        return quote
     except Exception as error:
         log.error("%s anlik fiyat verisi alinamadi: %s", symbol, error)
         return None
