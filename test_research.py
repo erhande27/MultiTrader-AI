@@ -7,6 +7,17 @@ from config import CONFIG
 
 
 class WalkForwardRiskRewardTests(unittest.TestCase):
+    def test_portfolio_data_uses_one_calendar_cut_for_symbols_with_different_history_starts(self):
+        # Both symbols cover the same overlap, but one history starts 100 hours later.
+        first = [(i * 3600, 100.0, 101.0, 99.0, 100.5) for i in range(500)]
+        second = [((i + 100) * 3600, 200.0, 201.0, 199.0, 200.5) for i in range(500)]
+        data = {"EARLY": ("crypto", first), "LATE": ("stock", second)}
+        prepared, starts = research.portfolio_data(data, 3600, "test")
+        self.assertEqual(set(prepared), {"EARLY", "LATE"})
+        early_test_start = prepared["EARLY"][1][starts["EARLY"]][0]
+        late_test_start = prepared["LATE"][1][starts["LATE"]][0]
+        self.assertEqual(early_test_start, late_test_start)
+
     @staticmethod
     def fold(result, trades=3, drawdown=1.0):
         return {
