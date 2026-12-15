@@ -40,12 +40,14 @@ def fetch(market, symbol, limit=1000):
         return []
 
 
-def resample(candles, seconds):
-    """1 saatlik mumlari daha uzun mumlara birlestirir.
+def resample(candles, seconds, market=None):
+    """Aggregate only complete hourly groups; stocks are grouped by session.
 
-    Son ust-zaman-dilimi mumu kendi zaman araligi tamamen kapanmadan
-    kullanilmaz. Aksi halde 4 saatlik strateji, ornegin yalnizca 1-3
-    saatlik son parcayi tam bir 4 saatlik mum sanabilir.
+    Equities have overnight/weekend gaps and a shorter trading session. UTC
+    clock buckets can therefore turn 1-3 stock hours into a fake 4-hour bar.
+    For stocks, group consecutive trading-hour candles from each session and
+    discard the incomplete tail. For continuous markets, require a complete,
+    consecutive UTC bucket as well.
     """
     if seconds == 3600:
         return candles
@@ -54,22 +56,46 @@ def resample(candles, seconds):
     if not candles:
         return []
 
+    width = seconds // 3600
+    out = []
+
+    def aggregate(rows):
+        return (rows[0][0], rows[0][1],
+                max(row[2] for row in rows),
+                min(row[3] for row in rows),
+                rows[-1][4])
+
+    if market == "stock":
+        sessions, current = [], []
+        for row in candles:
+            if current and row[0] - current[-1][0] != 3600:
+                sessions.append(current)
+                current = []
+            current.append(row)
+        if current:
+            sessions.append(current)
+
+        for session in sessions:
+            for offset in range(0, len(session) - width + 1, width):
+                group = session[offset:offset + width]
+                if (len(group) == width and
+                        all(b[0] - a[0] == 3600 for a, b in zip(group, group[1:]))):
+                    out.append(aggregate(group))
+        return out
+
     groups = {}
     for row in candles:
         start = row[0] - row[0] % seconds
         groups.setdefault(start, []).append(row)
 
-    out = []
-    last_start = max(groups)
     for start, rows in sorted(groups.items()):
-        # The source rows are hourly and timestamped at candle open.
-        # Do not expose a trailing aggregate until its full interval elapsed.
-        if start == last_start and rows[-1][0] + 3600 < start + seconds:
+        if len(rows) != width:
             continue
-        out.append((start, rows[0][1],
-                    max(row[2] for row in rows),
-                    min(row[3] for row in rows),
-                    rows[-1][4]))
+        if any(b[0] - a[0] != 3600 for a, b in zip(rows, rows[1:])):
+            continue
+        if rows[0][0] != start:
+            continue
+        out.append(aggregate(rows))
     return out
 
 
