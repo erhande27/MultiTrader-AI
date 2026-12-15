@@ -61,10 +61,12 @@ def run(data, cfg=CONFIG, starts=None):
             market_cfg = for_market(cfg, markets[symbol])
             if position:
                 hit = None
-                if signal["action"] == "SELL":
+                # Protective price exits take priority over a strategy reversal.
+                # If the candle gaps through the stop, broker.exit_price records
+                # the opening price; if stop and target both trade, it records STOP.
+                hit = broker.exit_price(position, candle)
+                if hit is None and signal["action"] == "SELL":
                     hit = (candle[1], "TREND_DONDU")
-                else:
-                    hit = broker.exit_price(position, candle)
                 if hit:
                     broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
                     state["cooldown"][symbol] = timestamp
