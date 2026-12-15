@@ -124,6 +124,9 @@ def run(data, cfg=CONFIG, starts=None):
                 "ema200_gap_pct": round((entry_price / ema200 - 1) * 100, 3) if ema200 > 0 else None,
                 "sniper_votes": int(guard.get("votes", 0)),
                 "sniper_voters": list(guard.get("voters", [])),
+                "sniper_actions": dict(guard.get("strategy_actions", {})),
+                "defense_risk_amount": defense.get("risk_amount"),
+                "defense_risk_limit": defense.get("risk_limit"),
                 "opportunity_score": attack.get("score"),
                 "opportunity_rsi": attack.get("rsi"),
             }
