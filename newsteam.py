@@ -1,7 +1,7 @@
 """
 HABER + PIYASA ISTIHBARAT EKIBI (yalnizca SANAL islem).
 Haberci -> Haber analizcisi -> Teknik piyasa analizcisi -> Elestirmen -> Butceci.
-Kaynaklar hizli ve paralel okunur; kararlar zaman damgali, denetlenebilir ve paper-only.
+Kaynaklar hizli ve paralel okunur; kararlar denetlenebilir ve paper-only.
 """
 import logging
 import os
@@ -30,15 +30,14 @@ GENERAL_FEEDS = (
 )
 
 GOOD = re.compile(
-    r"\\b(surge|surges|rally|rallies|upgrade|upgraded|beats|record high|approval|approved|"
-    r"partnership|rate cut|soars|gains|profit rises|raises guidance)\\b", re.IGNORECASE)
+    r"\b(surge|surges|rally|rallies|upgrade|upgraded|beats|record high|approval|approved|"
+    r"partnership|rate cut|soars|gains|profit rises|raises guidance)\b", re.IGNORECASE)
 CRISIS = re.compile(
-    r"\\b(market crash|stocks plunge|markets plunge|financial crisis|bank collapse|"
-    r"banking crisis|emergency rate|global sell-off|declares war|invasion|default)\\b",
+    r"\b(market crash|stocks plunge|markets plunge|financial crisis|bank collapse|"
+    r"banking crisis|emergency rate|global sell-off|declares war|invasion|default)\b",
     re.IGNORECASE)
 
 
-# 1) HABERCI: all symbol and macro feeds are fetched concurrently.
 def download(url):
     request = urllib.request.Request(
         url, headers={"User-Agent": "MultiTraderAI/1.0 (market news reader)"})
@@ -73,9 +72,8 @@ def collect(symbols, now, get_symbol=news.download, get_general=download):
     return sorted(set(general)), sources, per_symbol
 
 
-# 2) HABER ANALIZCISI: distinct headlines, weighted negative/positive evidence.
 def analyze(titles):
-    """Return mood, evidence and confidence; a single repeated headline is not consensus."""
+    """Distinct headlines and weighted sentiment; one repeated headline is not consensus."""
     if titles is None:
         return {"mood": "YOK", "bad": [], "good": [], "score": 0, "confidence": 0}
     unique = sorted(set(" ".join(title.split()) for title in titles if title))
@@ -92,16 +90,16 @@ def analyze(titles):
             "score": score, "confidence": confidence}
 
 
-# 3) PIYASA ANALIZCISI: independent technical regime report.
 def analyze_market(candles):
     """Use only closed OHLC candles; no future data and no order placement."""
     if not candles or len(candles) < 220:
         return {"regime": "VERI_YETERSIZ", "momentum_pct": 0.0,
                 "volatility_pct": 0.0, "rsi": 0.0}
-    closes = [row[4] for row in candles[-400:]]
+    window = candles[-400:]
+    closes = [row[4] for row in window]
     close = closes[-1]
     fast, slow, long = (strategy.ema(closes, period) for period in (20, 50, 200))
-    volatility = strategy.atr(candles[-400:])
+    volatility = strategy.atr(window)
     strength = strategy.rsi(closes)
     momentum = (close / closes[-7] - 1) * 100 if closes[-7] else 0.0
     if close > long and fast > slow:
@@ -115,8 +113,8 @@ def analyze_market(candles):
             "rsi": round(strength, 1)}
 
 
-# 4) BUTCECI: macro risk throttle; positive headlines never increase risk above baseline.
 def budget(general, sources):
+    """Macro risk throttle; positive headlines never increase risk above baseline."""
     hits = [title for title in general if CRISIS.search(title)]
     if len(set(hits)) >= 3:
         return "ALARM", 0.0
@@ -146,8 +144,8 @@ def make_veto(reports, state_of_market, rejected, cfg, market_reports=None):
     return veto
 
 
-# 5) ALARMCI: news and price must both confirm; a headline alone never forces a sale.
 def alarm(state, reports, data, now, cfg):
+    """News and price must both confirm; a headline alone never forces a sale."""
     events = []
     markets = {symbol: market for market, symbol in cfg.symbols}
     for symbol, position in list(state["positions"].items()):
@@ -189,14 +187,14 @@ def cycle(state, fetch, collected, now, cfg=CFG):
     positive = [symbol for symbol, report in reports.items() if report["mood"] == "OLUMLU"]
     read = sum(report["mood"] != "YOK" for report in reports.values())
     regimes = [f"{symbol}:{report['regime']}" for symbol, report in market_reports.items()]
-    text = (paper.summary(result)
-            + f"\\nMakro durum: {market_state} (kaynak {sources}/{len(GENERAL_FEEDS)}, {len(general)} baslik)"
-            + f"\\nHaber akisi: {read}/{len(reports)} sembol okundu"
-            + f"\\nOlumlu: {', '.join(positive) or 'yok'} | Olumsuz: {', '.join(negative) or 'yok'}"
-            + f"\\nTeknik analiz: {', '.join(regimes) or 'veri yok'}")
+    report_text = (paper.summary(result)
+                   + f"\nMakro durum: {market_state} (kaynak {sources}/{len(GENERAL_FEEDS)}, {len(general)} baslik)"
+                   + f"\nHaber akisi: {read}/{len(reports)} sembol okundu"
+                   + f"\nOlumlu: {', '.join(positive) or 'yok'} | Olumsuz: {', '.join(negative) or 'yok'}"
+                   + f"\nTeknik analiz: {', '.join(regimes) or 'veri yok'}")
     if state["halted"]:
-        text += "\\nDIKKAT: %5 dusus kilidi aktif."
-    return events, rejected, text
+        report_text += "\nDIKKAT: %5 dusus kilidi aktif."
+    return events, rejected, report_text
 
 
 def market_data_view(data, cfg):
@@ -207,7 +205,7 @@ def market_data_view(data, cfg):
 def comparison():
     if not os.path.exists(paper.CFG.state_file):
         return ""
-    return f"\\nKiyas - duz al-sat botu: {broker.equity(broker.load(paper.CFG.state_file)):.2f} $"
+    return f"\nKiyas - duz al-sat botu: {broker.equity(broker.load(paper.CFG.state_file)):.2f} $"
 
 
 def main():
@@ -238,18 +236,18 @@ def main():
         return market_cache.get(symbol, [])
 
     state = broker.load(CFG.state_file, CFG)
-    events, rejected, report = cycle(state, fetch, collected, now)
+    events, rejected, report_text = cycle(state, fetch, collected, now)
     if not any(market_cache.values()):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, now)
     broker.save(state, CFG.state_file)
-    full = "\\n".join(["HABER + PIYASA ISTIHBARAT EKIBI (SANAL)", *events,
-                        report + comparison(), *rejected])
+    full = "\n".join(["HABER + PIYASA ISTIHBARAT EKIBI (SANAL)", *events,
+                      report_text + comparison(), *rejected])
     print(full)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as file:
-            file.write(full.replace("\\n", "\\n\\n") + "\\n")
+            file.write(full.replace("\n", "\n\n") + "\n")
     if events or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         tracker.send(full[:3900])
 
