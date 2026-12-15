@@ -58,23 +58,26 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
         if symbol not in wanted:
             log.warning("%s listede yok, takip edilemiyor", symbol)
     for symbol, market in wanted.items():
-        candles = market_data.resample(fetch(market, symbol), cfg.timeframe_seconds)
-        if not candles or now - candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
+        raw_candles = fetch(market, symbol)
+        candles = market_data.resample(raw_candles, cfg.timeframe_seconds)
+        if not raw_candles or not candles or now - raw_candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
             log.info("%s: veri yok veya eski (piyasa kapali olabilir)", symbol)
             continue
         closed = [c for c in candles if c[0] + cfg.timeframe_seconds <= now]
-        data[symbol] = (candles, closed, strategy.analyze(closed, cfg.strategy))
+        data[symbol] = (raw_candles, candles, closed, strategy.analyze(closed, cfg.strategy))
 
     # 1) Once cikislar
     for symbol in list(state["positions"]):
         if symbol not in data:
             continue
-        candles, closed, signal = data[symbol]
+        raw_candles, candles, closed, signal = data[symbol]
         p = state["positions"][symbol]
         if wanted.get(symbol) == "stock":
             adjust_for_corporate_action(p, closed)
-        price, hit = candles[-1][4], None
-        for candle in candles:
+        # Strateji mumlari yuksek zaman diliminde olabilir; stop takibi daima
+        # kaynak saatlik mumlarda yapilir. Boylece 4s mumun kapanmasi beklenmez.
+        price, hit = raw_candles[-1][4], None
+        for candle in raw_candles:
             if candle[0] == p["opened"]:
                 hit = entry_candle_hit(p, candle)
                 if hit:
@@ -99,7 +102,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
         if hit:
             t = broker.sell(state, symbol, hit[0], hit[1], int(now), for_market(cfg, wanted[symbol]))
             # cikisin oldugu saat mumu kapanmadan geri alim yok
-            state["cooldown"][symbol] = candles[-1][0]
+            state["cooldown"][symbol] = raw_candles[-1][0]
             log.info("SATIS %s %s K/Z: %.2f", symbol, t["reason"], t["pnl"])
 
     total = broker.equity(state)
@@ -113,15 +116,16 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
     else:
         buys = [(d[2]["score"], s) for s, d in data.items() if d[2]["action"] == "BUY"]
         for _, symbol in sorted(buys, reverse=True):
-            candles, closed, signal = data[symbol]
+            raw_candles, candles, closed, signal = data[symbol]
             if closed[-1][0] < state["cooldown"].get(symbol, 0):
                 continue
-            if candles[-1][4] < closed[-1][4] - signal["atr"]:
+            current_price = raw_candles[-1][4]
+            if current_price < closed[-1][4] - signal["atr"]:
                 continue  # sinyalden sonra fiyat sert dusmus
             reason = guards.discipline(state, now) or guards.critic(
-                wanted[symbol], candles[-1][4], signal["atr"], cfg)
+                wanted[symbol], current_price, signal["atr"], cfg)
             if not reason and veto:
-                reason = veto(state, symbol, wanted[symbol], candles[-1][4], signal["atr"], now)
+                reason = veto(state, symbol, wanted[symbol], current_price, signal["atr"], now)
             if reason:
                 log.info("NOBETCI REDDETTI %s: %s", symbol, reason)
                 continue
@@ -133,7 +137,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             if not attack["approved"]:
                 log.info("FORVET REDDETTI %s: %s", symbol, attack["reason"])
                 continue
-            entry_price = candles[-1][4]
+            entry_price = current_price
             stop_price = entry_price - for_market(cfg, wanted[symbol]).atr_stop * signal["atr"]
             defense = capital_guardian.review(
                 state, broker.equity(state), entry_price, stop_price,
@@ -146,8 +150,10 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             p = broker.buy(state, symbol, entry_price, signal["atr"], closed[-1][0],
                            for_market(cfg, wanted[symbol]))
             if p:
-                p["opened"] = p["checked"] = candles[-1][0]
-                p["seen_high"], p["seen_low"] = candles[-1][2], candles[-1][3]
+                # Emri, son kaynak mumun kapanisindan sonra acilmis sayilir.
+                # Boylece giris oncesi saatlik hareketler stop/kar-al tetiklemez.
+                p["opened"] = p["checked"] = raw_candles[-1][0] + 3600
+                p["seen_high"], p["seen_low"] = raw_candles[-1][2], raw_candles[-1][3]
                 p["ref"] = [closed[-1][0], closed[-1][4]]
                 state["last_entry"][symbol] = closed[-1][0]
                 log.info("ALIS %s fiyat %.5f stop %.5f hedef %.5f", symbol, p["entry"], p["stop"], p["target"])
