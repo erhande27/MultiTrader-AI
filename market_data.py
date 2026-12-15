@@ -44,7 +44,7 @@ def resample(candles, seconds, market=None):
     """Aggregate only complete hourly groups; stocks are grouped by session.
 
     Equities have overnight/weekend gaps and a shorter trading session. UTC
-    clock buckets can therefore turn 1-3 stock hours into a fake 4-hour bar.
+    clock buckets can therefore turn 1-3 stock hours into a fake 4-hour bar. Such partial bars distort ATR, EMA and breakout levels.
     For stocks, group consecutive trading-hour candles from each session and
     discard the incomplete tail. For continuous markets, require a complete,
     consecutive UTC bucket as well.
