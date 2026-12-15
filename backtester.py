@@ -2,11 +2,12 @@
 import broker
 import risk_manager
 import strategy
+import sniper_guard
 from bot import day_of
 from config import CONFIG
 
 
-def run(symbol, candles, cfg=CONFIG, start=0):
+def run(symbol, candles, cfg=CONFIG, start=0, market="crypto"):
     state = broker.new_state(cfg)
     curve = [cfg.starting_capital]
     for i in range(max(start, strategy.MIN_CANDLES), len(candles)):
@@ -17,7 +18,9 @@ def run(symbol, candles, cfg=CONFIG, start=0):
             broker.sell(state, symbol, candle[1], "TREND_DONDU", candle[0], cfg)
         elif not p and signal["action"] == "BUY":
             risk_manager.update_limits(state, broker.equity(state), day_of(candle[0]), cfg)
-            broker.buy(state, symbol, candle[1], signal["atr"], candle[0], cfg)
+            guard = sniper_guard.review(candles[max(0, i - strategy.WINDOW):i], market, cfg, signal)
+            if guard["approved"]:
+                broker.buy(state, symbol, candle[1], signal["atr"], candle[0], cfg)
         p = state["positions"].get(symbol)
         if p:
             hit = broker.exit_price(p, candle)

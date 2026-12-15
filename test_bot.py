@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 
 import backtester
@@ -10,6 +11,7 @@ import market_data
 import research
 import risk_manager
 import strategy
+import sniper_guard
 from config import CONFIG
 
 NOW = 1_750_000_000 // 3600 * 3600 + 10
@@ -68,16 +70,19 @@ class Tests(unittest.TestCase):
         rows, s = rising(), broker.new_state(self.cfg)
         self.assertEqual(strategy.analyze(rows[:-1])["action"], "BUY")
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
-        bot.run_once(s, lambda m, n: rows, NOW, cfg)
-        bot.run_once(s, lambda m, n: rows, NOW + 60, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: rows, NOW, cfg)
+            bot.run_once(s, lambda m, n: rows, NOW + 60, cfg)
         self.assertEqual(list(s["positions"]), ["X"])
         self.assertEqual(s["trades"], [])
         last = rows[-1][4]
         crash = rows + [(rows[-1][0] + 3600, last, last, last * .8, last * .8)]
-        bot.run_once(s, lambda m, n: crash, NOW + 3600, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: crash, NOW + 3600, cfg)
         self.assertEqual(s["trades"][0]["reason"], "STOP")
         self.assertEqual(s["positions"], {})
-        bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+            bot.run_once(s, lambda m, n: crash, NOW + 3660, cfg)
         self.assertEqual(s["positions"], {})
 
     def test_stale_data_and_stop_file(self):
@@ -121,6 +126,23 @@ class Tests(unittest.TestCase):
         changed = rows[:cut] + [(r[0], *(x * 3 for x in r[1:])) for r in rows[cut:]]
         pick = lambda d: research.choose({"X": ("stock", d)})[0]
         self.assertEqual(pick(rows), pick(changed))
+
+
+    def test_sniper_guard_rejects_insufficient_data(self):
+        result = sniper_guard.review(rising(100), "crypto", self.cfg)
+        self.assertFalse(result["approved"])
+        self.assertEqual(result["votes"], 0)
+
+    def test_sniper_guard_rejects_bear_market(self):
+        rows = []
+        price = 300.0
+        for i in range(300):
+            close = price * 0.998
+            rows.append((i * 3600, price, price * 1.001, close * 0.999, close))
+            price = close
+        result = sniper_guard.review(rows, "crypto", self.cfg)
+        self.assertFalse(result["approved"])
+        self.assertIn("trend", result["reason"].lower())
 
     def test_resampled_split_excludes_boundary_candle(self):
         raw = market_data.demo(44, 2400, NOW)

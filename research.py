@@ -35,7 +35,7 @@ def evaluate(market, symbol, candles, name, seconds, part, cfg=CONFIG):
         # Test sinyali egitim verisini kullanabilir, ancak testten onceki
         # kismi mumun OHLC degerlerini kesinlikle gormez.
         rows, start = rows[:train_end] + rows[test_start:], train_end
-    r = backtester.run(symbol, rows, c, start)
+    r = backtester.run(symbol, rows, c, start, market)
     first = rows[min(max(start, strategy.MIN_CANDLES), len(rows) - 1)][1]
     r["getiri"] = (r["son_bakiye"] / c.starting_capital - 1) * 100
     # al-tut: botun tek islem tavani (%25) ile ayni buyuklukte

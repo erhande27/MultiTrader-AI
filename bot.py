@@ -8,6 +8,7 @@ import broker
 import market_data
 import risk_manager
 import strategy
+import sniper_guard
 from config import CONFIG, for_market
 
 log = logging.getLogger(__name__)
@@ -120,6 +121,10 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 if reason:
                     log.info("ALIM REDDEDILDI %s: %s", symbol, reason)
                     continue
+            guard = sniper_guard.review(closed, wanted[symbol], cfg, signal)
+            if not guard["approved"]:
+                log.info("SNIPER REDDETTI %s: %s", symbol, guard["reason"])
+                continue
             p = broker.buy(state, symbol, candles[-1][4], signal["atr"], closed[-1][0],
                            for_market(cfg, wanted[symbol]))
             if p:
