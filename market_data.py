@@ -41,17 +41,35 @@ def fetch(market, symbol, limit=1000):
 
 
 def resample(candles, seconds):
-    """1 saatlik mumlari daha uzun mumlara birlestirir."""
+    """1 saatlik mumlari daha uzun mumlara birlestirir.
+
+    Son ust-zaman-dilimi mumu kendi zaman araligi tamamen kapanmadan
+    kullanilmaz. Aksi halde 4 saatlik strateji, ornegin yalnizca 1-3
+    saatlik son parcayi tam bir 4 saatlik mum sanabilir.
+    """
     if seconds == 3600:
         return candles
+    if seconds < 3600 or seconds % 3600:
+        raise ValueError("seconds, 3600'un pozitif kati olmalidir")
+    if not candles:
+        return []
+
+    groups = {}
+    for row in candles:
+        start = row[0] - row[0] % seconds
+        groups.setdefault(start, []).append(row)
+
     out = []
-    for t, o, h, l, c in candles:
-        start = t - t % seconds
-        if out and out[-1][0] == start:
-            p = out[-1]
-            out[-1] = (start, p[1], max(p[2], h), min(p[3], l), c)
-        else:
-            out.append((start, o, h, l, c))
+    last_start = max(groups)
+    for start, rows in sorted(groups.items()):
+        # The source rows are hourly and timestamped at candle open.
+        # Do not expose a trailing aggregate until its full interval elapsed.
+        if start == last_start and rows[-1][0] + 3600 < start + seconds:
+            continue
+        out.append((start, rows[0][1],
+                    max(row[2] for row in rows),
+                    min(row[3] for row in rows),
+                    rows[-1][4]))
     return out
 
 
