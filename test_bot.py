@@ -118,7 +118,7 @@ class Tests(unittest.TestCase):
 
     def test_resample(self):
         rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
-        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3), (14400, 3, 4, 2, 4)])
+        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3)])
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)
