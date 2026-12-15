@@ -88,10 +88,10 @@ def _rejection_reason(results):
     returns = sorted(r["getiri"] for r in results)
     median_return = returns[len(returns) // 2]
     losing_folds = sum(r["getiri"] <= 0 for r in results)
-    if median_return <= 0:
-        return "medyan getiri sifir veya negatif"
     if losing_folds > 1:
         return f"zararli pencere sayisi fazla ({losing_folds}/3)"
+    if median_return <= 0:
+        return "medyan getiri sifir veya negatif"
     score = median_return - 0.5 * max(r["en_buyuk_dusus_%"] for r in results) - 1.5 * losing_folds
     if score <= 0:
         return f"risk-duzeltilmis puan sifir/negatif ({score:+.2f})"
