@@ -63,6 +63,18 @@ class Tests(unittest.TestCase):
         risk_manager.update_limits(s, 999, "d4")
         self.assertTrue(s["halted"])
 
+    def test_broker_preserves_entry_quality_metadata(self):
+        s = broker.new_state(self.cfg)
+        metadata = {
+            "strategy": "breakout",
+            "signal_score": 1.25,
+            "rsi": 61.0,
+            "sniper_votes": 2,
+        }
+        broker.buy(s, "X", 100, 1, 1, self.cfg, entry_metadata=metadata)
+        trade = broker.sell(s, "X", 103, "TARGET", 2, self.cfg)
+        self.assertEqual(trade["entry_metadata"], metadata)
+
     def test_gap_and_both_hit(self):
         p = {"stop": 98, "target": 104}
         self.assertEqual(broker.exit_price(p, (0, 95, 96, 94, 95)), (95, "STOP"))
