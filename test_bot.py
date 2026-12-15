@@ -128,7 +128,9 @@ class Tests(unittest.TestCase):
         crash = rows + [(rows[-1][0] + 3600, last, last, last * 0.8, last * 0.8)]
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
         state = broker.new_state(cfg)
-        broker.buy(state, "X", 100.0, 1.0, rows[0][0] - 3600, cfg)
+        position = broker.buy(state, "X", 100.0, 1.0, rows[0][0] - 3600, cfg)
+        # Keep the target above this fixture candle so the test isolates STOP.
+        position["target"] = last * 2
         buy_signal = {"action": "BUY", "atr": 1.0, "score": 1.0}
 
         with patch("bot.strategy.analyze", return_value=buy_signal), \
