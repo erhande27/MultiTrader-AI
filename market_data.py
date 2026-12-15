@@ -1,6 +1,7 @@
 """Fiyat verisi: kripto icin ccxt (Binance), hisse ve forex icin yfinance."""
 import logging
 import math
+import time
 
 log = logging.getLogger(__name__)
 _exchange = None
@@ -15,6 +16,12 @@ def clean(rows):
     return sorted(out)
 
 
+def closed_candles(rows, now=None, interval_seconds=3600):
+    """Keep only candles whose full interval has elapsed."""
+    now = time.time() if now is None else now
+    return [row for row in rows if row[0] + interval_seconds <= now]
+
+
 def fetch(market, symbol, limit=1000):
     """Hata olursa bos liste doner. Son mum henuz kapanmamis olabilir."""
     global _exchange
@@ -23,11 +30,11 @@ def fetch(market, symbol, limit=1000):
             import ccxt
             _exchange = _exchange or ccxt.binance({"enableRateLimit": True})
             rows = _exchange.fetch_ohlcv(symbol, timeframe="1h", limit=limit)
-            return clean([(r[0] / 1000, *r[1:5]) for r in rows])
+            return closed_candles(clean([(r[0] / 1000, *r[1:5]) for r in rows]))
         import yfinance as yf
         data = yf.Ticker(symbol).history(period="730d" if limit > 500 else "60d",
                                          interval="1h", auto_adjust=True)
-        return clean([(i.timestamp(), r.Open, r.High, r.Low, r.Close) for i, r in data.iterrows()])
+        return closed_candles(clean([(i.timestamp(), r.Open, r.High, r.Low, r.Close) for i, r in data.iterrows()]))
     except Exception as error:
         log.error("%s verisi alinamadi: %s", symbol, error)
         return []
