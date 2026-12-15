@@ -1,13 +1,14 @@
 """
-HABER EKIBI: ucuncu bot, ayri 1000 $ SANAL hesap. Gercek emir gondermez.
-Haberci -> Analizci -> Elestirmen -> Butceci -> Risk/Islemci, ayrica Alarmci.
-Analiz anahtar kelime sayimidir, yapay zeka degildir; yanilabilir.
+HABER + PIYASA ISTIHBARAT EKIBI (yalnizca SANAL islem).
+Haberci -> Haber analizcisi -> Teknik piyasa analizcisi -> Elestirmen -> Butceci.
+Kaynaklar hizli ve paralel okunur; kararlar zaman damgali, denetlenebilir ve paper-only.
 """
 import logging
 import os
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 
 import alerts
@@ -16,6 +17,7 @@ import guards
 import market_data
 import news
 import paper
+import strategy
 import tracker
 from config import for_market
 
@@ -27,77 +29,115 @@ GENERAL_FEEDS = (
     "https://www.federalreserve.gov/feeds/press_all.xml",
 )
 
-
-def words(*items):
-    return re.compile(r"\b(" + "|".join(items) + r")\b", re.IGNORECASE)
-
-
-GOOD = words("surge", "surges", "rally", "rallies", "upgrade", "upgraded", "beats", "record high",
-             "approval", "approved", "partnership", "rate cut", "soars", "gains")
-CRISIS = words("market crash", "stocks plunge", "markets plunge", "financial crisis", "bank collapse",
-               "banking crisis", "emergency rate", "global sell-off", "declares war", "invasion")
+GOOD = re.compile(
+    r"\\b(surge|surges|rally|rallies|upgrade|upgraded|beats|record high|approval|approved|"
+    r"partnership|rate cut|soars|gains|profit rises|raises guidance)\\b", re.IGNORECASE)
+CRISIS = re.compile(
+    r"\\b(market crash|stocks plunge|markets plunge|financial crisis|bank collapse|"
+    r"banking crisis|emergency rate|global sell-off|declares war|invasion|default)\\b",
+    re.IGNORECASE)
 
 
-# 1) HABERCI
+# 1) HABERCI: all symbol and macro feeds are fetched concurrently.
 def download(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=20) as response:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "MultiTraderAI/1.0 (market news reader)"})
+    with urllib.request.urlopen(request, timeout=8) as response:
         return response.read(1_000_000)
 
 
 def collect(symbols, now, get_symbol=news.download, get_general=download):
-    """(genel basliklar, okunan genel kaynak, {sembol: basliklar veya None})."""
-    general, sources = [], 0
-    for url in GENERAL_FEEDS:
-        try:
-            general += news.parse(get_general(url), now)
-            sources += 1
-        except Exception:
-            logging.warning("Genel haber kaynagi okunamadi: %s", url)
-    per_symbol = {}
-    for symbol in symbols:
-        try:
-            per_symbol[symbol] = news.parse(get_symbol(symbol), now)
-        except Exception:
-            per_symbol[symbol] = None
+    """Return (macro headlines, successful macro sources, {symbol: headlines|None})."""
+    general, sources, per_symbol = [], 0, {}
+    jobs = {}
+    with ThreadPoolExecutor(max_workers=min(16, len(symbols) + len(GENERAL_FEEDS))) as pool:
+        for url in GENERAL_FEEDS:
+            jobs[pool.submit(get_general, url)] = ("general", url)
+        for symbol in symbols:
+            jobs[pool.submit(get_symbol, symbol)] = ("symbol", symbol)
+        for future in as_completed(jobs):
+            kind, key = jobs[future]
+            try:
+                titles = news.parse(future.result(), now)
+                if kind == "general":
+                    general.extend(titles)
+                    sources += 1
+                else:
+                    per_symbol[key] = titles
+            except Exception as error:
+                if kind == "general":
+                    logging.warning("Genel haber kaynagi okunamadi: %s (%s)", key, error)
+                else:
+                    logging.warning("%s haber akisi okunamadi: %s", key, error)
+                    per_symbol[key] = None
     return sorted(set(general)), sources, per_symbol
 
 
-# 2) ANALIZCI + 3) ELESTIRMEN
+# 2) HABER ANALIZCISI: distinct headlines, weighted negative/positive evidence.
 def analyze(titles):
-    """OLUMSUZ / OLUMLU / NOTR / YOK. Karar icin en az 2 farkli baslik gerekir."""
+    """Return mood, evidence and confidence; a single repeated headline is not consensus."""
     if titles is None:
-        return {"mood": "YOK", "bad": [], "good": []}
-    unique = sorted(set(titles))
-    bad = [t for t in unique if news.PATTERN.search(t)]
-    good = [t for t in unique if GOOD.search(t) and t not in bad]
+        return {"mood": "YOK", "bad": [], "good": [], "score": 0, "confidence": 0}
+    unique = sorted(set(" ".join(title.split()) for title in titles if title))
+    bad = [title for title in unique if news.PATTERN.search(title)]
+    good = [title for title in unique if GOOD.search(title) and title not in bad]
+    score = len(good) - 2 * len(bad)
     mood = "NOTR"
     if len(bad) >= 2 and len(bad) > len(good):
         mood = "OLUMSUZ"
     elif len(good) >= 2 and len(good) > len(bad):
         mood = "OLUMLU"
-    return {"mood": mood, "bad": bad, "good": good}
+    confidence = min(100, abs(score) * 20 + max(len(bad), len(good)) * 5)
+    return {"mood": mood, "bad": bad[:5], "good": good[:5],
+            "score": score, "confidence": confidence}
 
 
-# 4) BUTCECI
+# 3) PIYASA ANALIZCISI: independent technical regime report.
+def analyze_market(candles):
+    """Use only closed OHLC candles; no future data and no order placement."""
+    if not candles or len(candles) < 220:
+        return {"regime": "VERI_YETERSIZ", "momentum_pct": 0.0,
+                "volatility_pct": 0.0, "rsi": 0.0}
+    closes = [row[4] for row in candles[-400:]]
+    close = closes[-1]
+    fast, slow, long = (strategy.ema(closes, period) for period in (20, 50, 200))
+    volatility = strategy.atr(candles[-400:])
+    strength = strategy.rsi(closes)
+    momentum = (close / closes[-7] - 1) * 100 if closes[-7] else 0.0
+    if close > long and fast > slow:
+        regime = "YUKARI"
+    elif close < long or fast < slow:
+        regime = "ASAGI"
+    else:
+        regime = "YATAY"
+    return {"regime": regime, "momentum_pct": round(momentum, 3),
+            "volatility_pct": round(volatility / close * 100, 3),
+            "rsi": round(strength, 1)}
+
+
+# 4) BUTCECI: macro risk throttle; positive headlines never increase risk above baseline.
 def budget(general, sources):
-    """(durum, risk carpani)."""
-    hits = [t for t in general if CRISIS.search(t)]
-    if len(hits) >= 3:
+    hits = [title for title in general if CRISIS.search(title)]
+    if len(set(hits)) >= 3:
         return "ALARM", 0.0
     if hits or sources == 0:
         return "DIKKAT", 0.5
     return "NORMAL", 1.0
 
 
-def make_veto(reports, state_of_market, rejected, cfg):
+def make_veto(reports, state_of_market, rejected, cfg, market_reports=None):
+    market_reports = market_reports if market_reports is not None else {}
+
     def veto(state, symbol, market, price, atr, now):
         mood = reports[symbol]["mood"]
         reason = guards.discipline(state, now) or guards.critic(market, price, atr, cfg)
+        technical = market_reports.get(symbol, {})
+        if not reason and technical.get("regime") == "ASAGI":
+            reason = "piyasa analizcisi asagi trend teyidi verdi"
         if not reason and state_of_market == "ALARM":
-            reason = "genel piyasa/siyaset alarmi"
+            reason = "genel piyasa/makro alarmi"
         if not reason and mood == "YOK":
-            reason = "haber alinamadi"
+            reason = "haber alinamadi, teyitsiz alim yok"
         if not reason and mood == "OLUMSUZ":
             reason = "olumsuz haber: " + " | ".join(reports[symbol]["bad"][:2])
         if reason:
@@ -106,88 +146,113 @@ def make_veto(reports, state_of_market, rejected, cfg):
     return veto
 
 
-# 5) ALARMCI
+# 5) ALARMCI: news and price must both confirm; a headline alone never forces a sale.
 def alarm(state, reports, data, now, cfg):
-    """Haber VE fiyat birlikte kotulesirse satar; tek basina haber yetmez."""
     events = []
-    markets = {s: m for m, s in cfg.symbols}
-    for symbol, p in list(state["positions"].items()):
+    markets = {symbol: market for market, symbol in cfg.symbols}
+    for symbol, position in list(state["positions"].items()):
         candles = data.get(symbol)
         if not candles or now - candles[-1][0] > cfg.max_data_age_candles * cfg.timeframe_seconds:
             continue
         price = candles[-1][4]
-        halfway = p["entry"] - 0.5 * (p["entry"] - p["stop"])
-        if len(reports[symbol]["bad"]) >= 3 and reports[symbol]["mood"] == "OLUMSUZ" and price <= halfway:
-            t = broker.sell(state, symbol, price, "HABER_ALARMI", int(now), for_market(cfg, markets[symbol]))
+        halfway = position["entry"] - 0.5 * (position["entry"] - position["stop"])
+        if (len(reports[symbol]["bad"]) >= 3
+                and reports[symbol]["mood"] == "OLUMSUZ" and price <= halfway):
+            trade = broker.sell(state, symbol, price, "HABER_ALARMI", int(now),
+                                for_market(cfg, markets[symbol]))
             state["cooldown"][symbol] = candles[-1][0]
-            events.append(f"SATIS {symbol} K/Z {t['pnl']:+.2f} $ (HABER_ALARMI)")
+            events.append(f"SATIS {symbol} K/Z {trade['pnl']:+.2f} $ (HABER_ALARMI)")
     return events
 
 
 def cycle(state, fetch, collected, now, cfg=CFG):
     general, sources, per_symbol = collected
-    reports = {s: analyze(per_symbol.get(s)) for _, s in cfg.symbols}
+    reports = {symbol: analyze(per_symbol.get(symbol)) for _, symbol in cfg.symbols}
+    market_reports, raw_data, rejected = {}, {}, []
     market_state, factor = budget(general, sources)
     run_cfg = replace(cfg, risk_per_trade=cfg.risk_per_trade * factor)
-    data, rejected = {}, []
 
     def cached(market, symbol):
-        data[symbol] = fetch(market, symbol)
-        return data[symbol]
+        raw_data[symbol] = fetch(market, symbol)
+        candles = market_data.resample(raw_data[symbol], cfg.timeframe_seconds)
+        market_reports[symbol] = analyze_market(candles)
+        return raw_data[symbol]
 
-    result, events = paper.step(state, cached, now, run_cfg, make_veto(reports, market_state, rejected, run_cfg))
-    events += alarm(state, reports, market_data_view(data, cfg), now, cfg)
+    result, events = paper.step(
+        state, cached, now, run_cfg,
+        make_veto(reports, market_state, rejected, run_cfg, market_reports))
+    closed_data = market_data_view(raw_data, cfg)
+    events += alarm(state, reports, closed_data, now, cfg)
     result.update(bakiye=round(broker.equity(state), 2), acik=list(state["positions"]),
                   islem_sayisi=len(state["trades"]))
-    negative = [s for s, r in reports.items() if r["mood"] == "OLUMSUZ"]
-    positive = [s for s, r in reports.items() if r["mood"] == "OLUMLU"]
-    read = sum(r["mood"] != "YOK" for r in reports.values())
+    negative = [symbol for symbol, report in reports.items() if report["mood"] == "OLUMSUZ"]
+    positive = [symbol for symbol, report in reports.items() if report["mood"] == "OLUMLU"]
+    read = sum(report["mood"] != "YOK" for report in reports.values())
+    regimes = [f"{symbol}:{report['regime']}" for symbol, report in market_reports.items()]
     text = (paper.summary(result)
-            + f"\nPiyasa durumu: {market_state} (genel kaynak {sources}/{len(GENERAL_FEEDS)}, {len(general)} baslik)"
-            + f"\nSembol haberi: {read}/{len(reports)} okundu"
-            + f"\nOlumlu: {', '.join(positive) or 'yok'}\nOlumsuz: {', '.join(negative) or 'yok'}")
+            + f"\\nMakro durum: {market_state} (kaynak {sources}/{len(GENERAL_FEEDS)}, {len(general)} baslik)"
+            + f"\\nHaber akisi: {read}/{len(reports)} sembol okundu"
+            + f"\\nOlumlu: {', '.join(positive) or 'yok'} | Olumsuz: {', '.join(negative) or 'yok'}"
+            + f"\\nTeknik analiz: {', '.join(regimes) or 'veri yok'}")
     if state["halted"]:
-        text += "\nDIKKAT: %5 dusus kilidi aktif."
+        text += "\\nDIKKAT: %5 dusus kilidi aktif."
     return events, rejected, text
 
 
 def market_data_view(data, cfg):
-    return {s: market_data.resample(c, cfg.timeframe_seconds) for s, c in data.items()}
+    return {symbol: market_data.resample(candles, cfg.timeframe_seconds)
+            for symbol, candles in data.items()}
 
 
 def comparison():
     if not os.path.exists(paper.CFG.state_file):
         return ""
-    return f"\nKiyas - duz al-sat botu: {broker.equity(broker.load(paper.CFG.state_file)):.2f} $"
+    return f"\\nKiyas - duz al-sat botu: {broker.equity(broker.load(paper.CFG.state_file)):.2f} $"
 
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     now = time.time()
-    received, latest = [], {}
+    symbols = [symbol for _, symbol in CFG.symbols]
+    market_cache, latest = {}, {}
+
+    # Start news and market downloads together; each market request runs in parallel.
+    with ThreadPoolExecutor(max_workers=len(CFG.symbols) + 1) as pool:
+        news_future = pool.submit(collect, symbols, now)
+        market_futures = {
+            pool.submit(market_data.fetch, market, symbol, 1000): symbol
+            for market, symbol in CFG.symbols
+        }
+        for future in as_completed(market_futures):
+            symbol = market_futures[future]
+            try:
+                candles = future.result()
+            except Exception as error:
+                logging.warning("%s fiyat verisi alinamadi: %s", symbol, error)
+                candles = []
+            market_cache[symbol] = candles
+            latest[symbol] = candles[-1][0] if candles else None
+        collected = news_future.result()
 
     def fetch(market, symbol):
-        candles = market_data.fetch(market, symbol, 1000)
-        received.append(bool(candles))
-        latest[symbol] = candles[-1][0] if candles else None
-        return candles
+        return market_cache.get(symbol, [])
 
     state = broker.load(CFG.state_file, CFG)
-    collected = collect([s for _, s in CFG.symbols], now)
-    events, rejected, text = cycle(state, fetch, collected, now)
-    if not any(received):
+    events, rejected, report = cycle(state, fetch, collected, now)
+    if not any(market_cache.values()):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, now)
     broker.save(state, CFG.state_file)
-    full = "\n".join(["HABER EKIBI (SANAL)", *events, text + comparison(), *rejected])
+    full = "\\n".join(["HABER + PIYASA ISTIHBARAT EKIBI (SANAL)", *events,
+                        report + comparison(), *rejected])
     print(full)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as file:
-            file.write(full.replace("\n", "\n\n") + "\n")
+            file.write(full.replace("\\n", "\\n\\n") + "\\n")
     if events or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         tracker.send(full[:3900])
 
 
 if __name__ == "__main__":
-    alerts.run("Haber ekibi", main)
+    alerts.run("Haber ve piyasa istihbarat ekibi", main)
