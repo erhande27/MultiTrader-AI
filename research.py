@@ -14,6 +14,9 @@ from config import CONFIG
 TRAIN = 0.6
 TIMEFRAMES = (3600, 14400)
 WALK_FORWARD_FOLDS = 3
+# Small, pre-declared grid. Tuning stays inside training folds; final holdout is untouched.
+RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0), (2.5, 2.0),
+                    (2.0, 2.5), (2.0, 3.0), (2.5, 3.0))
 
 
 def split_indices(rows, cut_time, seconds):
@@ -82,23 +85,29 @@ def _robust_score(results):
     median_return = returns[len(returns) // 2]
     worst_drawdown = max(r["en_buyuk_dusus_%"] for r in results)
     losing_folds = sum(r["getiri"] <= 0 for r in results)
+    if median_return <= 0 or losing_folds > 1:
+        return float("-inf")
     return median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
 
 
-def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG):
+def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
+                       atr_stop=2.0, reward_ratio=2.0):
     prepared, starts = portfolio_data(data, seconds, part)
     if not prepared:
         return None
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
+                      atr_stop=atr_stop, reward_ratio=reward_ratio,
                       max_total_drawdown=1.0)
     result = portfolio_backtester.run(prepared, run_cfg, starts)
     result["sembol_sayisi"] = len(prepared)
     return result
 
 
-def validate_candidate(data, name, seconds, cfg=CONFIG):
-    """Evaluate on three chronological folds within training data only."""
+def validate_candidate(data, name, seconds, cfg=CONFIG,
+                       atr_stop=2.0, reward_ratio=2.0):
+    """Evaluate one strategy/risk profile on three training-only folds."""
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
+                      atr_stop=atr_stop, reward_ratio=reward_ratio,
                       max_total_drawdown=1.0)
     results = [portfolio_backtester.run(prepared, run_cfg, starts)
                for prepared, starts in _training_folds(data, seconds)]
@@ -110,28 +119,34 @@ def choose(data):
     scores = {}
     for name in strategy.NAMES:
         for seconds in TIMEFRAMES:
-            folds = validate_candidate(data, name, seconds)
-            scores[name, seconds] = _robust_score(folds)
+            for atr_stop, reward_ratio in RISK_REWARD_GRID:
+                folds = validate_candidate(data, name, seconds,
+                                           atr_stop=atr_stop,
+                                           reward_ratio=reward_ratio)
+                scores[name, seconds, atr_stop, reward_ratio] = _robust_score(folds)
     return max(scores, key=scores.get), scores
 
 
 def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
-    (name, seconds), scores = choose(data)
-    lines = ["", "EGITIM bolumu: 3 kronolojik dogrulama penceresi"]
-    for (n, t), value in sorted(scores.items(), key=lambda x: -x[1]):
-        shown = f"{value:+.2f}" if math.isfinite(value) else "yetersiz"
-        lines.append(f"  {n:9} {t // 3600}s  saglamlik puani: {shown}")
-    if not math.isfinite(scores[name, seconds]):
+    (name, seconds, atr_stop, reward_ratio), scores = choose(data)
+    lines = ["", "EGITIM bolumu: 3 kronolojik dogrulama penceresi",
+             "Adaylar: strateji + zaman dilimi + ATR stop + risk/getiri hedefi"]
+    for (n, t, stop, target), value in sorted(scores.items(), key=lambda x: -x[1]):
+        shown = f"{value:+.2f}" if math.isfinite(value) else "elenmis"
+        lines.append(f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
+    if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
-    folds = validate_candidate(data, name, seconds)
-    lines += ["", f"SECILEN: {name} {seconds // 3600} saat",
+    folds = validate_candidate(data, name, seconds,
+                               atr_stop=atr_stop, reward_ratio=reward_ratio)
+    lines += ["", f"SECILEN: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
               "Dogrulama pencereleri (her biri ayri 1.000 USD sanal portfoy):"]
     for i, fold in enumerate(folds, 1):
         lines.append(f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | islem {fold['islem']}")
-    result = evaluate_portfolio(data, name, seconds, "test")
+    result = evaluate_portfolio(data, name, seconds, "test",
+                                atr_stop=atr_stop, reward_ratio=reward_ratio)
     if result is None:
         return "\n".join(lines + ["", "TEST bolumu: yetersiz veri.", "SONUC: DEGERLENDIRILEMEDI."])
     lines += [
@@ -151,5 +166,5 @@ def report(data):
         lines.append("SONUC: Test bolumunde olumlu. Kanit DEGILDIR; uzun sure sanal izleme gerekir.")
     else:
         lines.append("SONUC: BASARISIZ. Gercek parayla kullanmayin.")
-    lines.append(f'config.py icin: strategy = "{name}", timeframe_seconds = {seconds}')
+    lines.append(f'config.py icin: strategy = "{name}", timeframe_seconds = {seconds}, atr_stop = {atr_stop}, reward_ratio = {reward_ratio}')
     return "\n".join(lines)
