@@ -249,14 +249,14 @@ class Tests(unittest.TestCase):
                 return {"action": "SELL", "atr": 1.0, "score": 1.0}
             return {"action": "HOLD", "atr": 0.0, "score": 0.0}
 
-        with patch("portfolio_backtester.strategy.analyze", side_effect=signal_for_history), \\
+        with patch("portfolio_backtester.strategy.analyze", side_effect=signal_for_history), \
              patch("portfolio_backtester.sniper_guard.review",
-                   return_value={"approved": True, "votes": 3, "voters": ["ema", "trend", "breakout"]}), \\
+                   return_value={"approved": True, "votes": 3, "voters": ["ema", "trend", "breakout"]}), \
              patch("portfolio_backtester.opportunity_hunter.review",
-                   return_value={"approved": True, "score": 80, "rsi": 60}), \\
+                   return_value={"approved": True, "score": 80, "rsi": 60}), \
              patch("portfolio_backtester.capital_guardian.review",
-                   return_value={"approved": True, "risk_amount": 5.0}), \\
-             patch("portfolio_backtester.guards.discipline", return_value=None), \\
+                   return_value={"approved": True, "risk_amount": 5.0}), \
+             patch("portfolio_backtester.guards.discipline", return_value=None), \
              patch("portfolio_backtester.guards.critic", return_value=None):
             result = portfolio_backtester.run({"X": ("crypto", rows)}, cfg)
 
