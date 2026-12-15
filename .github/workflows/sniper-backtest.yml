@@ -29,11 +29,12 @@ jobs:
           set -o pipefail
           python main.py backtest 2>&1 | tee portfolio-backtest.txt
           grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt
-          grep -q "SONUC:" portfolio-backtest.txt
+          grep -q "SONUC: Test bolumunde olumlu" portfolio-backtest.txt
       - name: Upload full report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: shared-portfolio-real-market-report
           path: portfolio-backtest.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
