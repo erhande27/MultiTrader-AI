@@ -47,9 +47,12 @@ def buy(state, symbol, price, atr, candle_time, cfg=CONFIG):
     fill = price * (1 + cfg.slippage)
     fee = qty * fill * cfg.fee_rate
     state["cash"] -= qty * fill + fee
+    stop_fill = stop * (1 - cfg.slippage)
+    planned_risk = qty * (fill - stop_fill + (fill + stop_fill) * cfg.fee_rate)
     state["positions"][symbol] = {
         "qty": qty, "entry": fill, "fee": fee, "stop": stop,
         "target": price + cfg.reward_ratio * (price - stop),
+        "planned_risk": planned_risk,
         "last_price": price, "opened": candle_time, "checked": candle_time}
     state["last_entry"][symbol] = candle_time
     return state["positions"][symbol]
@@ -60,8 +63,14 @@ def sell(state, symbol, price, reason, when, cfg=CONFIG):
     fill = price * (1 - cfg.slippage)
     fee = p["qty"] * fill * cfg.fee_rate
     state["cash"] += p["qty"] * fill - fee
+    pnl = p["qty"] * (fill - p["entry"]) - fee - p["fee"]
+    stop_gap_pct = (max(0.0, (p["stop"] - price) / p["stop"] * 100)
+                    if reason == "STOP" and p["stop"] > 0 else 0.0)
     trade = {"symbol": symbol, "entry": p["entry"], "exit": fill, "qty": p["qty"],
-             "pnl": p["qty"] * (fill - p["entry"]) - fee - p["fee"],
+             "stop": p["stop"], "target": p["target"],
+             "planned_risk": p.get("planned_risk", 0.0),
+             "realized_r": pnl / p["planned_risk"] if p.get("planned_risk", 0.0) > 0 else 0.0,
+             "stop_gap_pct": stop_gap_pct, "pnl": pnl,
              "reason": reason, "opened": p["opened"], "closed": when}
     state["trades"].append(trade)
     return trade

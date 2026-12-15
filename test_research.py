@@ -70,6 +70,21 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         self.assertIn("STOP: 2 islem | -20.50 USD", report)
         self.assertIn("AAPL | KAR_AL | +4.00 USD", report)
 
+    def test_trade_diagnostics_reports_symbol_stats_and_stop_gaps(self):
+        trades = [
+            {"symbol": "AAPL", "reason": "STOP", "pnl": -10.0,
+             "stop_gap_pct": 3.5, "realized_r": -2.1},
+            {"symbol": "AAPL", "reason": "KAR_AL", "pnl": 8.0,
+             "stop_gap_pct": 0.0, "realized_r": 1.8},
+            {"symbol": "BTC-USD", "reason": "STOP", "pnl": -4.0,
+             "stop_gap_pct": 0.0, "realized_r": -1.0},
+        ]
+        lines = research._trade_diagnostics(trades)
+        report = "\\n".join(lines)
+        self.assertIn("AAPL: 1/2 kazanan (%50.0) | -2.00 USD", report)
+        self.assertIn("Stop seviyesinin altinda acilis kaynakli kayip: 1 islem | -10.00 USD", report)
+        self.assertIn("stop asimi %3.50", report)
+
 
 if __name__ == "__main__":
     unittest.main()
