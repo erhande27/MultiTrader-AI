@@ -33,6 +33,7 @@ def atr(candles, period=14):
 
 NAMES = ("ema", "trend", "breakout")
 WINDOW = 400
+MAX_BREAKOUT_EXTENSION_ATR = 0.75  # reject late entries far above the breakout level
 
 
 def analyze(candles, name="ema"):
@@ -47,9 +48,13 @@ def analyze(candles, name="ema"):
     action = "HOLD"
     if name == "breakout":
         long_trend = ema(closes, 200)
+        breakout_level = max(c[2] for c in window[-49:-1])
+        extension_atr = (close - breakout_level) / volatility if volatility > 0 else float("inf")
         if close < min(c[3] for c in window[-25:-1]):
             action = "SELL"
-        elif close > long_trend and volatility > 0 and close > max(c[2] for c in window[-49:-1]):
+        elif (close > long_trend and volatility > 0
+              and close > breakout_level
+              and extension_atr <= MAX_BREAKOUT_EXTENSION_ATR):
             action = "BUY"
         score = (close - long_trend) / volatility if volatility > 0 else 0.0
     else:
