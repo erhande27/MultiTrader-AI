@@ -28,8 +28,14 @@ jobs:
         run: |
           set -o pipefail
           python main.py backtest 2>&1 | tee portfolio-backtest.txt
-          grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt
-          grep -q "SONUC: Test bolumunde olumlu" portfolio-backtest.txt
+          if grep -q "SONUC: GUVENILIR ADAY YOK" portfolio-backtest.txt; then
+            echo "::warning::Research completed; no strategy passed the robustness gate. This is NOT a profitable or deployable result."
+          elif grep -q "SONUC: Test bolumunde olumlu" portfolio-backtest.txt && grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt; then
+            echo "Research gate passed and the untouched holdout report was produced."
+          else
+            echo "::error::Backtest did not produce a recognized final result."
+            exit 1
+          fi
       - name: Upload full report
         if: always()
         uses: actions/upload-artifact@v4
