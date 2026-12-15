@@ -14,7 +14,9 @@ BAD = ["Exchange hacked", "Fraud probe", "Lawsuit filed"]
 class Tests(unittest.TestCase):
     def run_cycle(self, state, titles, rows=None, now=NOW, general=()):
         rows = rows or rising()
-        with patch("bot.sniper_guard.review", return_value={"approved": True}):
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), \
+             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+             patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
             return newsteam.cycle(state, lambda m, s: rows, (list(general), 3, {"X": titles}), now, CFG)
 
     def test_analyst_needs_two_distinct(self):

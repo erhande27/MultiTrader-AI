@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import bot
 import broker
@@ -38,7 +39,9 @@ class Tests(unittest.TestCase):
         lab.STRATEGIES["deneme"] = lambda candles: "BUY"
         try:
             state = broker.new_state(mybot.CFG)
-            events = mybot.step(state, "deneme", {"BTC-USD": rows}, rows[-1][0] + 10)
+            with patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+                 patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
+                events = mybot.step(state, "deneme", {"BTC-USD": rows}, rows[-1][0] + 10)
         finally:
             del lab.STRATEGIES["deneme"]
         self.assertTrue(events)
