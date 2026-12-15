@@ -149,6 +149,31 @@ class Tests(unittest.TestCase):
         self.assertGreater(result["son_bakiye"], 0)
         self.assertGreater(result["al_tut_bakiye"], 0)
 
+    def test_shared_portfolio_checks_stop_on_entry_candle(self):
+        rows = [
+            (0, 100.0, 101.0, 99.0, 100.0),
+            (3600, 100.0, 110.0, 90.0, 100.0),
+        ]
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        buy_signal = {"action": "BUY", "atr": 1.0, "score": 1.0}
+
+        with patch("portfolio_backtester.strategy.analyze",
+                   side_effect=lambda history, name: buy_signal if history else {
+                       "action": "HOLD", "atr": 0.0, "score": 0.0}), \
+             patch("portfolio_backtester.sniper_guard.review",
+                   return_value={"approved": True}), \
+             patch("portfolio_backtester.opportunity_hunter.review",
+                   return_value={"approved": True, "score": 80}), \
+             patch("portfolio_backtester.capital_guardian.review",
+                   return_value={"approved": True, "risk_amount": 2.0}), \
+             patch("portfolio_backtester.guards.discipline", return_value=None), \
+             patch("portfolio_backtester.guards.critic", return_value=None):
+            result = portfolio_backtester.run({"X": ("crypto", rows)}, cfg)
+
+        self.assertEqual(result["islem"], 1)
+        self.assertEqual(result["islemler"][0]["reason"], "STOP")
+        self.assertEqual(result["max_acik_pozisyon"], 1)
+
     def test_bot_daily_entry_limit_blocks_new_positions(self):
         rows = rising()
         cfg = replace(self.cfg, symbols=(("crypto", "X"),))
