@@ -1,8 +1,10 @@
 """
-Select settings on the first 60% only, then test once on untouched data.
-All assets share one starting balance, cash pool, and portfolio risk limits.
+Robust strategy selection using three chronological folds inside the training window.
+The final holdout remains untouched until the selected candidate is evaluated once.
+All folds use a fresh shared-cash paper portfolio.
 """
 from dataclasses import replace
+import math
 
 import market_data
 import portfolio_backtester
@@ -11,6 +13,7 @@ from config import CONFIG
 
 TRAIN = 0.6
 TIMEFRAMES = (3600, 14400)
+WALK_FORWARD_FOLDS = 3
 
 
 def split_indices(rows, cut_time, seconds):
@@ -41,6 +44,47 @@ def portfolio_data(data, seconds, part):
     return prepared, starts
 
 
+def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
+    """Build chronological validation windows, retaining prior candles as warm-up."""
+    training, _ = portfolio_data(data, seconds, "train")
+    training = {s: (m, rows) for s, (m, rows) in training.items() if len(rows) > 220}
+    if not training:
+        return []
+
+    common_start = max(rows[220][0] for _, rows in training.values() if len(rows) > 220)
+    common_end = min(rows[-1][0] for _, rows in training.values())
+    if common_end <= common_start:
+        return []
+
+    width = (common_end - common_start + 1) / folds
+    windows = []
+    for fold in range(folds):
+        fold_start = common_start + fold * width
+        fold_end = common_end if fold == folds - 1 else common_start + (fold + 1) * width
+        prepared, starts = {}, {}
+        for symbol, (market, rows) in training.items():
+            start = next((i for i, row in enumerate(rows) if row[0] >= fold_start), len(rows))
+            end = next((i for i, row in enumerate(rows) if row[0] > fold_end), len(rows))
+            if start < 220 or end - start < strategy.MIN_CANDLES:
+                continue
+            prepared[symbol] = (market, rows[:end])
+            starts[symbol] = start
+        if prepared:
+            windows.append((prepared, starts))
+    return windows
+
+
+def _robust_score(results):
+    """Reward repeatable returns; penalize drawdown and losing validation windows."""
+    if len(results) != WALK_FORWARD_FOLDS or sum(r["islem"] for r in results) < 3:
+        return float("-inf")
+    returns = sorted(r["getiri"] for r in results)
+    median_return = returns[len(returns) // 2]
+    worst_drawdown = max(r["en_buyuk_dusus_%"] for r in results)
+    losing_folds = sum(r["getiri"] <= 0 for r in results)
+    return median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
+
+
 def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG):
     prepared, starts = portfolio_data(data, seconds, part)
     if not prepared:
@@ -52,13 +96,22 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG):
     return result
 
 
+def validate_candidate(data, name, seconds, cfg=CONFIG):
+    """Evaluate on three chronological folds within training data only."""
+    run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
+                      max_total_drawdown=1.0)
+    results = [portfolio_backtester.run(prepared, run_cfg, starts)
+               for prepared, starts in _training_folds(data, seconds)]
+    return results
+
+
 def choose(data):
-    """Choose only from shared-portfolio training results."""
+    """Choose by walk-forward robustness, never by the final holdout."""
     scores = {}
     for name in strategy.NAMES:
         for seconds in TIMEFRAMES:
-            result = evaluate_portfolio(data, name, seconds, "train")
-            scores[name, seconds] = result["getiri"] if result else float("-inf")
+            folds = validate_candidate(data, name, seconds)
+            scores[name, seconds] = _robust_score(folds)
     return max(scores, key=scores.get), scores
 
 
@@ -66,15 +119,23 @@ def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
     (name, seconds), scores = choose(data)
-    lines = ["", "EGITIM bolumu: ortak portfoy getirisi (secim buna gore)"]
+    lines = ["", "EGITIM bolumu: 3 kronolojik dogrulama penceresi"]
     for (n, t), value in sorted(scores.items(), key=lambda x: -x[1]):
-        lines.append(f"  {n:9} {t // 3600}s  {value:+6.2f}%")
+        shown = f"{value:+.2f}" if math.isfinite(value) else "yetersiz"
+        lines.append(f"  {n:9} {t // 3600}s  saglamlik puani: {shown}")
+    if not math.isfinite(scores[name, seconds]):
+        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+
+    folds = validate_candidate(data, name, seconds)
+    lines += ["", f"SECILEN: {name} {seconds // 3600} saat",
+              "Dogrulama pencereleri (her biri ayri 1.000 USD sanal portfoy):"]
+    for i, fold in enumerate(folds, 1):
+        lines.append(f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | islem {fold['islem']}")
     result = evaluate_portfolio(data, name, seconds, "test")
     if result is None:
         return "\n".join(lines + ["", "TEST bolumu: yetersiz veri.", "SONUC: DEGERLENDIRILEMEDI."])
     lines += [
-        "", f"SECILEN: {name} {seconds // 3600} saat",
-        "", "TEST bolumu (secimde kullanilmadi) - TEK ORTAK 1.000 USD PORTFOY",
+        "", "SON TEST (secimde kullanilmadi) - TEK ORTAK 1.000 USD PORTFOY",
         f"Varlik sayisi: {result['sembol_sayisi']}",
         f"Bot son bakiye: {result['son_bakiye']:.2f} USD ({result['getiri']:+.2f}%)",
         f"Esit agirlikli al-tut: {result['al_tut_bakiye']:.2f} USD ({result['al_tut_getiri']:+.2f}%)",
