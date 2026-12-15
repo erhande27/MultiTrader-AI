@@ -14,6 +14,7 @@ import research
 import risk_manager
 import strategy
 import sniper_guard
+import trend_sentinel
 from config import CONFIG
 
 NOW = 1_750_000_000 // 3600 * 3600 + 10
@@ -270,6 +271,8 @@ class Tests(unittest.TestCase):
                    return_value={"approved": True, "score": 80, "rsi": 60}), \
              patch("portfolio_backtester.capital_guardian.review",
                    return_value={"approved": True, "risk_amount": 5.0}), \
+             patch("portfolio_backtester.trend_sentinel.review",
+                   return_value={"exit": expected_reason == "TREND_DONDU"}), \
              patch("portfolio_backtester.guards.discipline", return_value=None), \
              patch("portfolio_backtester.guards.critic", return_value=None):
             result = portfolio_backtester.run({"X": ("crypto", rows)}, cfg)
@@ -369,6 +372,27 @@ class Tests(unittest.TestCase):
             self.assertGreaterEqual(starts["X"], 220)
             self.assertGreaterEqual(len(prepared["X"][1]) - starts["X"],
                                     strategy.MIN_CANDLES)
+
+    def test_trend_sentinel_waits_for_minimum_history(self):
+        result = trend_sentinel.review(rising(20))
+        self.assertFalse(result["exit"])
+        self.assertEqual(result["votes"], 0)
+
+    def test_trend_sentinel_confirms_bearish_price_structure(self):
+        rows = []
+        price = 200.0
+        for i in range(80):
+            close = price * 0.995
+            rows.append((i * 3600, price, price * 1.001, close * 0.999, close))
+            price = close
+        result = trend_sentinel.review(rows)
+        self.assertTrue(result["exit"])
+        self.assertGreaterEqual(result["votes"], 2)
+        self.assertIn("lower_highs_and_lows", result["checks"])
+
+    def test_trend_sentinel_does_not_exit_in_rising_market(self):
+        result = trend_sentinel.review(rising(80))
+        self.assertFalse(result["exit"])
 
 
 if __name__ == "__main__":
