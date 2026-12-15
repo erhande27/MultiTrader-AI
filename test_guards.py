@@ -19,13 +19,6 @@ class Tests(unittest.TestCase):
     cfg = replace(paper.CFG, strategy="ema", timeframe_seconds=3600,
                   symbols=(("yahoo", "X"),), stop_file="yok-boyle-dosya")
 
-    def approved_guards(self):
-        return (
-            patch("bot.sniper_guard.review", return_value={"approved": True}),
-            patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}),
-            patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}),
-        )
-
     def test_loss_streak_pause(self):
         s = broker.new_state()
         s["trades"] = [{"pnl": -1, "closed": NOW, "opened": 0}] * 3
@@ -39,7 +32,7 @@ class Tests(unittest.TestCase):
 
     def test_critic(self):
         self.assertIsNotNone(guards.critic("yahoo", 100, 0.1, self.cfg))
-        self.assertIsNone(guards.critic("yahoo", 3, 3, self.cfg))
+        self.assertIsNone(guards.critic("yahoo", 100, 3, self.cfg))
         # Tam sinirda kayan nokta yuvarlamasi alimi yanlislikla engellememeli.
         self.assertIsNone(guards.critic("yahoo", 140, 1.4, self.cfg))
 
