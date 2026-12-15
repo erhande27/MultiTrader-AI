@@ -1,6 +1,7 @@
 import unittest
 from dataclasses import replace
 from email.utils import formatdate
+from unittest.mock import patch
 
 import broker
 import guards
@@ -18,6 +19,13 @@ class Tests(unittest.TestCase):
     cfg = replace(paper.CFG, strategy="ema", timeframe_seconds=3600,
                   symbols=(("yahoo", "X"),), stop_file="yok-boyle-dosya")
 
+    def approved_guards(self):
+        return (
+            patch("bot.sniper_guard.review", return_value={"approved": True}),
+            patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}),
+            patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}),
+        )
+
     def test_loss_streak_pause(self):
         s = broker.new_state()
         s["trades"] = [{"pnl": -1, "closed": NOW, "opened": 0}] * 3
@@ -31,7 +39,9 @@ class Tests(unittest.TestCase):
 
     def test_critic(self):
         self.assertIsNotNone(guards.critic("yahoo", 100, 0.1, self.cfg))
-        self.assertIsNone(guards.critic("yahoo", 100, 3, self.cfg))
+        self.assertIsNone(guards.critic("yahoo", 3, 3, self.cfg))
+        # Tam sinirda kayan nokta yuvarlamasi alimi yanlislikla engellememeli.
+        self.assertIsNone(guards.critic("yahoo", 140, 1.4, self.cfg))
 
     def test_news(self):
         self.assertEqual(news.check("X", NOW, lambda s: feed("Exchange hacked", "Fraud probe"))[0], "OLUMSUZ")
@@ -43,16 +53,23 @@ class Tests(unittest.TestCase):
         rejected = []
         veto = paper.make_veto(rejected, self.cfg, lambda s, n: ("OLUMSUZ", 2, ["a", "b"]))
         s = broker.new_state(self.cfg)
-        _, events = paper.step(s, lambda m, n: rising(), NOW, self.cfg, veto)
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), \
+             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+             patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
+            _, events = paper.step(s, lambda m, n: rising(), NOW, self.cfg, veto)
         self.assertEqual((events, s["positions"]), ([], {}))
         self.assertTrue(rejected)
 
     def test_veto_never_blocks_exit(self):
         rows, s = rising(), broker.new_state(self.cfg)
-        paper.step(s, lambda m, n: rows, NOW, self.cfg)
-        last = rows[-1][4]
-        crash = rows + [(rows[-1][0] + 3600, last, last, last * .8, last * .8)]
-        paper.step(s, lambda m, n: crash, NOW + 3600, self.cfg, lambda *a: "engel")
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), \
+             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+             patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
+            paper.step(s, lambda m, n: rows, NOW, self.cfg)
+            self.assertIn("X", s["positions"])
+            last = rows[-1][4]
+            crash = rows + [(rows[-1][0] + 3600, last, last, last * .8, last * .8)]
+            paper.step(s, lambda m, n: crash, NOW + 3600, self.cfg, lambda *a: "engel")
         self.assertEqual(s["positions"], {})
 
 
