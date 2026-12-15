@@ -57,6 +57,7 @@ def run(data, cfg=CONFIG, starts=None):
         "sniper_rejected": 0,
         "opportunity_rejected": 0,
         "capital_rejected": 0,
+        "broker_buy_failed": 0,
         "filled": 0,
         "sniper_vote_patterns": {},
     }
@@ -72,6 +73,10 @@ def run(data, cfg=CONFIG, starts=None):
             }
             position = state["positions"].get(symbol)
             market_cfg = for_market(cfg, markets[symbol])
+            if signal["action"] == "BUY":
+                funnel["buy_signals"] += 1
+                if position:
+                    funnel["already_open"] += 1
             if position:
                 hit = None
                 # Protective price exits take priority over a strategy reversal.
@@ -88,7 +93,6 @@ def run(data, cfg=CONFIG, starts=None):
                 else:
                     position["last_price"] = candle[4]
             elif signal["action"] == "BUY":
-                funnel["buy_signals"] += 1
                 candidates.append((signal["score"], symbol, candle, signal))
 
         total = broker.equity(state)
@@ -97,15 +101,18 @@ def run(data, cfg=CONFIG, starts=None):
         # Best-scoring candidates compete for the same cash and position slots.
         ordered_candidates = sorted(candidates, reverse=True)
         for candidate_index, (_, symbol, candle, signal) in enumerate(ordered_candidates):
-            if symbol in state["positions"]:
-                funnel["already_open"] += 1
-                continue
             if timestamp <= state["cooldown"].get(symbol, -1):
                 funnel["cooldown"] += 1
                 continue
             total = broker.equity(state)
             if risk_manager.block_reason(state, total, cfg):
-                funnel["portfolio_risk"] += len(ordered_candidates) - candidate_index
+                # Classify every remaining candidate at its first blocking gate.
+                # Do not label cooldown-blocked candidates as portfolio-risk rejects.
+                for _, pending_symbol, _, _ in ordered_candidates[candidate_index:]:
+                    if timestamp <= state["cooldown"].get(pending_symbol, -1):
+                        funnel["cooldown"] += 1
+                    else:
+                        funnel["portfolio_risk"] += 1
                 break
             reason = guards.discipline(state, timestamp) or guards.critic(
                 markets[symbol], candle[1], signal["atr"], cfg
@@ -171,6 +178,8 @@ def run(data, cfg=CONFIG, starts=None):
                     state["cooldown"][symbol] = timestamp
                 else:
                     position["last_price"] = candle[4]
+            else:
+                funnel["broker_buy_failed"] += 1
 
         # Current candle becomes history only after all decisions at this timestamp.
         for symbol, candle in current.items():
