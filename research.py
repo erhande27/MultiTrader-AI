@@ -208,6 +208,32 @@ def report(data):
         lines.append(f"  {symbol:10} {pnl:+.2f} USD")
     lines += ["", "ISLEM SEVIYESINDE ZARAR/KAR INCELEMESI:"]
     lines += _trade_diagnostics(result.get("islemler", []))
+    # Paired ablation: identical candles, configuration and shared-cash rules;
+    # only the preventive sentinel differs.
+    prepared, starts = portfolio_data(data, seconds, "test")
+    paired_cfg = __import__("dataclasses").replace(
+        CONFIG, strategy=name, timeframe_seconds=seconds,
+        atr_stop=atr_stop, reward_ratio=reward_ratio)
+    with_guard = portfolio_backtester.run(prepared, paired_cfg, starts,
+                                          use_preventive_stop=True)
+    without_guard = portfolio_backtester.run(prepared, paired_cfg, starts,
+                                             use_preventive_stop=False)
+    guarded_trades = with_guard.get("islemler", [])
+    baseline_trades = without_guard.get("islemler", [])
+    baseline_by_key = {(t["symbol"], t["opened"]): t for t in baseline_trades}
+    early = [t for t in guarded_trades if t.get("reason") == "ONLEYICI_STOP"]
+    missed_winners = [t for t in early
+                      if baseline_by_key.get((t["symbol"], t["opened"]), {}).get("pnl", 0) > 0]
+    lines += [
+        "", "ONLEYICI STOP A/B TESTI (ayni veri ve ayni ayarlar)",
+        f"  Stop ACIK : {with_guard['son_bakiye']:.2f} USD | {with_guard['getiri']:+.2f}% | dusus {with_guard['en_buyuk_dusus_%']:.2f}% | {with_guard['islem']} islem",
+        f"  Stop KAPALI: {without_guard['son_bakiye']:.2f} USD | {without_guard['getiri']:+.2f}% | dusus {without_guard['en_buyuk_dusus_%']:.2f}% | {without_guard['islem']} islem",
+        f"  Erken cikis sayisi: {len(early)} | erken cikis net K/Z: {sum(t['pnl'] for t in early):+.2f} USD",
+        f"  Sonradan kazanan olabilecek erken kapatilan islem: {len(missed_winners)}",
+        f"  Bu islemlerin stop kapali senaryodaki toplam K/Z'si: {sum(baseline_by_key[(t['symbol'], t['opened'])]['pnl'] for t in missed_winners):+.2f} USD",
+        f"  Getiri farki (acik - kapali): {with_guard['getiri'] - without_guard['getiri']:+.2f} puan",
+        f"  Maks dusus farki (acik - kapali): {with_guard['en_buyuk_dusus_%'] - without_guard['en_buyuk_dusus_%']:+.2f} puan",
+    ]
     limit = CONFIG.max_total_drawdown * 100
     if (result["getiri"] > 0 and result["getiri"] > result["al_tut_getiri"]
             and result["en_buyuk_dusus_%"] < limit and result["islem"] > 0):
