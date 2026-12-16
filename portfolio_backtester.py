@@ -53,7 +53,7 @@ def _close_if_entry_candle_hit(state, symbol, candle, timestamp, cfg=CONFIG):
     return trade
 
 
-def run(data, cfg=CONFIG, starts=None):
+def run(data, cfg=CONFIG, starts=None, use_preventive_stop=True):
     """Run every asset through one shared $ portfolio; starts preserve warm-up history."""
     starts = starts or {}
     state = broker.new_state(cfg)
@@ -84,7 +84,8 @@ def run(data, cfg=CONFIG, starts=None):
                 # preventive sentinel then evaluates completed post-entry bars.
                 hit = broker.exit_price(position, candle)
                 if not hit:
-                    early = preventive_stop.review(position, history, candle[1])
+                    early = (preventive_stop.review(position, history, candle[1])
+                            if use_preventive_stop else {"should_exit": False})
                     if early["should_exit"]:
                         hit = (candle[1], "ONLEYICI_STOP")
                 if not hit and signal["action"] == "SELL":
