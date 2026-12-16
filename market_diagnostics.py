@@ -61,7 +61,7 @@ def report():
     lines.append("")
     lines.append("NOT: Siniflar ayri ayri test edilir; getiriler birlestirilmez ve")
     lines.append("bir sinifin olumlu sonucu diger sinifin zararini gizleyemez.")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
