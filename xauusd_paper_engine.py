@@ -1,10 +1,11 @@
-"""XAUUSD multi-position paper engine. No broker/API connection; never sends real orders.
+"""XAUUSD multi-position paper engine.
 
-Prices and quantities are abstract units. Configure contract size and costs to match
-the intended broker before interpreting PnL as USD.
+Uses a cash-and-collateral ledger: BUY positions hold the purchased asset at
+market value; SELL positions reserve entry notional as collateral and mark
+unrealized PnL against that collateral. No broker/API connection.
 """
 from dataclasses import dataclass, asdict
-from typing import Dict, Optional
+from typing import Dict
 import uuid
 
 
@@ -23,7 +24,7 @@ class Position:
 
 
 class XAUUSDPaperEngine:
-    """Independent long/short positions with shared equity and risk limits."""
+    """Independent long/short positions with shared cash, equity and risk limits."""
 
     def __init__(self, starting_balance=1000.0, risk_fraction=0.005,
                  max_daily_loss_fraction=0.02, max_drawdown_fraction=0.05,
@@ -37,7 +38,8 @@ class XAUUSDPaperEngine:
             raise ValueError("Invalid loss limits")
         if max_positions < 1 or max_symbol_positions < 1:
             raise ValueError("Position limits must be positive")
-        if stop_atr <= 0 or reward_risk <= 0 or fee_rate < 0 or slippage < 0:
+        if (stop_atr <= 0 or reward_risk <= 0 or fee_rate < 0 or slippage < 0
+                or not 0 < max_position_notional_fraction <= 1):
             raise ValueError("Invalid execution/risk settings")
         self.cash = float(starting_balance)
         self.starting_balance = float(starting_balance)
@@ -57,11 +59,18 @@ class XAUUSDPaperEngine:
         self.halted = False
 
     def equity(self):
-        unrealized = sum(
-            p.quantity * (p.last_price - p.entry) * (1 if p.side == "BUY" else -1)
-            for p in self.positions.values()
-        )
-        return self.cash + unrealized
+        """Cash plus marked BUY assets or SELL collateral and unrealized PnL."""
+        position_value = 0.0
+        for p in self.positions.values():
+            unrealized = p.quantity * (p.last_price - p.entry) * (
+                1 if p.side == "BUY" else -1
+            )
+            if p.side == "BUY":
+                position_value += p.quantity * p.last_price
+            else:
+                # Entry notional remains an asset (reserved collateral).
+                position_value += p.quantity * p.entry + unrealized
+        return self.cash + position_value
 
     def _roll_day(self, day):
         if self.day != day:
@@ -83,6 +92,8 @@ class XAUUSDPaperEngine:
         return None
 
     def open_position(self, symbol, side, price, atr, timestamp, day):
+        if not isinstance(side, str):
+            return {"approved": False, "reason": "INVALID_SIDE"}
         side = side.upper()
         if side not in ("BUY", "SELL"):
             return {"approved": False, "reason": "INVALID_SIDE"}
@@ -93,6 +104,7 @@ class XAUUSDPaperEngine:
             return {"approved": False, "reason": reason}
         if sum(p.symbol == symbol for p in self.positions.values()) >= self.max_symbol_positions:
             return {"approved": False, "reason": "MAX_SYMBOL_POSITIONS"}
+
         direction = 1 if side == "BUY" else -1
         stop_distance = self.stop_atr * atr
         stop = price - direction * stop_distance
@@ -102,43 +114,53 @@ class XAUUSDPaperEngine:
         loss_per_unit = abs(entry - exit_est) + (entry + exit_est) * self.fee_rate
         if loss_per_unit <= 0:
             return {"approved": False, "reason": "INVALID_RISK"}
-        risk_budget = self.equity() * self.risk_fraction
+
+        equity = self.equity()
+        risk_budget = equity * self.risk_fraction
         qty_by_risk = risk_budget / loss_per_unit
-        qty_by_notional = self.equity() * self.max_notional_fraction / entry
+        qty_by_notional = equity * self.max_notional_fraction / entry
+        # Both long purchase cost and short collateral are reserved from cash.
         qty_by_cash = self.cash / (entry * (1 + self.fee_rate))
         qty = max(0.0, min(qty_by_risk, qty_by_notional, qty_by_cash))
         if qty <= 0:
             return {"approved": False, "reason": "INSUFFICIENT_CASH"}
+
         fee = qty * entry * self.fee_rate
-        self.cash -= qty * entry * direction + fee if side == "BUY" else -qty * entry + fee
-        # Short collateral is reserved from available cash, so short notional cannot exceed cash.
-        if side == "SELL":
-            self.cash -= qty * entry
+        self.cash -= qty * entry + fee
         pid = uuid.uuid4().hex[:12]
-        self.positions[pid] = Position(pid, symbol, side, qty, entry, stop,
-                                       target, int(timestamp), fee, price)
+        self.positions[pid] = Position(
+            pid, symbol, side, qty, entry, stop, target,
+            int(timestamp), fee, price
+        )
         return {"approved": True, "position": asdict(self.positions[pid])}
 
     def close_position(self, position_id, price, reason, timestamp):
+        if price <= 0:
+            raise ValueError("Price must be positive")
         p = self.positions.pop(position_id)
         direction = 1 if p.side == "BUY" else -1
         fill = price * (1 - self.slippage * direction)
         fee = p.quantity * fill * self.fee_rate
         gross = p.quantity * (fill - p.entry) * direction
         pnl = gross - fee - p.entry_fee
+
         if p.side == "BUY":
             self.cash += p.quantity * fill - fee
         else:
-            self.cash += p.quantity * (p.entry + p.entry) - p.quantity * fill - fee
-        trade = {"position_id": p.position_id, "symbol": p.symbol, "side": p.side,
-                 "quantity": p.quantity, "entry": p.entry, "exit": fill,
-                 "pnl": pnl, "reason": reason, "opened_at": p.opened_at,
-                 "closed_at": int(timestamp)}
+            # Release reserved short collateral and settle the short's PnL.
+            self.cash += p.quantity * p.entry + gross - fee
+
+        trade = {
+            "position_id": p.position_id, "symbol": p.symbol, "side": p.side,
+            "quantity": p.quantity, "entry": p.entry, "exit": fill,
+            "pnl": pnl, "reason": reason, "opened_at": p.opened_at,
+            "closed_at": int(timestamp),
+        }
         self.trades.append(trade)
         return trade
 
     def update_price(self, symbol, price, timestamp):
-        """Update all matching positions; stop has priority if stop and target gap."""
+        """Mark all matching positions; stop wins if stop and target gap."""
         if price <= 0:
             raise ValueError("Price must be positive")
         closed = []
@@ -163,6 +185,10 @@ class XAUUSDPaperEngine:
         return closed
 
     def status(self):
-        return {"cash": round(self.cash, 2), "equity": round(self.equity(), 2),
-                "open_positions": len(self.positions), "closed_trades": len(self.trades),
-                "halted": self.halted}
+        return {
+            "cash": round(self.cash, 2),
+            "equity": round(self.equity(), 2),
+            "open_positions": len(self.positions),
+            "closed_trades": len(self.trades),
+            "halted": self.halted,
+        }
