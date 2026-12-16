@@ -53,7 +53,7 @@ def _close_if_entry_candle_hit(state, symbol, candle, timestamp, cfg=CONFIG):
     return trade
 
 
-def run(data, cfg=CONFIG, starts=None, use_preventive_stop=True):
+def run(data, cfg=CONFIG, starts=None, use_preventive_stop=False):
     """Run every asset through one shared $ portfolio; starts preserve warm-up history."""
     starts = starts or {}
     state = broker.new_state(cfg)
