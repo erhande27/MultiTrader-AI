@@ -24,6 +24,18 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run all unit tests
         run: python -m unittest discover -v
+      - name: Run isolated crypto, stock and forex holdout tests
+        run: |
+          set -o pipefail
+          python market_diagnostics.py 2>&1 | tee isolated-market-report.txt
+      - name: Upload isolated market diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-market-diagnostics
+          path: isolated-market-report.txt
+          if-no-files-found: warn
+          retention-days: 30
       - name: Run shared-cash real historical backtest
         run: |
           set -o pipefail
