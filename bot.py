@@ -95,7 +95,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 p["checked"] = candle[0]
                 if hit:
                     break
-        if not hit:
+        if not hit and cfg.use_preventive_stop:
             early = preventive_stop.review(p, raw_closed, price)
             if early["should_exit"]:
                 hit = price, "ONLEYICI_STOP"
