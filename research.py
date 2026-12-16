@@ -28,12 +28,27 @@ def split_indices(rows, cut_time, seconds):
     return train_end, test_start
 
 
+def _common_cut_time(data):
+    """Use one calendar boundary for every asset in the shared portfolio."""
+    eligible = [candles for _, candles in data.values() if len(candles) >= 500]
+    if not eligible:
+        return None
+    common_start = max(rows[0][0] for rows in eligible)
+    common_end = min(rows[-1][0] for rows in eligible)
+    if common_end <= common_start:
+        return None
+    return int(common_start + (common_end - common_start) * TRAIN)
+
+
 def portfolio_data(data, seconds, part):
+    """Split every symbol at the same timestamp to keep shared-cash periods aligned."""
+    cut_time = _common_cut_time(data)
+    if cut_time is None:
+        return {}, {}
     prepared, starts = {}, {}
     for symbol, (market, candles) in data.items():
         if len(candles) < 500:
             continue
-        cut_time = candles[int(len(candles) * TRAIN)][0]
         rows = market_data.resample(candles, seconds)
         train_end, test_start = split_indices(rows, cut_time, seconds)
         if part == "train":
