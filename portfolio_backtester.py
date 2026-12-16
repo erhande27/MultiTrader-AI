@@ -6,6 +6,7 @@ share one broker state, one cash balance, and one set of portfolio risk limits.
 import broker
 import guards
 import risk_manager
+import preventive_stop
 import sniper_guard
 from agents import capital_guardian, opportunity_hunter
 import strategy
@@ -79,11 +80,15 @@ def run(data, cfg=CONFIG, starts=None):
             position = state["positions"].get(symbol)
             market_cfg = for_market(cfg, markets[symbol])
             if position:
-                hit = None
-                if signal["action"] == "SELL":
+                # Hard stop/target stays independent and has priority. The
+                # preventive sentinel then evaluates completed post-entry bars.
+                hit = broker.exit_price(position, candle)
+                if not hit:
+                    early = preventive_stop.review(position, history, candle[1])
+                    if early["should_exit"]:
+                        hit = (candle[1], "ONLEYICI_STOP")
+                if not hit and signal["action"] == "SELL":
                     hit = (candle[1], "TREND_DONDU")
-                else:
-                    hit = broker.exit_price(position, candle)
                 if hit:
                     broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
                     state["cooldown"][symbol] = timestamp
