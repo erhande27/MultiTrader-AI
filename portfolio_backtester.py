@@ -7,6 +7,7 @@ import broker
 import guards
 import risk_manager
 import preventive_stop
+import pre_entry_guard
 import sniper_guard
 from agents import capital_guardian, opportunity_hunter
 import strategy
@@ -114,6 +115,9 @@ def run(data, cfg=CONFIG, starts=None, use_preventive_stop=False):
                 markets[symbol], candle[1], signal["atr"], cfg
             )
             if reason:
+                continue
+            early_warning = pre_entry_guard.review(history)
+            if not early_warning["approved"]:
                 continue
             market_cfg = for_market(cfg, markets[symbol])
             history = histories[symbol][-strategy.WINDOW:]
