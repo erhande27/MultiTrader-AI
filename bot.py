@@ -10,6 +10,7 @@ import guards
 import market_data
 import risk_manager
 import preventive_stop
+import pre_entry_guard
 import strategy
 import sniper_guard
 from config import CONFIG, for_market
@@ -143,6 +144,11 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 reason = veto(state, symbol, wanted[symbol], candles[-1][4], signal["atr"], now)
             if reason:
                 log.info("NOBETCI REDDETTI %s: %s", symbol, reason)
+                continue
+            early_warning = pre_entry_guard.review(closed)
+            if not early_warning["approved"]:
+                log.warning("ERKEN UYARI ALIMI ENGELLEDI %s: %s",
+                            symbol, early_warning["reason"])
                 continue
             guard = sniper_guard.review(closed, wanted[symbol], cfg, signal)
             if not guard["approved"]:
