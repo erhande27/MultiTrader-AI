@@ -28,7 +28,7 @@ def review(position, candles, current_price=None):
 
     rsi_now = strategy.rsi(closes)
     rsi_previous = strategy.rsi(closes[:-1])
-    rsi_weak = rsi_now < 48.0 and rsi_now < rsi_previous
+    rsi_weak = rsi_now < 48.0 and rsi_now <= rsi_previous
 
     recent = post_entry[-15:]
     volatility = strategy.atr(recent)
