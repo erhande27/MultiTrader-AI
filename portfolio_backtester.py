@@ -33,6 +33,25 @@ def buy_and_hold(data, starts, cfg=CONFIG):
     return total
 
 
+def _close_if_entry_candle_hit(state, symbol, candle, timestamp, cfg=CONFIG):
+    """Apply stop/target to price movement AFTER a position is opened in this candle.
+
+    The entry is assumed at candle open. If both stop and target are touched,
+    broker.exit_price deliberately gives priority to the stop (conservative OHLC
+    assumption). This prevents the backtest from ignoring same-candle losses.
+    """
+    position = state["positions"].get(symbol)
+    if not position:
+        return None
+    hit = broker.exit_price(position, candle)
+    if not hit:
+        position["last_price"] = candle[4]
+        return None
+    trade = broker.sell(state, symbol, hit[0], hit[1], timestamp, cfg)
+    state["cooldown"][symbol] = timestamp
+    return trade
+
+
 def run(data, cfg=CONFIG, starts=None):
     """Run every asset through one shared $ portfolio; starts preserve warm-up history."""
     starts = starts or {}
@@ -113,6 +132,11 @@ def run(data, cfg=CONFIG, starts=None):
                                   timestamp, market_cfg)
             if position:
                 max_positions = max(max_positions, len(state["positions"]))
+                # The trade entered at this candle's open. Its remaining OHLC
+                # movement must be checked immediately, not ignored until next bar.
+                _close_if_entry_candle_hit(
+                    state, symbol, candle, timestamp, market_cfg
+                )
 
         # Current candle becomes history only after all decisions at this timestamp.
         for symbol, candle in current.items():
