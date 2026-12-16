@@ -29,6 +29,37 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
             research.evaluate_portfolio({}, "breakout", 14400, "test", cfg, 1.5, 2.0)
         self.assertEqual(run.call_args.args[1].max_total_drawdown, 0.04)
 
+
+    def test_portfolio_split_uses_one_shared_calendar_cutoff(self):
+        start_a = 1_700_000_000
+        start_b = start_a + 24 * 3600
+        rows_a = [(start_a + i * 3600, 100, 101, 99, 100) for i in range(600)]
+        rows_b = [(start_b + i * 3600, 200, 201, 199, 200) for i in range(600)]
+        data = {"A": ("stock", rows_a), "B": ("forex", rows_b)}
+
+        cutoff = research._common_cut_time(data)
+        expected = int(start_b + (rows_a[-1][0] - start_b) * research.TRAIN)
+        self.assertEqual(cutoff, expected)
+
+        with patch("research.market_data.resample", side_effect=lambda rows, seconds: rows):
+            train, _ = research.portfolio_data(data, 3600, "train")
+            test, starts = research.portfolio_data(data, 3600, "test")
+
+        # Each symbol's training section ends before the same cutoff; test
+        # candles begin after it, with the crossing candle excluded.
+        for symbol in ("A", "B"):
+            train_rows = train[symbol][1]
+            test_rows = test[symbol][1][starts[symbol]:]
+            self.assertLessEqual(train_rows[-1][0] + 3600, cutoff)
+            self.assertGreaterEqual(test_rows[0][0], cutoff)
+
+    def test_common_cut_time_rejects_non_overlapping_history(self):
+        rows_a = [(i * 3600, 100, 101, 99, 100) for i in range(500)]
+        rows_b = [((i + 1000) * 3600, 100, 101, 99, 100) for i in range(500)]
+        self.assertIsNone(research._common_cut_time({
+            "A": ("stock", rows_a), "B": ("forex", rows_b)
+        }))
+
     def test_grid_contains_distinct_predeclared_profiles(self):
         self.assertEqual(len(research.RISK_REWARD_GRID), 6)
         self.assertEqual(len(set(research.RISK_REWARD_GRID)), 6)
