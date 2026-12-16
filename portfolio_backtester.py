@@ -35,6 +35,12 @@ def buy_and_hold(data, starts, cfg=CONFIG):
     return total
 
 
+def _review_pre_entry(histories, symbol):
+    """Run the pre-entry veto on this candidate's own completed-candle history."""
+    history = histories[symbol][-strategy.WINDOW:]
+    return pre_entry_guard.review(history)
+
+
 def _close_if_entry_candle_hit(state, symbol, candle, timestamp, cfg=CONFIG):
     """Apply stop/target to price movement AFTER a position is opened in this candle.
 
@@ -116,7 +122,9 @@ def run(data, cfg=CONFIG, starts=None, use_preventive_stop=False):
             )
             if reason:
                 continue
-            early_warning = pre_entry_guard.review(history)
+            # Screen each candidate with its own symbol history, not the last
+            # symbol visited in the preceding position-management loop.
+            early_warning = _review_pre_entry(histories, symbol)
             if not early_warning["approved"]:
                 continue
             market_cfg = for_market(cfg, markets[symbol])
