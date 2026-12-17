@@ -45,6 +45,24 @@ class ClosedCandleTests(unittest.TestCase):
             [(0, 10.0, 13.0, 9.0, 12.5)],
         )
 
+    def test_resample_rejects_internal_missing_hour(self):
+        rows = [
+            (0, 10.0, 11.0, 9.0, 10.5),
+            (3600, 10.5, 12.0, 10.0, 11.5),
+            # 7200 is missing; 10800 must not make this look complete.
+            (10800, 11.8, 13.0, 11.5, 12.5),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [])
+
+    def test_resample_rejects_duplicate_hour(self):
+        rows = [
+            (0, 10.0, 11.0, 9.0, 10.5),
+            (3600, 10.5, 12.0, 10.0, 11.5),
+            (3600, 11.5, 12.0, 11.0, 11.8),
+            (10800, 11.8, 13.0, 11.5, 12.5),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [])
+
     def test_resample_rejects_non_hour_multiple(self):
         with self.assertRaises(ValueError):
             market_data.resample([], 5400)
