@@ -164,12 +164,26 @@ def _trade_diagnostics(trades, limit=5):
         lines.append(f"  {trade.get('symbol', '?')} | stop asimi %{trade.get('stop_gap_pct', 0.0):.2f} | K/Z {trade.get('pnl', 0.0):+.2f} USD | {trade.get('realized_r', 0.0):+.2f}R")
     worst = sorted(trades, key=lambda trade: trade.get("pnl", 0.0))[:limit]
     best = sorted(trades, key=lambda trade: trade.get("pnl", 0.0), reverse=True)[:limit]
-    lines.append(f"En buyuk {len(worst)} zarar:")
+    lines.append(f"En buyuk {len(worst)} zarar - islem seviyesi denetim:")
     for trade in worst:
-        lines.append(f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD")
+        lines.append(
+            f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | "
+            f"K/Z {trade.get('pnl', 0.0):+.2f} USD | "
+            f"R {trade.get('realized_r', 0.0):+.2f} | "
+            f"planlanan risk {trade.get('planned_risk', 0.0):.2f} USD | "
+            f"giris {trade.get('entry', 0.0):.6f} | cikis {trade.get('exit', 0.0):.6f} | "
+            f"stop {trade.get('stop', 0.0):.6f} | hedef {trade.get('target', 0.0):.6f} | "
+            f"acilis {trade.get('opened', '?')} | kapanis {trade.get('closed', '?')}"
+        )
     lines.append(f"En buyuk {len(best)} kar:")
     for trade in best:
-        lines.append(f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD")
+        lines.append(
+            f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | "
+            f"K/Z {trade.get('pnl', 0.0):+.2f} USD | "
+            f"R {trade.get('realized_r', 0.0):+.2f} | "
+            f"giris {trade.get('entry', 0.0):.6f} | cikis {trade.get('exit', 0.0):.6f} | "
+            f"acilis {trade.get('opened', '?')} | kapanis {trade.get('closed', '?')}"
+        )
     return lines
 
 
