@@ -32,8 +32,14 @@ jobs:
             echo "::warning::Research completed; no strategy passed the robustness gate. This is NOT a profitable or deployable result."
           elif grep -q "SONUC: Test bolumunde olumlu" portfolio-backtest.txt && grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt; then
             echo "Research gate passed and the untouched holdout report was produced."
+          elif grep -q "SONUC: BASARISIZ" portfolio-backtest.txt && grep -q "TEK ORTAK 1.000 USD PORTFOY" portfolio-backtest.txt; then
+            echo "::error::Backtest completed; the untouched holdout failed the profitability/risk gate. Do NOT deploy."
+            exit 1
+          elif grep -q "SONUC: DEGERLENDIRILEMEDI" portfolio-backtest.txt; then
+            echo "::error::Backtest ran but the holdout could not be evaluated. Do NOT deploy."
+            exit 1
           else
-            echo "::error::Backtest did not produce a recognized final result."
+            echo "::error::Backtest output is missing a recognized research outcome."
             exit 1
           fi
       - name: Upload full report
