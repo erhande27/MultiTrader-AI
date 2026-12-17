@@ -60,7 +60,9 @@ def analyze(candles, name="ema"):
         return {"action": "HOLD", "atr": 0.0, "score": 0.0}
 
     action, score = "HOLD", 0.0
-    long_trend = ema(closes, 200)
+    # The basic EMA strategy is intentionally usable with its 60-candle warmup;
+    # only families that explicitly depend on the 200-period regime need it.
+    long_trend = ema(closes, 200) if name != "ema" else None
 
     if name in ("ema", "trend"):
         fast, slow, strength = ema(closes, 20), ema(closes, 50), rsi(closes)
