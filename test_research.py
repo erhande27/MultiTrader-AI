@@ -127,5 +127,28 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         self.assertIn("stop asimi %3.50", report)
 
 
+    def test_fold_quality_reports_win_rate_profit_factor_and_expectancy(self):
+        result = {
+            "islemler": [
+                {"pnl": 4.0},
+                {"pnl": 6.0},
+                {"pnl": -5.0},
+                {"pnl": -1.0},
+            ]
+        }
+        quality = research._fold_quality(result)
+        self.assertEqual(quality["trades"], 4)
+        self.assertEqual(quality["win_rate"], 50.0)
+        self.assertEqual(quality["profit_factor"], 10.0 / 6.0)
+        self.assertEqual(quality["expectancy"], 1.0)
+
+    def test_fold_quality_handles_no_closed_trades(self):
+        quality = research._fold_quality({})
+        self.assertEqual(quality["trades"], 0)
+        self.assertEqual(quality["win_rate"], 0.0)
+        self.assertEqual(quality["profit_factor"], 0.0)
+        self.assertEqual(quality["expectancy"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
