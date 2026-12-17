@@ -278,7 +278,7 @@ def report(data):
             )
         lines += ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)),
                   "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."]
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     folds = validate_candidate(data, name, seconds,
                                atr_stop=atr_stop, reward_ratio=reward_ratio)
