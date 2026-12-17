@@ -14,14 +14,14 @@ def review(candles, market, cfg, selected_signal=None):
     close = candles[-1][4]
     if close <= 0:
         return {"approved": False, "reason": "Gecersiz son fiyat", "votes": 0}
-    signal = selected_signal or strategy.analyze(candles, cfg.strategy)
-    if signal.get("action") != "BUY":
-        return {"approved": False, "reason": "Ana strateji AL demiyor", "votes": 0}
-
     closes = [c[4] for c in candles[-400:]]
     long_trend = strategy.ema(closes, 200)
     if close <= long_trend:
         return {"approved": False, "reason": "Uzun vadeli trend yukari degil", "votes": 0}
+
+    signal = selected_signal or strategy.analyze(candles, cfg.strategy)
+    if signal.get("action") != "BUY":
+        return {"approved": False, "reason": "Ana strateji AL demiyor", "votes": 0}
 
     atr_fraction = signal.get("atr", 0.0) / close
     ceiling = MAX_ATR_FRACTION.get(market, 0.04)
