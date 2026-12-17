@@ -41,11 +41,13 @@ def fetch(market, symbol, limit=1000):
 
 
 def resample(candles, seconds):
-    """1 saatlik mumlari daha uzun mumlara birlestirir.
+    """Birbirini kesintisiz izleyen saatlik mumlari daha uzun mumlara birlestir.
 
-    Son ust-zaman-dilimi mumu kendi zaman araligi tamamen kapanmadan
-    kullanilmaz. Aksi halde 4 saatlik strateji, ornegin yalnizca 1-3
-    saatlik son parcayi tam bir 4 saatlik mum sanabilir.
+    Piyasa seanslari UTC saat basina hizali olmak zorunda degildir. Ozellikle
+    ABD hisselerinin saatlik mumlari :30 dakikasinda baslayabilir. Bu nedenle
+    gruplar epoch/UTC kovalarina degil, kesintisiz saatlik serilerin baslangicina
+    gore kurulur. Veri boslugu veya seans arasi kapanisinda grup sifirlanir;
+    eksik son grup kullanilmaz.
     """
     if seconds == 3600:
         return candles
@@ -54,25 +56,32 @@ def resample(candles, seconds):
     if not candles:
         return []
 
-    groups = {}
-    for row in candles:
-        start = row[0] - row[0] % seconds
-        groups.setdefault(start, []).append(row)
+    ordered = sorted(candles, key=lambda row: row[0])
+    timestamps = [row[0] for row in ordered]
+    if len(timestamps) != len(set(timestamps)):
+        # Duplicate hourly bars make OHLC aggregation ambiguous.
+        return []
 
-    out = []
     hours_per_candle = seconds // 3600
-    for start, rows in sorted(groups.items()):
-        # A time bucket is valid only when every expected hourly candle is
-        # present exactly once. Missing hours must not silently compress time:
-        # that distorts OHLC, ATR, stop distance and entry sizing.
-        expected = [start + hour * 3600 for hour in range(hours_per_candle)]
-        actual = [row[0] for row in rows]
-        if actual != expected:
-            continue
-        out.append((start, rows[0][1],
-                    max(row[2] for row in rows),
-                    min(row[3] for row in rows),
-                    rows[-1][4]))
+    out = []
+    run = []
+
+    def flush_run(rows):
+        for offset in range(0, len(rows) - hours_per_candle + 1, hours_per_candle):
+            group = rows[offset:offset + hours_per_candle]
+            if len(group) != hours_per_candle:
+                continue
+            out.append((group[0][0], group[0][1],
+                        max(row[2] for row in group),
+                        min(row[3] for row in group),
+                        group[-1][4]))
+
+    for row in ordered:
+        if run and row[0] != run[-1][0] + 3600:
+            flush_run(run)
+            run = []
+        run.append(row)
+    flush_run(run)
     return out
 
 
