@@ -47,6 +47,22 @@ def portfolio_data(data, seconds, part):
     return prepared, starts
 
 
+
+def _hourly_execution_data(data, prepared, starts, seconds):
+    """Align raw hourly execution candles to each prepared strategy window."""
+    execution = {}
+    for symbol, (_, strategy_rows) in prepared.items():
+        start_index = starts.get(symbol, 0)
+        if start_index >= len(strategy_rows):
+            continue
+        start_time = strategy_rows[start_index][0]
+        end_time = strategy_rows[-1][0] + seconds
+        raw = data[symbol][1]
+        selected = [row for row in raw if start_time <= row[0] < end_time]
+        if selected:
+            execution[symbol] = selected
+    return execution
+
 def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     """Build chronological validation windows, retaining prior candles as warm-up."""
     training, _ = portfolio_data(data, seconds, "train")
@@ -102,7 +118,10 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
     # Disabling the drawdown lock here makes validation unrealistically permissive.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
                       atr_stop=atr_stop, reward_ratio=reward_ratio)
-    result = portfolio_backtester.run(prepared, run_cfg, starts)
+    execution = _hourly_execution_data(data, prepared, starts, seconds)
+    result = portfolio_backtester.run(
+        prepared, run_cfg, starts, execution_data=execution
+    )
     result["sembol_sayisi"] = len(prepared)
     return result
 
@@ -113,8 +132,12 @@ def validate_candidate(data, name, seconds, cfg=CONFIG,
     # Preserve the configured live-paper drawdown lock during validation.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
                       atr_stop=atr_stop, reward_ratio=reward_ratio)
-    results = [portfolio_backtester.run(prepared, run_cfg, starts)
-               for prepared, starts in _training_folds(data, seconds)]
+    results = []
+    for prepared, starts in _training_folds(data, seconds):
+        execution = _hourly_execution_data(data, prepared, starts, seconds)
+        results.append(portfolio_backtester.run(
+            prepared, run_cfg, starts, execution_data=execution
+        ))
     return results
 
 
