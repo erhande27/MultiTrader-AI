@@ -168,7 +168,8 @@ def _trade_diagnostics(trades, limit=5):
     for trade in worst:
         lines.append(
             f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | "
-            f"K/Z {trade.get('pnl', 0.0):+.2f} USD | "
+            f"{trade.get('pnl', 0.0):+.2f} USD | "
+            f"R {trade.get('realized_r', 0.0):+.2f} | "
             f"R {trade.get('realized_r', 0.0):+.2f} | "
             f"planlanan risk {trade.get('planned_risk', 0.0):.2f} USD | "
             f"giris {trade.get('entry', 0.0):.6f} | cikis {trade.get('exit', 0.0):.6f} | "
