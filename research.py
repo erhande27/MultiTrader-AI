@@ -202,6 +202,32 @@ def _trade_diagnostics(trades, limit=5):
     lines.append(f"En buyuk {len(best)} kar:")
     for trade in best:
         lines.append(f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | {trade.get('pnl', 0.0):+.2f} USD")
+    # Full ledger: the broker already preserves every closed trade. Keep the
+    # complete evidence in the artifact instead of hiding all but the top five.
+    ordered = sorted(trades, key=lambda trade: (trade.get("opened", 0), trade.get("symbol", "")))
+    gross_profit = sum(max(0.0, trade.get("pnl", 0.0)) for trade in trades)
+    gross_loss = -sum(min(0.0, trade.get("pnl", 0.0)) for trade in trades)
+    planned_total = sum(trade.get("planned_risk", 0.0) for trade in trades)
+    realized_r_total = sum(trade.get("realized_r", 0.0) for trade in trades)
+    lines += [
+        "TUM ISLEMLER - TAM DENETIM DEFTERI",
+        f"Brut kar: {gross_profit:.2f} USD | Brut zarar: {gross_loss:.2f} USD | "
+        f"Profit Factor: {gross_profit / gross_loss:.3f}" if gross_loss else
+        f"Brut kar: {gross_profit:.2f} USD | Brut zarar: 0.00 USD | Profit Factor: sonsuz",
+        f"Toplam planlanan risk: {planned_total:.2f} USD | "
+        f"Gerceklesen R toplami: {realized_r_total:+.3f}R",
+        "No | Sembol | Acilis(epoch) | Kapanis(epoch) | Cikis | Giris | Cikis fiyati | "
+        "Stop | Hedef | Miktar | Plan risk | Gercek R | Net K/Z"
+    ]
+    for index, trade in enumerate(ordered, 1):
+        lines.append(
+            f"{index:02d} | {trade.get('symbol', '?')} | {trade.get('opened', 0)} | "
+            f"{trade.get('closed', 0)} | {trade.get('reason', '?')} | "
+            f"{trade.get('entry', 0.0):.6f} | {trade.get('exit', 0.0):.6f} | "
+            f"{trade.get('stop', 0.0):.6f} | {trade.get('target', 0.0):.6f} | "
+            f"{trade.get('qty', 0.0):.6f} | {trade.get('planned_risk', 0.0):.4f} USD | "
+            f"{trade.get('realized_r', 0.0):+.3f}R | {trade.get('pnl', 0.0):+.4f} USD"
+        )
     return lines
 
 
