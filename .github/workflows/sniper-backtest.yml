@@ -2,7 +2,7 @@ name: Shared portfolio real-data backtest
 
 on:
   push:
-    branches: [main, feature/shared-portfolio-backtest]
+    branches: [main, feature/shared-portfolio-backtest, research/diverse-strategy-families]
   pull_request:
     branches: [main]
   workflow_dispatch:
