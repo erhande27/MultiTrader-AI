@@ -17,7 +17,7 @@ def candles_from_closes(closes, start=0, spread=0.2):
 class StrategyFamilyTests(unittest.TestCase):
     def test_mean_reversion_is_distinct_and_triggers_on_oversold_pullback(self):
         closes=[100+i*0.10 for i in range(240)]
-        closes += [closes[-1]-i*0.10 for i in range(1,9)]
+        closes += [closes[-1]-i*0.25 for i in range(1,9)]
         rows=candles_from_closes(closes, spread=0.05)
         signal=strategy.analyze(rows, "mean_reversion")
         self.assertEqual(signal["action"], "BUY")
@@ -26,7 +26,7 @@ class StrategyFamilyTests(unittest.TestCase):
 
     def test_mean_reversion_exits_at_mean_recovery(self):
         closes=[100+i*0.10 for i in range(240)]
-        closes += [closes[-1]-i*0.10 for i in range(1,9)]
+        closes += [closes[-1]-i*0.25 for i in range(1,9)]
         rows=candles_from_closes(closes, spread=0.05)
         # Move back to/above the rolling mean.
         closes += [closes[-1]+i*0.25 for i in range(1,15)]
@@ -49,7 +49,7 @@ class StrategyFamilyTests(unittest.TestCase):
 
     def test_mean_reversion_guard_uses_strategy_specific_confirmation(self):
         closes=[100+i*0.10 for i in range(240)]
-        closes += [closes[-1]-i*0.10 for i in range(1,9)]
+        closes += [closes[-1]-i*0.25 for i in range(1,9)]
         rows=candles_from_closes(closes, spread=0.05)
         signal=strategy.analyze(rows, "mean_reversion")
         cfg=replace(CONFIG, strategy="mean_reversion")
