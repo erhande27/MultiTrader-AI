@@ -118,6 +118,7 @@ def _robust_diagnostics(results):
     median_return = sorted(returns)[len(returns) // 2] if returns else 0.0
     worst_drawdown = max(drawdowns, default=0.0)
     losing_folds = sum(value <= 0 for value in returns)
+    fold_quality = [_fold_quality(result) for result in results]
     reasons = []
     if len(results) != WALK_FORWARD_FOLDS:
         reasons.append(f"3 dogrulama penceresi gerekli; bulunan {len(results)}")
@@ -133,7 +134,8 @@ def _robust_diagnostics(results):
     return {"folds": len(results), "trades": total_trades, "returns": returns,
             "drawdowns": drawdowns, "median_return": median_return,
             "worst_drawdown": worst_drawdown, "losing_folds": losing_folds,
-            "score": score, "reasons": reasons}
+            "score": score, "reasons": reasons,
+            "fold_quality": fold_quality}
 
 
 def _robust_score(results):
@@ -266,8 +268,14 @@ def report(data):
         for key, diag in sorted(diagnostics_by_candidate.items()):
             n, timeframe, stop, target = key
             folds = " | ".join(
-                f"P{i + 1}: {ret:+.2f}% DD {dd:.2f}%"
-                for i, (ret, dd) in enumerate(zip(diag["returns"], diag["drawdowns"]))
+                f"P{i + 1}: {ret:+.2f}% DD {dd:.2f}% "
+                f"islem {quality['trades']} isabet %{quality['win_rate']:.1f} "
+                f"PF {quality['profit_factor']:.2f}"
+                if math.isfinite(quality["profit_factor"]) else
+                f"P{i + 1}: {ret:+.2f}% DD {dd:.2f}% "
+                f"islem {quality['trades']} isabet %{quality['win_rate']:.1f} PF sonsuz"
+                for i, (ret, dd, quality) in enumerate(zip(
+                    diag["returns"], diag["drawdowns"], diag["fold_quality"]))
             ) or "Pencere metrikleri olusmadi"
             reason_text = "; ".join(diag["reasons"]) or "elenmedi"
             lines.append(
