@@ -109,20 +109,37 @@ def _fold_quality(result):
     }
 
 
-def _robust_score(results):
-    """Reward repeatable returns; penalize drawdown and losing validation windows."""
-    if len(results) != WALK_FORWARD_FOLDS or sum(r["islem"] for r in results) < 3:
-        return float("-inf")
-    returns = sorted(r["getiri"] for r in results)
-    median_return = returns[len(returns) // 2]
-    worst_drawdown = max(r["en_buyuk_dusus_%"] for r in results)
-    losing_folds = sum(r["getiri"] <= 0 for r in results)
-    if median_return <= 0 or losing_folds > 1:
-        return float("-inf")
+def _robust_diagnostics(results):
+    """Explain exactly why a candidate passed or failed the robustness gate."""
+    returns = [r.get("getiri", 0.0) for r in results]
+    drawdowns = [r.get("en_buyuk_dusus_%", 0.0) for r in results]
+    trades = [r.get("islem", 0) for r in results]
+    total_trades = sum(trades)
+    median_return = sorted(returns)[len(returns) // 2] if returns else 0.0
+    worst_drawdown = max(drawdowns, default=0.0)
+    losing_folds = sum(value <= 0 for value in returns)
+    reasons = []
+    if len(results) != WALK_FORWARD_FOLDS:
+        reasons.append(f"3 dogrulama penceresi gerekli; bulunan {len(results)}")
+    if total_trades < 3:
+        reasons.append(f"toplam islem {total_trades}; en az 3 gerekli")
+    if median_return <= 0:
+        reasons.append(f"medyan getiri {median_return:+.2f}% pozitif degil")
+    if losing_folds > 1:
+        reasons.append(f"{losing_folds}/3 pencere zararli; en fazla 1 olabilir")
     score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
-    # A candidate with a non-positive robustness score is not deployable,
-    # even when it is merely the least-bad member of the search grid.
-    return score if score > 0 else float("-inf")
+    if score <= 0:
+        reasons.append(f"dayaniklilik puani {score:+.2f}; sifirdan buyuk olmali")
+    return {"folds": len(results), "trades": total_trades, "returns": returns,
+            "drawdowns": drawdowns, "median_return": median_return,
+            "worst_drawdown": worst_drawdown, "losing_folds": losing_folds,
+            "score": score, "reasons": reasons}
+
+
+def _robust_score(results):
+    """Return a score only when all explicit robustness checks pass."""
+    diagnostic = _robust_diagnostics(results)
+    return diagnostic["score"] if not diagnostic["reasons"] else float("-inf")
 
 
 def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
@@ -151,16 +168,20 @@ def validate_candidate(data, name, seconds, cfg=CONFIG,
 
 
 def choose(data):
-    """Choose by walk-forward robustness, never by the final holdout."""
-    scores = {}
+    """Choose by walk-forward robustness and retain rejection evidence."""
+    scores, diagnostics_by_candidate = {}, {}
     for name in strategy.NAMES:
         for seconds in TIMEFRAMES:
             for atr_stop, reward_ratio in RISK_REWARD_GRID:
                 folds = validate_candidate(data, name, seconds,
                                            atr_stop=atr_stop,
                                            reward_ratio=reward_ratio)
-                scores[name, seconds, atr_stop, reward_ratio] = _robust_score(folds)
-    return max(scores, key=scores.get), scores
+                key = (name, seconds, atr_stop, reward_ratio)
+                diagnostic = _robust_diagnostics(folds)
+                diagnostics_by_candidate[key] = diagnostic
+                scores[key] = (diagnostic["score"] if not diagnostic["reasons"]
+                               else float("-inf"))
+    return max(scores, key=scores.get), scores, diagnostics_by_candidate
 
 
 
@@ -234,14 +255,30 @@ def _trade_diagnostics(trades, limit=5):
 def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
-    (name, seconds, atr_stop, reward_ratio), scores = choose(data)
+    (name, seconds, atr_stop, reward_ratio), scores, diagnostics_by_candidate = choose(data)
     lines = ["", "EGITIM bolumu: 3 kronolojik dogrulama penceresi",
              "Adaylar: strateji + zaman dilimi + ATR stop + risk/getiri hedefi"]
     for (n, t, stop, target), value in sorted(scores.items(), key=lambda x: -x[1]):
         shown = f"{value:+.2f}" if math.isfinite(value) else "elenmis"
         lines.append(f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
     if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
-        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+        lines += ["", "ADAY ELEME RAPORU (3 kronolojik egitim penceresi):"]
+        for key, diag in sorted(diagnostics_by_candidate.items()):
+            n, timeframe, stop, target = key
+            folds = " | ".join(
+                f"P{i + 1}: {ret:+.2f}% DD {dd:.2f}%"
+                for i, (ret, dd) in enumerate(zip(diag["returns"], diag["drawdowns"]))
+            ) or "Pencere metrikleri olusmadi"
+            reason_text = "; ".join(diag["reasons"]) or "elenmedi"
+            lines.append(
+                f"  {n} {timeframe // 3600}s stop {stop:.1f} hedef {target:.1f}R: "
+                f"{diag['trades']} islem | medyan {diag['median_return']:+.2f}% | "
+                f"en yuksek DD {diag['worst_drawdown']:.2f}% | zararli pencere "
+                f"{diag['losing_folds']} | {folds} | neden: {reason_text}"
+            )
+        lines += ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)),
+                  "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."]
+        return "\\n".join(lines)
 
     folds = validate_candidate(data, name, seconds,
                                atr_stop=atr_stop, reward_ratio=reward_ratio)
