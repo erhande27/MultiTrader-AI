@@ -60,11 +60,14 @@ def resample(candles, seconds):
         groups.setdefault(start, []).append(row)
 
     out = []
-    last_start = max(groups)
+    hours_per_candle = seconds // 3600
     for start, rows in sorted(groups.items()):
-        # The source rows are hourly and timestamped at candle open.
-        # Do not expose a trailing aggregate until its full interval elapsed.
-        if start == last_start and rows[-1][0] + 3600 < start + seconds:
+        # A time bucket is valid only when every expected hourly candle is
+        # present exactly once. Missing hours must not silently compress time:
+        # that distorts OHLC, ATR, stop distance and entry sizing.
+        expected = [start + hour * 3600 for hour in range(hours_per_candle)]
+        actual = [row[0] for row in rows]
+        if actual != expected:
             continue
         out.append((start, rows[0][1],
                     max(row[2] for row in rows),
