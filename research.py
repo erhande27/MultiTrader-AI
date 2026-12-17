@@ -92,6 +92,23 @@ def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     return windows
 
 
+def _fold_quality(result):
+    """Return trade-level quality metrics for a training validation fold."""
+    trades = result.get("islemler", [])
+    pnls = [trade.get("pnl", 0.0) for trade in trades]
+    wins = [pnl for pnl in pnls if pnl > 0]
+    losses = [-pnl for pnl in pnls if pnl < 0]
+    gross_profit = sum(wins)
+    gross_loss = sum(losses)
+    profit_factor = gross_profit / gross_loss if gross_loss else (float("inf") if gross_profit else 0.0)
+    return {
+        "trades": len(pnls),
+        "win_rate": 100.0 * len(wins) / len(pnls) if pnls else 0.0,
+        "profit_factor": profit_factor,
+        "expectancy": sum(pnls) / len(pnls) if pnls else 0.0,
+    }
+
+
 def _robust_score(results):
     """Reward repeatable returns; penalize drawdown and losing validation windows."""
     if len(results) != WALK_FORWARD_FOLDS or sum(r["islem"] for r in results) < 3:
@@ -205,7 +222,13 @@ def report(data):
     lines += ["", f"SECILEN: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
               "Dogrulama pencereleri (her biri ayri 1.000 USD sanal portfoy):"]
     for i, fold in enumerate(folds, 1):
-        lines.append(f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | islem {fold['islem']}")
+        quality = _fold_quality(fold)
+        pf = f"{quality['profit_factor']:.2f}" if math.isfinite(quality["profit_factor"]) else "sonsuz"
+        lines.append(
+            f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% "
+            f"| islem {quality['trades']} | isabet %{quality['win_rate']:.1f} "
+            f"| PF {pf} | islem basi {quality['expectancy']:+.2f} USD"
+        )
     result = evaluate_portfolio(data, name, seconds, "test",
                                 atr_stop=atr_stop, reward_ratio=reward_ratio)
     if result is None:
