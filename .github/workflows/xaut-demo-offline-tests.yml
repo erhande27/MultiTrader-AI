@@ -1,0 +1,30 @@
+name: XAUT Demo Test - Offline Safety
+
+on:
+  pull_request:
+    paths:
+      - "xaut_demo_order_cancel.py"
+      - "test_xaut_demo_order_cancel.py"
+      - ".github/workflows/xaut-demo-offline-tests.yml"
+  push:
+    branches:
+      - "xaut-demo-limit-cancel-test"
+    paths:
+      - "xaut_demo_order_cancel.py"
+      - "test_xaut_demo_order_cancel.py"
+      - ".github/workflows/xaut-demo-offline-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-safety-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline tests only (no API secrets, no network orders)
+        run: python -m unittest -v test_xaut_demo_order_cancel.py
