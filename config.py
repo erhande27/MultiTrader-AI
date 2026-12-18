@@ -13,12 +13,13 @@ class Config:
     fee_rate: float = 0.001
     slippage: float = 0.0005
 
-    strategy: str = "ema"               # ema, trend veya breakout
-    timeframe_seconds: int = 3600       # 3600 = 1 saat, 14400 = 4 saat
-    max_data_age_candles: int = 3       # daha eski veriyle islem yapilmaz
+    # Uc kronolojik dogrulamada secilen aday; yalnizca sanal islem.
+    strategy: str = "breakout"          # ema, trend veya breakout
+    timeframe_seconds: int = 14400      # 4 saat
+    max_data_age_candles: int = 3
     scan_interval_seconds: int = 300
 
-    atr_stop: float = 2.0               # stop = giris - 2 x ATR
+    atr_stop: float = 2.5               # stop = giris - 2.5 x ATR
     reward_ratio: float = 2.0           # kar al = riskin 2 kati
 
     state_file: str = "state.json"
