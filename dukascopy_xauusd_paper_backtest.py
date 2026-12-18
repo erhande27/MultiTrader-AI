@@ -1,4 +1,4 @@
-"""Run the existing MultiTrader research pipeline on Dukascopy XAUUSD H1 data.
+"""Run the current paper.py strategy on Dukascopy XAUUSD H1 data.
 
 This is a historical paper simulation only. It does not connect to a broker
 or submit orders. Dukascopy candles are bid-based; costs remain assumptions
@@ -37,6 +37,10 @@ def main():
     print("Required H4 warm-up:", 220)
     if len(h4) < 220:
         raise SystemExit("Insufficient H4 history; no strategy evaluation performed")
+
+    # Match paper.py exactly: breakout, H4, 1.5 ATR stop, 2R target.
+    research.RISK_REWARD_GRID = ((1.5, 2.0),)
+    print("Strategy settings: breakout / H4 / 1.5 ATR stop / 2.0R target")
     print("Costs: assumptions from config.py; not verified broker costs")
     print()
     report = research.report({"XAUUSD": ("gold", hourly)})
