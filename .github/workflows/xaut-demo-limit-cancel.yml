@@ -1,0 +1,35 @@
+name: XAUT Demo Limit Cancel Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_demo_order:
+        description: "I confirm this may place one tiny XAUT limit order on DEMO only"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  xaut-demo-limit-cancel:
+    if: ${{ inputs.confirm_demo_order == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Run offline safety tests
+        run: python -m unittest -v test_xaut_demo_order_cancel.py
+      - name: Place and cancel one tiny DEMO limit order
+        run: python xaut_demo_order_cancel.py
+        env:
+          XAUT_DEMO_ORDER_APPROVAL: ${{ inputs.confirm_demo_order }}
+          OKX_BASE: ${{ secrets.OKX_BASE }}
+          OKX_API_KEY: ${{ secrets.OKX_API_KEY }}
+          OKX_API_SECRET: ${{ secrets.OKX_API_SECRET }}
+          OKX_API_PASSPHRASE: ${{ secrets.OKX_API_PASSPHRASE }}
