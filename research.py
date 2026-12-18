@@ -77,16 +77,41 @@ def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     return windows
 
 
+def _robust_rejection_reasons(results):
+    """Explain exactly why a three-fold candidate failed the robustness gate."""
+    reasons = []
+    if len(results) != WALK_FORWARD_FOLDS:
+        reasons.append(f"3 pencere gerekli; {len(results)} pencere olustu")
+    total_trades = sum(r.get("islem", 0) for r in results)
+    if total_trades < 3:
+        reasons.append(f"Toplam islem sayisi yetersiz: {total_trades} (en az 3)")
+    if results:
+        returns = [r.get("getiri", 0.0) for r in results]
+        median_return = sorted(returns)[len(returns) // 2]
+        losing_folds = sum(value <= 0 for value in returns)
+        worst_drawdown = max(r.get("en_buyuk_dusus_%", 0.0) for r in results)
+        if median_return <= 0:
+            reasons.append(f"Medyan pencere getirisi pozitif degil: %{median_return:.2f}")
+        if losing_folds > 1:
+            reasons.append(f"Zarar eden pencere sayisi fazla: {losing_folds}/3")
+        score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
+        if median_return > 0 and losing_folds <= 1 and score <= 0:
+            reasons.append(
+                f"Risk ayarli dayaniklilik puani sifir veya negatif: {score:.2f} "
+                f"(medyan %{median_return:.2f}, en yuksek dusus %{worst_drawdown:.2f}, "
+                f"zararli pencere {losing_folds})"
+            )
+    return reasons
+
+
 def _robust_score(results):
     """Reward repeatable returns; penalize drawdown and losing validation windows."""
-    if len(results) != WALK_FORWARD_FOLDS or sum(r["islem"] for r in results) < 3:
+    if _robust_rejection_reasons(results):
         return float("-inf")
     returns = sorted(r["getiri"] for r in results)
     median_return = returns[len(returns) // 2]
     worst_drawdown = max(r["en_buyuk_dusus_%"] for r in results)
     losing_folds = sum(r["getiri"] <= 0 for r in results)
-    if median_return <= 0 or losing_folds > 1:
-        return float("-inf")
     score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
     # A candidate with a non-positive robustness score is not deployable,
     # even when it is merely the least-bad member of the search grid.
@@ -182,15 +207,23 @@ def report(data):
     for (n, t, stop, target), value in sorted(scores.items(), key=lambda x: -x[1]):
         shown = f"{value:+.2f}" if math.isfinite(value) else "elenmis"
         lines.append(f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
-    if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
-        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
-
     folds = validate_candidate(data, name, seconds,
                                atr_stop=atr_stop, reward_ratio=reward_ratio)
-    lines += ["", f"SECILEN: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
-              "Dogrulama pencereleri (her biri ayri 1.000 USD sanal portfoy):"]
+    lines += ["", f"ADAY INCELEMESI: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
+              "Uc kronolojik dogrulama penceresi (her biri ayri 1.000 USD sanal portfoy):"]
     for i, fold in enumerate(folds, 1):
-        lines.append(f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | islem {fold['islem']}")
+        lines.append(
+            f"  Pencere {i}: getiri {fold['getiri']:+.2f}% | "
+            f"maks. dusus {fold['en_buyuk_dusus_%']:.2f}% | "
+            f"islem {fold['islem']} | kazanma {fold.get('kazanma_%', 0.0):.1f}% | "
+            f"risk kilidi {'EVET' if fold.get('kilitlendi') else 'hayir'}"
+        )
+    if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
+        reasons = _robust_rejection_reasons(folds)
+        lines += ["", "ADAYIN ELENME NEDENLERI:"]
+        lines += [f"  - {reason}" for reason in reasons] or ["  - Dayaniklilik puani sifir veya negatif."]
+        return "\\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+
     result = evaluate_portfolio(data, name, seconds, "test",
                                 atr_stop=atr_stop, reward_ratio=reward_ratio)
     if result is None:
