@@ -1,6 +1,6 @@
-# MultiTrader AI v2 - Sanal Al-Sat Botu
+# MultiTrader AI v2 - Altin Odakli Sanal Al-Sat Botu
 
-**Yalnizca sanal islem.** Gercek emir gondermez. Kar garantisi yoktur.
+**Yalnizca altin vadeli kontrati (GC=F) ve sanal islem.** Gercek emir gondermez. Kar garantisi yoktur.
 
 ## Kurulum
     pip install -r requirements.txt
@@ -14,6 +14,9 @@
     python main.py status     # hesap durumu
 
 Python 3.9 veya ustu gerekir.
+
+## Piyasa kapsami
+Varsayilan sembol yalnizca `GC=F` (Yahoo Finance surekli altin vadeli kontrati; spot XAU/USD degildir). Kripto, hisse ve diger doviz pariteleri taranmaz. `gold` komisyon/kayma degerleri varsayimsaldir; araci kurumun spread ve komisyon verileriyle dogrulanmadan gercek islemde kullanilmaz.
 
 ## Karsilastirma
 `python main.py backtest`: 3 strateji x 2 zaman dilimi; secim ilk %60 veride, sinama son %40 veride.

@@ -28,9 +28,7 @@ class StrategyEngine:
         self.risk_manager.set_balance(starting_balance)
 
         self.symbols = {
-            "BTC/USDT": "crypto",
-            "AAPL": "stocks",
-            "EURUSD=X": "forex"
+            "GC=F": "gold"
         }
 
     def collect_market_data(self):
@@ -49,7 +47,7 @@ class StrategyEngine:
                         symbol=symbol
                     )
 
-                elif market_type == "forex":
+                elif market_type in ("forex", "gold"):
                     prices = self.market_data.get_forex_prices(
                         symbol=symbol
                     )

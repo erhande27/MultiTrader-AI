@@ -32,6 +32,9 @@ def rising(count=120):
 class Tests(unittest.TestCase):
     cfg = replace(CONFIG, stop_file="yok-boyle-dosya")
 
+    def test_default_universe_is_gold_only(self):
+        self.assertEqual(CONFIG.symbols, (("gold", "GC=F"),))
+
     def test_buy_then_sell(self):
         s = broker.new_state(self.cfg)
         self.assertIsNotNone(broker.buy(s, "X", 100, 1, 1, self.cfg))
@@ -71,7 +74,7 @@ class Tests(unittest.TestCase):
     def test_bot_buys_once_and_stops_out(self):
         rows, s = rising(), broker.new_state(self.cfg)
         self.assertEqual(strategy.analyze(rows[:-1])["action"], "BUY")
-        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),), strategy="ema", timeframe_seconds=3600)
         with patch("bot.sniper_guard.review", return_value={"approved": True}), \
              patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
              patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
@@ -94,7 +97,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(s["positions"], {})
 
     def test_stale_data_and_stop_file(self):
-        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),), strategy="ema", timeframe_seconds=3600)
         s = broker.new_state(cfg)
         bot.run_once(s, lambda m, n: rising(), NOW + 86400, cfg)
         self.assertEqual(s["positions"], {})
@@ -151,7 +154,7 @@ class Tests(unittest.TestCase):
 
     def test_bot_daily_entry_limit_blocks_new_positions(self):
         rows = rising()
-        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),), strategy="ema", timeframe_seconds=3600)
         s = broker.new_state(cfg)
         s["trades"] = [
             {"symbol": f"OLD{i}", "opened": NOW - 3600, "closed": NOW - 1800, "pnl": 1.0}

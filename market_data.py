@@ -32,7 +32,10 @@ def fetch(market, symbol, limit=1000):
             rows = _exchange.fetch_ohlcv(symbol, timeframe="1h", limit=limit)
             return closed_candles(clean([(r[0] / 1000, *r[1:5]) for r in rows]))
         import yfinance as yf
-        data = yf.Ticker(symbol).history(period="730d" if limit > 500 else "60d",
+        # Yahoo Finance does not provide reliable history for XAUUSD=X.
+        # Resolve the gold-only logical alias to its supported continuous gold-futures feed.
+        provider_symbol = "GC=F" if market == "gold" and symbol == "XAUUSD=X" else symbol
+        data = yf.Ticker(provider_symbol).history(period="730d" if limit > 500 else "60d",
                                          interval="1h", auto_adjust=True)
         return closed_candles(clean([(i.timestamp(), r.Open, r.High, r.Low, r.Close) for i, r in data.iterrows()]))
     except Exception as error:

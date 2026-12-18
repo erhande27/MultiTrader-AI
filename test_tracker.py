@@ -1,4 +1,6 @@
 import unittest
+import json
+from unittest import mock
 from datetime import date, timedelta
 
 import tracker
@@ -28,6 +30,30 @@ class Tests(unittest.TestCase):
     def test_report(self):
         self.assertAlmostEqual(sum(tracker.WEIGHTS.values()), 1)
         self.assertIn("1000.00", tracker.report({s: rows(300, 1.001) for s in tracker.WEIGHTS}))
+
+    def test_send_requires_telegram_api_success(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "ok": True, "result": {"message_id": 123}
+        }).encode()
+        with mock.patch.dict("os.environ", {
+            "TELEGRAM_TOKEN": "test-token", "TELEGRAM_CHAT_ID": "123"
+        }), mock.patch("tracker.urllib.request.urlopen", return_value=response) as send:
+            tracker.send("test")
+        self.assertTrue(send.called)
+
+    def test_send_rejects_api_ok_false(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "ok": False, "description": "chat not found"
+        }).encode()
+        with mock.patch.dict("os.environ", {
+            "TELEGRAM_TOKEN": "test-token", "TELEGRAM_CHAT_ID": "123"
+        }), mock.patch("tracker.urllib.request.urlopen", return_value=response):
+            with self.assertRaises(SystemExit):
+                tracker.send("test")
 
     def test_notify_only_on_new_change(self):
         base = [r for r in rows(300, 0.999)]

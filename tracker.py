@@ -4,6 +4,7 @@ Her calismada START tarihinden bugune ayni kurali bastan hesaplar;
 bu yuzden kayit dosyasi gerekmez ve atlanan gunler sorun olmaz.
 START ve WEIGHTS degerlerini izleme sirasinda DEGISTIRMEYIN.
 """
+import json
 import math
 import os
 import urllib.parse
@@ -94,12 +95,24 @@ def send(text):
         raise SystemExit("Telegram ayarli degil: TELEGRAM_TOKEN / TELEGRAM_CHAT_ID eksik")
     body = urllib.parse.urlencode({"chat_id": chat, "text": text}).encode()
     try:
-        urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=30)
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if payload.get("ok") is not True or not isinstance(payload.get("result"), dict):
+            description = str(payload.get("description", "Telegram API yanit vermedi"))[:160]
+            raise RuntimeError(description)
+        if not payload["result"].get("message_id"):
+            raise RuntimeError("Telegram API basarili yanitinda message_id yok")
     except Exception as error:
-        # adres anahtari icerdigi icin yazdirilmaz
+        # Bot tokeni veya sohbet adresi hata kaydina yazilmaz.
         code = getattr(error, "code", type(error).__name__)
-        raise SystemExit(f"Telegram mesaji gonderilemedi: {code}") from None
-    print("Telegram mesaji gonderildi")
+        raise SystemExit(f"Telegram mesaji onaylanmadi: {code}") from None
+    print(f"Telegram mesaji API tarafindan onaylandi (id={payload['result']['message_id']})")
 
 
 def main():

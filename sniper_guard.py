@@ -7,6 +7,7 @@ MAX_ATR_FRACTION = {
     "yahoo": 0.06,
     "stock": 0.04,
     "forex": 0.015,
+    "gold": 0.03,
 }
 
 
