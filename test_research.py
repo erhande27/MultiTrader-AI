@@ -17,9 +17,11 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
 
     def test_validation_preserves_live_total_drawdown_limit(self):
         cfg = replace(CONFIG, max_total_drawdown=0.03)
-        with patch("research._training_folds", return_value=[({}, {})]), \
-             patch("research.portfolio_backtester.run", return_value={"getiri": 0.0}) as run:
-            research.validate_candidate({}, "breakout", 14400, cfg, 1.5, 2.0)
+        rows = [(i * 14400, 100.0, 101.0, 99.0, 100.0) for i in range(500)]
+        data = {"X": ("stock", [])}
+        with patch("research.portfolio_data", return_value=({"X": ("stock", rows)}, {"X": 0})), \
+             patch("research.portfolio_backtester.run", return_value={"equity_curve": [(None, 1000.0)]}) as run:
+            research.validate_candidate(data, "breakout", 14400, cfg, 1.5, 2.0)
         self.assertEqual(run.call_args.args[1].max_total_drawdown, 0.03)
 
     def test_holdout_preserves_live_total_drawdown_limit(self):
