@@ -1,0 +1,44 @@
+"""Run the existing MultiTrader research pipeline on Dukascopy XAUUSD H1 data.
+
+This is a historical paper simulation only. It does not connect to a broker
+or submit orders. Dukascopy candles are bid-based; costs remain assumptions
+from config.py until the demo broker's exact fee and spread are verified.
+"""
+import sys
+
+import research
+from dukascopy_xauusd_h1_check import load_h1_csv, aggregate_closed_h4
+
+
+def load_hourly(path):
+    """Convert validated UTC H1 candles to market_data's epoch-seconds format."""
+    parsed = load_h1_csv(path)
+    return [(int(stamp.timestamp()), opening, high, low, close)
+            for stamp, opening, high, low, close in parsed]
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python dukascopy_xauusd_paper_backtest.py <csv-path>")
+
+    hourly = load_hourly(sys.argv[1])
+    h4 = aggregate_closed_h4([
+        ( __import__("datetime").datetime.fromtimestamp(row[0], __import__("datetime").timezone.utc),
+          row[1], row[2], row[3], row[4]) for row in hourly
+    ])
+    print("DUKASCOPY XAUUSD HISTORICAL PAPER BACKTEST")
+    print("Mode: READ ONLY DATA / PAPER SIMULATION / NO ORDERS")
+    print("Price basis: Dukascopy BID candles")
+    print("Closed H1 candles:", len(hourly))
+    print("Complete H4 candles:", len(h4))
+    print("Required H4 warm-up:", 220)
+    if len(h4) < 220:
+        raise SystemExit("Insufficient H4 history; no strategy evaluation performed")
+    print("Costs: assumptions from config.py; not verified broker costs")
+    print()
+    report = research.report({"XAUUSD": ("gold", hourly)})
+    print(report)
+
+
+if __name__ == "__main__":
+    main()
