@@ -247,7 +247,7 @@ def report(data):
         reasons = _robust_rejection_reasons(folds)
         lines += ["", "ADAYIN ELENME NEDENLERI:"]
         lines += [f"  - {reason}" for reason in reasons] or ["  - Dayaniklilik puani sifir veya negatif."]
-        return "\\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
     result = evaluate_portfolio(data, name, seconds, "test",
                                 atr_stop=atr_stop, reward_ratio=reward_ratio)
