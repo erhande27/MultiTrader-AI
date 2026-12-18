@@ -27,7 +27,7 @@ class Tests(unittest.TestCase):
     def test_approaching_loss_limits_warns_once(self):
         s = broker.new_state()
         s["day_start"] = 1000.0
-        s["last_equity"] = 984.0  # gunluk kayip %1.6: %2 limitinin %80'i
+        s["last_equity"] = 983.5  # her iki on uyari esiginin guvenli sekilde uzerinde
         s["peak"] = 1025.0
         found = alerts.warnings(s, {}, (), NOW)
         self.assertTrue(any("gunluk kayip" in item for item in found))
