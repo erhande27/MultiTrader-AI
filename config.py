@@ -25,8 +25,8 @@ class Config:
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz
 
     # Yalnizca USD karsiligi pariteler (kur donusumu gerekmesin diye)
-    # Tek piyasa: XAU/USD spot altin. Tum analiz ve testler bu sembole odaklanir.
-    symbols: tuple = (("gold", "XAUUSD=X"),)
+    # Tek piyasa: altin vadeli kontrati (Yahoo GC=F). Tum analiz ve testler bu sembole odaklanir.
+    symbols: tuple = (("gold", "GC=F"),)
 
 
 # VARSAYIM olan maliyetler (komisyon, kayma). Kendi aracinizinkine gore degistirin.
