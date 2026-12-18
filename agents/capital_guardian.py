@@ -17,7 +17,9 @@ def review(state, equity, price, stop, cfg):
 
     entry = price * (1 + cfg.slippage)
     exit_price = stop * (1 - cfg.slippage)
-    loss_per_unit = entry - exit_price + (entry + exit_price) * cfg.fee_rate
+    # Match the sizing formula: a stop can gap through its trigger price.
+    loss_per_unit = (entry - exit_price + entry * cfg.gap_stress_fraction
+                     + (entry + exit_price) * cfg.fee_rate)
     risk_amount = qty * loss_per_unit
     risk_limit = equity * cfg.risk_per_trade
     if risk_amount > risk_limit + max(1e-9, risk_limit * 1e-9):

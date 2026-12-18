@@ -30,7 +30,10 @@ def position_size(equity, cash, price, stop, cfg=CONFIG):
         return 0.0
     entry = price * (1 + cfg.slippage)
     exit_ = stop * (1 - cfg.slippage)
-    loss_per_unit = entry - exit_ + (entry + exit_) * cfg.fee_rate
+    # A stop is not a guaranteed fill. Reserve an additional adverse-gap
+    # scenario when sizing; this is a stress allowance, not a hard loss cap.
+    loss_per_unit = (entry - exit_ + entry * cfg.gap_stress_fraction
+                     + (entry + exit_) * cfg.fee_rate)
     by_risk = equity * cfg.risk_per_trade / loss_per_unit
     by_cap = equity * cfg.max_position_fraction / entry
     by_cash = cash / (entry * (1 + cfg.fee_rate))

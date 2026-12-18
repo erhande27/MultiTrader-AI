@@ -10,6 +10,7 @@ class Config:
     max_total_drawdown: float = 0.05    # toplam dusus siniri: %5
     max_open_positions: int = 3
     max_position_fraction: float = 0.25 # tek islem en fazla bakiyenin %25'i
+    gap_stress_fraction: float = 0.08   # stopun otesinde ek %8 acilis boslugu senaryosu
     fee_rate: float = 0.001
     slippage: float = 0.0005
 
