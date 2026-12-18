@@ -2,6 +2,12 @@
 import json
 import os
 import sys
+
+# GitHub Actions logs may use a legacy locale; keep Turkish/API text UTF-8 safe.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
