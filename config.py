@@ -13,23 +13,19 @@ class Config:
     fee_rate: float = 0.001
     slippage: float = 0.0005
 
-    strategy: str = "ema"               # ema, trend veya breakout
-    timeframe_seconds: int = 3600       # 3600 = 1 saat, 14400 = 4 saat
+    strategy: str = "breakout"          # korunmus altin referans stratejisi
+    timeframe_seconds: int = 14400      # 4 saat
     max_data_age_candles: int = 3       # daha eski veriyle islem yapilmaz
     scan_interval_seconds: int = 300
 
-    atr_stop: float = 2.0               # stop = giris - 2 x ATR
+    atr_stop: float = 2.5               # stop = giris - 2.5 x ATR
     reward_ratio: float = 2.0           # kar al = riskin 2 kati
 
     state_file: str = "state.json"
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz
 
-    # Yalnizca USD karsiligi pariteler (kur donusumu gerekmesin diye)
-    symbols: tuple = (
-        ("yahoo", "BTC-USD"), ("yahoo", "ETH-USD"), ("yahoo", "SOL-USD"),
-        ("stock", "AAPL"), ("stock", "MSFT"), ("stock", "NVDA"),
-        ("forex", "EURUSD=X"), ("forex", "GBPUSD=X"), ("forex", "AUDUSD=X"),
-    )
+    # Yalnizca altin: Yahoo Finance surekli altin vadeli kontrati (spot XAU/USD degildir).
+    symbols: tuple = (("gold", "GC=F"),)
 
 
 # VARSAYIM olan maliyetler (komisyon, kayma). Kendi aracinizinkine gore degistirin.
@@ -38,6 +34,8 @@ COSTS = {
     "yahoo": (0.001, 0.0005),     # Yahoo'dan gelen kripto
     "stock": (0.0001, 0.0005),
     "forex": (0.00002, 0.0001),
+    # Varsayimsal altin maliyetleri; araci kurum spread/komisyonu degildir.
+    "gold": (0.0005, 0.0005),
 }
 
 
