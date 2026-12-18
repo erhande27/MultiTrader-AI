@@ -1,0 +1,23 @@
+name: BiQuote XAUUSD Salt Okunur Kontrol
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  biquote-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Salt okunur BiQuote kontrol testleri
+        run: python -m unittest -v test_biquote_readonly.py
+      - name: XAUUSD fiyatini ve demo hesabi oku
+        run: python biquote_readonly.py
+        env:
+          BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
