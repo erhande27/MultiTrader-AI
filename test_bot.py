@@ -71,7 +71,7 @@ class Tests(unittest.TestCase):
     def test_bot_buys_once_and_stops_out(self):
         rows, s = rising(), broker.new_state(self.cfg)
         self.assertEqual(strategy.analyze(rows[:-1])["action"], "BUY")
-        cfg = replace(self.cfg, symbols=(("crypto", "X"),))
+        cfg = replace(self.cfg, symbols=(("crypto", "X"),), strategy="ema", timeframe_seconds=3600)
         with patch("bot.sniper_guard.review", return_value={"approved": True}), \
              patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
              patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
