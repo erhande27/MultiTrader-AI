@@ -217,7 +217,21 @@ def report(data):
     if not data:
         return "SONUC: veri yok, degerlendirme yapilamadi."
     scores, all_folds = _evaluate_candidates(data)
-    (name, seconds, atr_stop, reward_ratio) = max(scores, key=scores.get)
+    best_key = max(scores, key=scores.get)
+    has_valid_candidate = math.isfinite(scores[best_key])
+    if has_valid_candidate:
+        name, seconds, atr_stop, reward_ratio = best_key
+    else:
+        # No candidate passed. Pick the most active candidate for diagnostics only;
+        # this is explicitly not a strategy selection or deployment recommendation.
+        def diagnostic_rank(item):
+            key, folds = item
+            active = [f for f in folds if f.get("islem", 0) > 0]
+            trade_count = sum(f.get("islem", 0) for f in folds)
+            median_return = sorted(f.get("getiri", 0.0) for f in active)[len(active) // 2] if active else float("-inf")
+            return (len(active), trade_count, median_return)
+        name, seconds, atr_stop, reward_ratio = max(all_folds.items(), key=diagnostic_rank)[0]
+
     lines = ["", "EGITIM bolumu: 3 kronolojik dogrulama penceresi",
              "Adaylar: strateji + zaman dilimi + ATR stop + risk/getiri hedefi",
              "Aday karsilastirmasi (islem yapilmayan pencere zarar sayilmaz):"]
@@ -230,6 +244,19 @@ def report(data):
             f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R "
             f"puan: {shown} | islem {trade_count} | islemli pencere {active_windows}/3"
         )
+    if not has_valid_candidate:
+        lines += ["", "TUM ADAYLARIN ELENME NEDENLERI:"]
+        for (n, t, stop, target), candidate_folds in sorted(all_folds.items()):
+            reasons = _robust_rejection_reasons(candidate_folds)
+            fold_summary = ", ".join(
+                f"{i + 1}. pencere %{fold.get('getiri', 0.0):+.2f}/{fold.get('islem', 0)} islem"
+                for i, fold in enumerate(candidate_folds)
+            ) or "pencere verisi yok"
+            lines.append(
+                f"  {n} {t // 3600}s stop {stop:.1f} ATR: "
+                f"{'; '.join(reasons) if reasons else 'risk ayarli puan sifir veya negatif'} "
+                f"| {fold_summary}"
+            )
     folds = all_folds[(name, seconds, atr_stop, reward_ratio)]
     lines += ["", f"ADAY INCELEMESI: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
               "Uc kronolojik dogrulama penceresi (her biri ayri 1.000 USD sanal portfoy):"]
@@ -243,9 +270,9 @@ def report(data):
             f"maks. dusus {fold['en_buyuk_dusus_%']:.2f}% | "
             f"{trade_text} | risk kilidi {'EVET' if fold.get('kilitlendi') else 'hayir'}"
         )
-    if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
+    if not has_valid_candidate:
+        lines += ["", f"EN AKTIF ADAYIN INCELEMESI (SADECE TESHIS; KAZANAN DEGIL): {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R"]
         reasons = _robust_rejection_reasons(folds)
-        lines += ["", "ADAYIN ELENME NEDENLERI:"]
         lines += [f"  - {reason}" for reason in reasons] or ["  - Dayaniklilik puani sifir veya negatif."]
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
