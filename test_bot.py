@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
     cfg = replace(CONFIG, stop_file="yok-boyle-dosya")
 
     def test_default_universe_is_gold_only(self):
-        self.assertEqual(CONFIG.symbols, (("gold", "GC=F"),))
+        self.assertEqual(CONFIG.symbols, (("gold", "XAUUSD=X"),))
 
     def test_buy_then_sell(self):
         s = broker.new_state(self.cfg)
