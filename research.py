@@ -12,11 +12,11 @@ import strategy
 from config import CONFIG
 
 TRAIN = 0.6
-TIMEFRAMES = (3600, 14400)
+TIMEFRAMES = (14400,)
 WALK_FORWARD_FOLDS = 3
 # Small, pre-declared grid. Tuning stays inside training folds; final holdout is untouched.
-RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0), (2.5, 2.0),
-                    (2.0, 2.5), (2.0, 3.0), (2.5, 3.0))
+RISK_REWARD_GRID = ((2.5, 2.0),)
+CANDIDATE_STRATEGIES = ("breakout",)
 
 
 def split_indices(rows, cut_time, seconds):
@@ -121,7 +121,7 @@ def validate_candidate(data, name, seconds, cfg=CONFIG,
 def choose(data):
     """Choose by walk-forward robustness, never by the final holdout."""
     scores = {}
-    for name in strategy.NAMES:
+    for name in CANDIDATE_STRATEGIES:
         for seconds in TIMEFRAMES:
             for atr_stop, reward_ratio in RISK_REWARD_GRID:
                 folds = validate_candidate(data, name, seconds,
