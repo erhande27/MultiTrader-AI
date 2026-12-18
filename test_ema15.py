@@ -21,7 +21,7 @@ WAVE = [100 + i * 0.05 + 3 * math.sin(i / 6) for i in range(1200)]
 
 class Tests(unittest.TestCase):
     def test_ema_scanner_is_gold_only(self):
-        self.assertEqual(ema15.SYMBOLS, ("XAUUSD=X",))
+        self.assertEqual(ema15.SYMBOLS, ("GC=F",))
 
     def test_indicator_ranges(self):
         closes = [c[4] for c in make(WAVE)]
