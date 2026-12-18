@@ -5,6 +5,29 @@ import research
 
 
 class CommonCalendarSplitTests(unittest.TestCase):
+    def test_walk_forward_folds_compound_one_shared_account(self):
+        points = [
+            (None, 1000.0),
+            (100, 1010.0),
+            (150, 1020.0),
+            (200, 1010.0),
+            (250, 1030.0),
+            (300, 1025.0),
+        ]
+        result = research._shared_fold_metrics(
+            {"equity_curve": points, "islemler": []},
+            [(100, 199), (200, 299), (300, 300)],
+            1000.0,
+        )
+        self.assertEqual(len(result), 3)
+        self.assertAlmostEqual(result[0]["baslangic_bakiye"], 1000.0)
+        self.assertAlmostEqual(result[0]["bitis_bakiye"], 1020.0)
+        self.assertAlmostEqual(result[1]["baslangic_bakiye"], 1020.0)
+        self.assertAlmostEqual(result[1]["bitis_bakiye"], 1030.0)
+        self.assertAlmostEqual(result[2]["baslangic_bakiye"], 1030.0)
+        self.assertAlmostEqual(result[2]["bitis_bakiye"], 1025.0)
+        self.assertTrue(all(fold["ortak_hesap"] for fold in result))
+
     def _rows(self, start, count):
         return [(start + i * 3600, 100.0, 101.0, 99.0, 100.0) for i in range(count)]
 
