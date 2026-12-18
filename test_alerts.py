@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
         s = broker.new_state()
         s["day_start"] = 1000.0
         s["last_equity"] = 984.0  # gunluk kayip %1.6: %2 limitinin %80'i
-        s["peak"] = 1000.0
+        s["peak"] = 1025.0
         found = alerts.warnings(s, {}, (), NOW)
         self.assertTrue(any("gunluk kayip" in item for item in found))
         self.assertTrue(any("toplam dusus" in item for item in found))
