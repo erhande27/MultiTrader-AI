@@ -14,13 +14,12 @@ from config import CONFIG
 TRAIN = 0.6
 TIMEFRAMES = (3600, 14400)
 WALK_FORWARD_FOLDS = 3
-# Small, pre-declared grid. Tuning stays inside training folds; final holdout is untouched.
 RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0), (2.5, 2.0),
                     (2.0, 2.5), (2.0, 3.0), (2.5, 3.0))
 
 
 def split_indices(rows, cut_time, seconds):
-    """Exclude the candle crossing the split from both train and test."""
+    """Exclude the candle crossing the shared calendar split from both parts."""
     train_end = next((i for i, row in enumerate(rows)
                       if row[0] + seconds > cut_time), len(rows))
     test_start = next((i for i, row in enumerate(rows)
@@ -29,23 +28,42 @@ def split_indices(rows, cut_time, seconds):
 
 
 def portfolio_data(data, seconds, part):
-    prepared, starts = {}, {}
+    """Split every asset on one common calendar interval and timestamp."""
+    resampled = {}
     for symbol, (market, candles) in data.items():
         if len(candles) < 500:
             continue
-        cut_time = candles[int(len(candles) * TRAIN)][0]
-        rows = market_data.resample(candles, seconds)
+        rows = market_data.resample(candles, seconds, market=market)
+        if len(rows) >= strategy.MIN_CANDLES:
+            resampled[symbol] = (market, rows)
+
+    if not resampled:
+        return {}, {}
+
+    # Only the overlapping calendar interval can be compared fairly.
+    common_start = max(rows[0][0] for _, rows in resampled.values())
+    common_end = min(rows[-1][0] for _, rows in resampled.values())
+    if common_end <= common_start:
+        return {}, {}
+    cut_time = common_start + (common_end - common_start) * TRAIN
+
+    prepared, starts = {}, {}
+    for symbol, (market, rows) in resampled.items():
+        # Keep pre-overlap candles only as indicator warm-up; clip all traded
+        # observations to the same shared end date.
+        rows = [row for row in rows if row[0] <= common_end]
         train_end, test_start = split_indices(rows, cut_time, seconds)
         if part == "train":
             selected, start = rows[:train_end], 0
-        else:
+        elif part == "test":
             selected, start = rows[:train_end] + rows[test_start:], train_end
+        else:
+            raise ValueError("part must be 'train' or 'test'")
         if len(selected) - start < strategy.MIN_CANDLES:
             continue
         prepared[symbol] = (market, selected)
         starts[symbol] = start
     return prepared, starts
-
 
 
 def _hourly_execution_data(data, prepared, starts, seconds):
@@ -62,6 +80,7 @@ def _hourly_execution_data(data, prepared, starts, seconds):
         if selected:
             execution[symbol] = selected
     return execution
+
 
 def _training_folds(data, seconds, folds=WALK_FORWARD_FOLDS):
     """Build chronological validation windows, retaining prior candles as warm-up."""
@@ -104,8 +123,6 @@ def _robust_score(results):
     if median_return <= 0 or losing_folds > 1:
         return float("-inf")
     score = median_return - 0.5 * worst_drawdown - 1.5 * losing_folds
-    # A candidate with a non-positive robustness score is not deployable,
-    # even when it is merely the least-bad member of the search grid.
     return score if score > 0 else float("-inf")
 
 
@@ -114,8 +131,6 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
     prepared, starts = portfolio_data(data, seconds, part)
     if not prepared:
         return None
-    # Keep the same daily/total risk limits used by the live paper bot.
-    # Disabling the drawdown lock here makes validation unrealistically permissive.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
                       atr_stop=atr_stop, reward_ratio=reward_ratio)
     execution = _hourly_execution_data(data, prepared, starts, seconds)
@@ -129,7 +144,6 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
 def validate_candidate(data, name, seconds, cfg=CONFIG,
                        atr_stop=2.0, reward_ratio=2.0):
     """Evaluate one strategy/risk profile on three training-only folds."""
-    # Preserve the configured live-paper drawdown lock during validation.
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
                       atr_stop=atr_stop, reward_ratio=reward_ratio)
     results = []
@@ -154,14 +168,11 @@ def choose(data):
     return max(scores, key=scores.get), scores
 
 
-
 def _trade_diagnostics(trades, limit=5):
     """Audit exit causes, symbol quality, and losses beyond planned stop risk."""
     if not trades:
         return ["Islem detayi: kapanmis islem yok."]
-    reason_totals = {}
-    symbol_totals = {}
-    gap_trades = []
+    reason_totals, symbol_totals, gap_trades = {}, {}, []
     for trade in trades:
         reason = trade.get("reason", "BILINMIYOR")
         stats = reason_totals.setdefault(reason, {"count": 0, "pnl": 0.0})
@@ -193,7 +204,6 @@ def _trade_diagnostics(trades, limit=5):
             f"  {trade.get('symbol', '?')} | {trade.get('reason', '?')} | "
             f"{trade.get('pnl', 0.0):+.2f} USD | "
             f"R {trade.get('realized_r', 0.0):+.2f} | "
-            f"R {trade.get('realized_r', 0.0):+.2f} | "
             f"planlanan risk {trade.get('planned_risk', 0.0):.2f} USD | "
             f"giris {trade.get('entry', 0.0):.6f} | cikis {trade.get('exit', 0.0):.6f} | "
             f"stop {trade.get('stop', 0.0):.6f} | hedef {trade.get('target', 0.0):.6f} | "
@@ -219,9 +229,10 @@ def report(data):
              "Adaylar: strateji + zaman dilimi + ATR stop + risk/getiri hedefi"]
     for (n, t, stop, target), value in sorted(scores.items(), key=lambda x: -x[1]):
         shown = f"{value:+.2f}" if math.isfinite(value) else "elenmis"
-        lines.append(f"  {n:9} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
+        lines.append(f"  {n:18} {t // 3600}s stop {stop:.1f} ATR hedef {target:.1f}R puan: {shown}")
     if not math.isfinite(scores[name, seconds, atr_stop, reward_ratio]):
-        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
+        return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)),
+                                   "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
     folds = validate_candidate(data, name, seconds,
                                atr_stop=atr_stop, reward_ratio=reward_ratio)
@@ -233,15 +244,13 @@ def report(data):
                                 atr_stop=atr_stop, reward_ratio=reward_ratio)
     if result is None:
         return "\n".join(lines + ["", "TEST bolumu: yetersiz veri.", "SONUC: DEGERLENDIRILEMEDI."])
-    lines += [
-        "", "SON TEST (secimde kullanilmadi) - TEK ORTAK 1.000 USD PORTFOY",
-        f"Varlik sayisi: {result['sembol_sayisi']}",
-        f"Bot son bakiye: {result['son_bakiye']:.2f} USD ({result['getiri']:+.2f}%)",
-        f"Esit agirlikli al-tut: {result['al_tut_bakiye']:.2f} USD ({result['al_tut_getiri']:+.2f}%)",
-        f"Islem: {result['islem']} | Kazanma: {result['kazanma_%']:.1f}% | En buyuk dusus: {result['en_buyuk_dusus_%']:.2f}%",
-        f"En fazla ayni anda acik pozisyon: {result['max_acik_pozisyon']}",
-        "", "Sembol bazinda kapanmis islemlerin net K/Z katkisi:"
-    ]
+    lines += ["", "SON TEST (secimde kullanilmadi) - TEK ORTAK 1.000 USD PORTFOY",
+              f"Varlik sayisi: {result['sembol_sayisi']}",
+              f"Bot son bakiye: {result['son_bakiye']:.2f} USD ({result['getiri']:+.2f}%)",
+              f"Esit agirlikli al-tut: {result['al_tut_bakiye']:.2f} USD ({result['al_tut_getiri']:+.2f}%)",
+              f"Islem: {result['islem']} | Kazanma: {result['kazanma_%']:.1f}% | En buyuk dusus: {result['en_buyuk_dusus_%']:.2f}%",
+              f"En fazla ayni anda acik pozisyon: {result['max_acik_pozisyon']}",
+              "", "Sembol bazinda kapanmis islemlerin net K/Z katkisi:"]
     for symbol, pnl in sorted(result["sembol_pnl"].items()):
         lines.append(f"  {symbol:10} {pnl:+.2f} USD")
     lines += ["", "ISLEM SEVIYESINDE ZARAR/KAR INCELEMESI:"]
