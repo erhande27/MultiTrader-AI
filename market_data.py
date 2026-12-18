@@ -2,6 +2,8 @@
 import logging
 import math
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 log = logging.getLogger(__name__)
 _exchange = None
@@ -40,37 +42,77 @@ def fetch(market, symbol, limit=1000):
         return []
 
 
-def resample(candles, seconds):
-    """1 saatlik mumlari daha uzun mumlara birlestirir.
+def _aggregate(start, rows):
+    return (start, rows[0][1], max(row[2] for row in rows),
+            min(row[3] for row in rows), rows[-1][4])
 
-    Son ust-zaman-dilimi mumu kendi zaman araligi tamamen kapanmadan
-    kullanilmaz. Aksi halde 4 saatlik strateji, ornegin yalnizca 1-3
-    saatlik son parcayi tam bir 4 saatlik mum sanabilir.
-    """
-    if seconds == 3600:
-        return candles
-    if seconds < 3600 or seconds % 3600:
-        raise ValueError("seconds, 3600'un pozitif kati olmalidir")
-    if not candles:
-        return []
 
+def _resample_continuous(candles, hours, seconds):
+    """Require a complete, consecutive set of hourly bars in each UTC bucket."""
     groups = {}
     for row in candles:
         start = row[0] - row[0] % seconds
         groups.setdefault(start, []).append(row)
 
     out = []
-    last_start = max(groups)
     for start, rows in sorted(groups.items()):
-        # The source rows are hourly and timestamped at candle open.
-        # Do not expose a trailing aggregate until its full interval elapsed.
-        if start == last_start and rows[-1][0] + 3600 < start + seconds:
+        rows = sorted(rows)
+        expected = [start + i * 3600 for i in range(hours)]
+        if [row[0] for row in rows] != expected:
             continue
-        out.append((start, rows[0][1],
-                    max(row[2] for row in rows),
-                    min(row[3] for row in rows),
-                    rows[-1][4]))
+        out.append(_aggregate(start, rows))
     return out
+
+
+def _resample_stock_sessions(candles, hours):
+    """Build full N-hour blocks within each New York trading session.
+
+    US stocks do not trade 24/7. UTC-aligned buckets create partial candles
+    around the regular-session open/close and distort ATR. Group by local
+    exchange date, then retain only complete consecutive hourly blocks.
+    """
+    zone = ZoneInfo("America/New_York")
+    sessions = {}
+    for row in candles:
+        session_date = datetime.fromtimestamp(row[0], zone).date()
+        sessions.setdefault(session_date, []).append(row)
+
+    out = []
+    for _, rows in sorted(sessions.items()):
+        rows = sorted(rows)
+        run = []
+        runs = []
+        for row in rows:
+            if run and row[0] != run[-1][0] + 3600:
+                runs.append(run)
+                run = []
+            run.append(row)
+        if run:
+            runs.append(run)
+
+        for contiguous in runs:
+            # Incomplete tails (normally the final 3 bars of a 6.5-hour
+            # US session) are deliberately discarded, never promoted to 4h.
+            for offset in range(0, len(contiguous) - hours + 1, hours):
+                block = contiguous[offset:offset + hours]
+                if len(block) == hours:
+                    out.append(_aggregate(block[0][0], block))
+    return sorted(out)
+
+
+def resample(candles, seconds, market=None):
+    """Aggregate complete hourly bars without manufacturing partial candles."""
+    if seconds == 3600:
+        return list(candles)
+    if seconds < 3600 or seconds % 3600:
+        raise ValueError("seconds, 3600'un pozitif kati olmalidir")
+    if not candles:
+        return []
+
+    hours = seconds // 3600
+    if market == "stock":
+        return _resample_stock_sessions(candles, hours)
+    return _resample_continuous(candles, hours, seconds)
 
 
 def demo(seed, count=1500, now=None):

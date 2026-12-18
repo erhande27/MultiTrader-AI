@@ -1,7 +1,8 @@
 """Shared-cash portfolio backtest across all configured markets.
 
-Signals use only candles that closed before the current candle. All symbols
-share one broker state, one cash balance, and one set of portfolio risk limits.
+Signals are evaluated only at completed strategy-timeframe boundaries. Position
+stops and targets are checked on the underlying hourly candles, so a 4h signal
+cannot hide an earlier intrabar stop/target event.
 """
 import broker
 import guards
@@ -33,50 +34,78 @@ def buy_and_hold(data, starts, cfg=CONFIG):
     return total
 
 
-def run(data, cfg=CONFIG, starts=None):
-    """Run every asset through one shared $ portfolio; starts preserve warm-up history."""
+def run(data, cfg=CONFIG, starts=None, execution_data=None):
+    """Run a shared-cash portfolio.
+
+    `data` contains strategy-timeframe candles. Optional `execution_data`
+    contains hourly candles for stop/target execution. If omitted, strategy
+    candles are also used for execution (backward-compatible fallback).
+    """
     starts = starts or {}
     state = broker.new_state(cfg)
     histories = {symbol: rows[:starts.get(symbol, 0)] for symbol, (_, rows) in data.items()}
-    timeline = {}
+    strategy_timeline = {}
+    execution_timeline = {}
     markets = {}
+
     for symbol, (market, rows) in data.items():
         markets[symbol] = market
         for candle in rows[starts.get(symbol, 0):]:
-            timeline.setdefault(candle[0], {})[symbol] = candle
+            strategy_timeline.setdefault(candle[0], {})[symbol] = candle
+
+        fills = (execution_data or {}).get(symbol)
+        if fills is None:
+            fills = rows[starts.get(symbol, 0):]
+        for candle in fills:
+            execution_timeline.setdefault(candle[0], {})[symbol] = candle
 
     curve = [cfg.starting_capital]
+    equity_curve = [(None, cfg.starting_capital)]
     max_positions = 0
-    for timestamp in sorted(timeline):
-        current = timeline[timestamp]
+    timestamps = sorted(set(strategy_timeline) | set(execution_timeline))
+
+    for timestamp in timestamps:
+        strategy_current = strategy_timeline.get(timestamp, {})
+        execution_current = execution_timeline.get(timestamp, {})
         candidates = []
 
-        # First manage existing positions. The signal sees only prior candles.
-        for symbol, candle in current.items():
+        # Strategy decisions occur only at strategy-timeframe boundaries.
+        # They use history strictly before the current aggregate candle.
+        for symbol, candle in strategy_current.items():
             history = histories[symbol]
             signal = strategy.analyze(history[-strategy.WINDOW:], cfg.strategy) if history else {
                 "action": "HOLD", "atr": 0.0, "score": 0.0
             }
             position = state["positions"].get(symbol)
-            market_cfg = for_market(cfg, markets[symbol])
-            if position:
-                hit = None
-                if signal["action"] == "SELL":
-                    hit = (candle[1], "TREND_DONDU")
-                else:
-                    hit = broker.exit_price(position, candle)
-                if hit:
-                    broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
-                    state["cooldown"][symbol] = timestamp
-                else:
-                    position["last_price"] = candle[4]
-            elif signal["action"] == "BUY":
+            if position and signal["action"] == "SELL":
+                execution_candle = execution_current.get(symbol, candle)
+                broker.sell(state, symbol, execution_candle[1], "TREND_DONDU",
+                            timestamp, for_market(cfg, markets[symbol]))
+                state["cooldown"][symbol] = timestamp
+            elif not position and signal["action"] == "BUY":
                 candidates.append((signal["score"], symbol, candle, signal))
+
+        # First manage positions that existed before this timestamp on the
+        # finer execution candles. A gap is filled at the hourly open; an
+        # intrabar touch is filled at the stop/target, not the later 4h open.
+        for symbol, candle in execution_current.items():
+            position = state["positions"].get(symbol)
+            if not position:
+                continue
+            position.setdefault("hourly_path", []).append(candle)
+            hit = broker.exit_price(position, candle)
+            if hit:
+                broker.sell(state, symbol, hit[0], hit[1], timestamp,
+                            for_market(cfg, markets[symbol]))
+                state["cooldown"][symbol] = timestamp
+            else:
+                position["last_price"] = candle[4]
 
         total = broker.equity(state)
         risk_manager.update_limits(state, total, day_of(timestamp), cfg)
 
-        # Best-scoring candidates compete for the same cash and position slots.
+        newly_opened = set()
+        # Candidates compete for shared cash and position slots.
         for _, symbol, candle, signal in sorted(candidates, reverse=True):
             if symbol in state["positions"]:
                 continue
@@ -92,45 +121,59 @@ def run(data, cfg=CONFIG, starts=None):
                 continue
             market_cfg = for_market(cfg, markets[symbol])
             history = histories[symbol][-strategy.WINDOW:]
-
-            # Match the live paper bot: Sniper, Forvet and Defans must all approve.
             guard = sniper_guard.review(history, markets[symbol], market_cfg, signal)
             if not guard["approved"]:
                 continue
-
             attack = opportunity_hunter.review(history, signal, market_cfg)
             if not attack["approved"]:
                 continue
-
             stop = candle[1] - market_cfg.atr_stop * signal["atr"]
-            defense = capital_guardian.review(
-                state, total, candle[1], stop, market_cfg
-            )
+            defense = capital_guardian.review(state, total, candle[1], stop, market_cfg)
             if not defense["approved"]:
                 continue
-
             position = broker.buy(state, symbol, candle[1], signal["atr"],
                                   timestamp, market_cfg)
             if position:
+                newly_opened.add(symbol)
                 max_positions = max(max_positions, len(state["positions"]))
 
-        # Current candle becomes history only after all decisions at this timestamp.
-        for symbol, candle in current.items():
+        # The first hourly candle begins at the strategy candle's open. Check
+        # newly opened positions against its post-entry range as well.
+        for symbol in newly_opened:
+            candle = execution_current.get(symbol)
+            if candle is None:
+                continue
+            position = state["positions"].get(symbol)
+            if not position:
+                continue
+            position.setdefault("hourly_path", []).append(candle)
+            hit = broker.exit_price(position, candle)
+            if hit:
+                broker.sell(state, symbol, hit[0], hit[1], timestamp,
+                            for_market(cfg, markets[symbol]))
+                state["cooldown"][symbol] = timestamp
+            else:
+                position["last_price"] = candle[4]
+
+        # Current aggregate candle is appended only after decisions at its open;
+        # it becomes usable signal history at the next strategy boundary.
+        for symbol, candle in strategy_current.items():
             histories[symbol].append(candle)
-            if symbol in state["positions"]:
-                state["positions"][symbol]["last_price"] = candle[4]
 
         total = broker.equity(state)
         risk_manager.update_limits(state, total, day_of(timestamp), cfg)
         curve.append(total)
+        equity_curve.append((timestamp, total))
 
-    # Liquidate at each asset's last observed close for a conservative realized result.
-    last_time = max(timeline) if timeline else 0
+    # Liquidate at the last observed execution close.
+    last_time = max(timestamps) if timestamps else 0
     for symbol in list(state["positions"]):
         position = state["positions"][symbol]
         broker.sell(state, symbol, position["last_price"], "TEST_SONU",
                     last_time, for_market(cfg, markets[symbol]))
     curve.append(broker.equity(state))
+    if timestamps:
+        equity_curve.append((last_time, broker.equity(state)))
 
     peak, drawdown = curve[0], 0.0
     for value in curve:
@@ -142,17 +185,18 @@ def run(data, cfg=CONFIG, starts=None):
     for trade in trades:
         pnl_by_symbol[trade["symbol"]] += trade["pnl"]
 
+    baseline = buy_and_hold(data, starts, cfg)
     return {
         "son_bakiye": round(broker.equity(state), 2),
         "getiri": (broker.equity(state) / cfg.starting_capital - 1) * 100,
-        "al_tut_bakiye": round(buy_and_hold(data, starts, cfg), 2),
-        "al_tut_getiri": (buy_and_hold(data, starts, cfg) / cfg.starting_capital - 1) * 100,
+        "al_tut_bakiye": round(baseline, 2),
+        "al_tut_getiri": (baseline / cfg.starting_capital - 1) * 100,
         "islem": len(trades),
         "kazanma_%": round(100 * sum(t["pnl"] > 0 for t in trades) / len(trades), 1) if trades else 0.0,
         "en_buyuk_dusus_%": round(100 * drawdown, 2),
         "kilitlendi": state["halted"],
         "max_acik_pozisyon": max_positions,
         "sembol_pnl": {s: round(v, 2) for s, v in pnl_by_symbol.items()},
-        # Preserve auditable closed-trade detail for post-run diagnosis.
         "islemler": [dict(trade) for trade in trades],
+        "equity_curve": equity_curve,
     }
