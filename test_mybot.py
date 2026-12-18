@@ -47,7 +47,7 @@ class Tests(unittest.TestCase):
             del lab.STRATEGIES["deneme"]
         self.assertTrue(events)
         self.assertIn(symbol, state["positions"])
-        self.assertIn("BTC-USD", panel.render([("deneme", state)]))
+        self.assertIn(symbol, panel.render([("deneme", state)]))
 
 
 if __name__ == "__main__":
