@@ -29,9 +29,11 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
             research.evaluate_portfolio({}, "breakout", 14400, "test", cfg, 1.5, 2.0)
         self.assertEqual(run.call_args.args[1].max_total_drawdown, 0.04)
 
-    def test_grid_contains_distinct_predeclared_profiles(self):
-        self.assertEqual(len(research.RISK_REWARD_GRID), 6)
-        self.assertEqual(len(set(research.RISK_REWARD_GRID)), 6)
+    def test_research_is_locked_to_preserved_gold_reference(self):
+        self.assertEqual(CONFIG.symbols, (("gold", "GC=F"),))
+        self.assertEqual(research.CANDIDATE_STRATEGIES, ("breakout",))
+        self.assertEqual(research.TIMEFRAMES, (14400,))
+        self.assertEqual(research.RISK_REWARD_GRID, ((2.5, 2.0),))
 
     def test_accepts_only_positive_robustness_score(self):
         results = [
