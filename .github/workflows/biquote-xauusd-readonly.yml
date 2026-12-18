@@ -11,6 +11,7 @@ on:
       - "dukascopy_xauusd_history_check.py"
       - "dukascopy_xauusd_h1_check.py"
       - "dukascopy_xauusd_paper_backtest.py"
+      - "research.py"
       - "market_data.py"
       - "test_bot.py"
       - "test_biquote_readonly.py"
