@@ -25,11 +25,8 @@ class Config:
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz
 
     # Yalnizca USD karsiligi pariteler (kur donusumu gerekmesin diye)
-    symbols: tuple = (
-        ("yahoo", "BTC-USD"), ("yahoo", "ETH-USD"), ("yahoo", "SOL-USD"),
-        ("stock", "AAPL"), ("stock", "MSFT"), ("stock", "NVDA"),
-        ("forex", "EURUSD=X"), ("forex", "GBPUSD=X"), ("forex", "AUDUSD=X"),
-    )
+    # Tek piyasa: XAU/USD spot altin. Tum analiz ve testler bu sembole odaklanir.
+    symbols: tuple = (("gold", "XAUUSD=X"),)
 
 
 # VARSAYIM olan maliyetler (komisyon, kayma). Kendi aracinizinkine gore degistirin.
@@ -38,6 +35,8 @@ COSTS = {
     "yahoo": (0.001, 0.0005),     # Yahoo'dan gelen kripto
     "stock": (0.0001, 0.0005),
     "forex": (0.00002, 0.0001),
+    # Varsayimsal XAU/USD maliyetleri; araci kurumun gercek spread/komisyonuyla kalibre edilmelidir.
+    "gold": (0.0005, 0.0005),
 }
 
 
