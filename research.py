@@ -205,7 +205,9 @@ def validate_candidate(data, name, seconds, cfg=CONFIG,
     if not prepared:
         return []
 
-    common_start = max(rows[starts[symbol]][0] for symbol, (_, rows) in prepared.items())
+    # Keep the shared calendar boundary fixed. Each market may have its
+    # next tradable candle later (for example, a stock after the close), but
+    # none may begin trading before this common boundary.
     common_end = min(rows[-1][0] for _, rows in prepared.values())
     if common_end <= common_start:
         return []
