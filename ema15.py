@@ -22,7 +22,7 @@ EMA_PERIOD = 200
 RSI_PERIOD = 14
 SIGNAL_PERIOD = 14
 REWARD = 2.0
-SYMBOLS = ("XAUUSD=X",)  # tum ek EMA/RSI taramasi yalnizca altin
+SYMBOLS = ("GC=F",)  # tum ek EMA/RSI taramasi yalnizca altin
 MIN_STOP = 0.002    # stop mesafesi %0.2'den darsa masraf riski yutar: atla
 MAX_STOP = 0.03     # %3'ten genisse boyut cok kuculur: atla
 WARMUP = EMA_PERIOD + RSI_PERIOD + SIGNAL_PERIOD
