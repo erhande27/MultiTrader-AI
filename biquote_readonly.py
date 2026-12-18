@@ -32,6 +32,11 @@ def main():
     key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
     if not key:
         raise SystemExit("BIQUOTE_DEMO_KEY secret is missing")
+        print("Secret uzunluğu:", len(key))
+print("Başında JSON işareti var mı:", key.startswith("{"))
+print("İçinde accountKey metni var mı:", "accountKey" in key)
+print("İçinde accountId metni var mı:", "accountId" in key)
+print("İçinde Türkçe ı var mı:", "\u0131" in key)
     try:
         # HTTP header values must be Latin-1 encodable. Never print the key.
         key.encode("latin-1")
