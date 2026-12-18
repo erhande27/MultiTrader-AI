@@ -32,16 +32,22 @@ def main():
     key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
     if not key:
         raise SystemExit("BIQUOTE_DEMO_KEY secret is missing")
+    try:
+        # HTTP header values must be Latin-1 encodable. Validate without
+        # ever printing or exposing the secret itself.
+        key.encode("latin-1")
+    except UnicodeEncodeError:
+        raise SystemExit("BIQUOTE_DEMO_KEY contains unsupported characters; recreate the demo key using ASCII characters.") from None
 
     try:
         quote = get_json("/api/XAUUSD")
         account_result = get_json("/api/demo/account", key)
-    except (HTTPError, URLError, TimeoutError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
-        # Never print request headers or secret values.
+    except Exception as exc:
+        # Never print exception text: it may contain non-ASCII data or request details.
         code = getattr(exc, "code", None)
         if code:
             raise SystemExit(f"BiQuote read-only check failed: HTTP {code}") from None
-        raise SystemExit(f"BiQuote read-only check failed: {type(exc).__name__}: {exc}") from None
+        raise SystemExit(f"BiQuote read-only check failed: {type(exc).__name__} (details suppressed)") from None
 
     account = account_result.get("account", account_result)
     print("BIQUOTE READ-ONLY CHECK")
