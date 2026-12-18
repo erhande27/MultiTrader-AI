@@ -10,10 +10,12 @@ on:
       - "biquote_readonly.py"
       - "dukascopy_xauusd_history_check.py"
       - "dukascopy_xauusd_h1_check.py"
+      - "dukascopy_xauusd_paper_backtest.py"
       - "market_data.py"
       - "test_biquote_readonly.py"
       - "test_dukascopy_xauusd_history_check.py"
       - "test_dukascopy_xauusd_h1_check.py"
+      - "test_dukascopy_xauusd_paper_backtest.py"
       - "test_market_data.py"
 
 permissions:
@@ -22,7 +24,7 @@ permissions:
 jobs:
   biquote-readonly:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +34,7 @@ jobs:
         with:
           node-version: "22"
       - name: Salt okunur BiQuote, Dukascopy ve veri birlestirme testleri
-        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py test_market_data.py
+        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py test_dukascopy_xauusd_paper_backtest.py test_market_data.py
       - name: XAUUSD fiyatini ve demo hesabi oku
         run: python biquote_readonly.py
         env:
@@ -57,3 +59,13 @@ jobs:
           CSV_PATH="/tmp/dukascopy-h1/xauusd-h1-bid-${FROM_DATE}-${TO_DATE}.csv"
           test -s "$CSV_PATH"
           python dukascopy_xauusd_h1_check.py "$CSV_PATH"
+      - name: Uc yillik Dukascopy H1 verisiyle gecmis paper backtest
+        run: |
+          set -euo pipefail
+          FROM_DATE="$(date -u -d '3 years ago' +%F)"
+          TO_DATE="$(date -u +%F)"
+          mkdir -p /tmp/dukascopy-h1-3y
+          npx --yes dukascopy-node@1.52.0 -i xauusd -from "$FROM_DATE" -to "$TO_DATE" -t h1 -f csv --directory /tmp/dukascopy-h1-3y
+          CSV_PATH="/tmp/dukascopy-h1-3y/xauusd-h1-bid-${FROM_DATE}-${TO_DATE}.csv"
+          test -s "$CSV_PATH"
+          python dukascopy_xauusd_paper_backtest.py "$CSV_PATH"
