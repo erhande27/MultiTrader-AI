@@ -1,0 +1,34 @@
+name: OKX XAUT Demo Al-Sat Testi
+
+on:
+  workflow_dispatch:
+    inputs:
+      onay:
+        description: "Yalnizca OKX DEMO hesabinda 0.001 XAUT al-sat testi icin EVET yaz"
+        required: true
+        type: string
+        default: "HAYIR"
+
+permissions:
+  contents: read
+
+jobs:
+  xaut-demo-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: XAUT demo guvenlik ve birim testleri
+        run: python -m unittest -v test_okxgolddemo.py
+      - name: XAUT demo al-sat islemini gerceklestir
+        run: python okxgolddemo.py
+        env:
+          ONAY: ${{ inputs.onay }}
+          OKX_BASE: https://tr.okx.com
+          OKX_API_KEY: ${{ secrets.OKX_API_KEY }}
+          OKX_API_SECRET: ${{ secrets.OKX_API_SECRET }}
+          OKX_API_PASSPHRASE: ${{ secrets.OKX_API_PASSPHRASE }}
