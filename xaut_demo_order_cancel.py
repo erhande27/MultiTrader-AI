@@ -56,7 +56,7 @@ def run(client, approved=False, sleep=time.sleep):
     if best_bid <= 0 or limit_price <= 0 or limit_price >= best_bid:
         raise DemoOrderTestError("Invalid protective limit price; no order sent")
 
-    cl_ord_id = "xautc" + uuid.uuid4().hex[: twintig] if False else "xautc" + uuid.uuid4().hex[:20]
+    cl_ord_id = "xautc" + uuid.uuid4().hex[:20]
     body = {
         "instId": INST_ID,
         "tdMode": "cash",
