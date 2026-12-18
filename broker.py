@@ -49,10 +49,13 @@ def buy(state, symbol, price, atr, candle_time, cfg=CONFIG):
     state["cash"] -= qty * fill + fee
     stop_fill = stop * (1 - cfg.slippage)
     planned_risk = qty * (fill - stop_fill + (fill + stop_fill) * cfg.fee_rate)
+    gap_stress_risk = qty * (fill - stop_fill + fill * cfg.gap_stress_fraction
+                             + (fill + stop_fill) * cfg.fee_rate)
     state["positions"][symbol] = {
         "qty": qty, "entry": fill, "fee": fee, "stop": stop,
         "target": price + cfg.reward_ratio * (price - stop),
         "planned_risk": planned_risk,
+        "gap_stress_risk": gap_stress_risk,
         "last_price": price, "opened": candle_time, "checked": candle_time}
     state["last_entry"][symbol] = candle_time
     return state["positions"][symbol]
@@ -69,6 +72,7 @@ def sell(state, symbol, price, reason, when, cfg=CONFIG):
     trade = {"symbol": symbol, "entry": p["entry"], "exit": fill, "qty": p["qty"],
              "stop": p["stop"], "target": p["target"],
              "planned_risk": p.get("planned_risk", 0.0),
+             "gap_stress_risk": p.get("gap_stress_risk", 0.0),
              "realized_r": pnl / p["planned_risk"] if p.get("planned_risk", 0.0) > 0 else 0.0,
              "stop_gap_pct": stop_gap_pct, "pnl": pnl,
              "reason": reason, "opened": p["opened"], "closed": when}
