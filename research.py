@@ -1,7 +1,7 @@
 """
 Robust strategy selection using three chronological folds inside the training window.
 The final holdout remains untouched until the selected candidate is evaluated once.
-All folds use a fresh shared-cash paper portfolio.
+All validation folds are measured from one continuous shared-cash paper portfolio.
 """
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -142,19 +142,85 @@ def evaluate_portfolio(data, name, seconds, part, cfg=CONFIG,
     return result
 
 
+def _shared_fold_metrics(result, boundaries, starting_capital):
+    """Measure chronological folds from one continuous equity curve."""
+    points = result.get("equity_curve", [])
+
+    def before(timestamp):
+        values = [equity for stamp, equity in points
+                  if stamp is not None and stamp < timestamp]
+        return values[-1] if values else starting_capital
+
+    def through(timestamp):
+        values = [equity for stamp, equity in points
+                  if stamp is not None and stamp <= timestamp]
+        return values[-1] if values else starting_capital
+
+    trades = result.get("islemler", [])
+    folds = []
+    for start, end in boundaries:
+        start_equity = before(start)
+        end_equity = through(end)
+        curve = [start_equity] + [equity for stamp, equity in points
+                                  if stamp is not None and start <= stamp <= end]
+        peak, drawdown = start_equity, 0.0
+        for equity in curve:
+            peak = max(peak, equity)
+            if peak > 0:
+                drawdown = max(drawdown, (peak - equity) / peak)
+        opened = sum(start <= trade.get("opened", -1) <= end for trade in trades)
+        folds.append({
+            "son_bakiye": end_equity,
+            "getiri": (end_equity / start_equity - 1) * 100 if start_equity > 0 else -100.0,
+            "en_buyuk_dusus_%": round(drawdown * 100, 2),
+            "islem": opened,
+            "baslangic_bakiye": start_equity,
+            "bitis_bakiye": end_equity,
+            "ortak_hesap": True,
+        })
+    return folds
+
+
 def validate_candidate(data, name, seconds, cfg=CONFIG,
                        atr_stop=2.0, reward_ratio=2.0):
-    """Evaluate one strategy/risk profile on three training-only folds."""
+    """Validate three folds on one uninterrupted shared-cash account."""
+    training, _ = portfolio_data(data, seconds, "train")
+    training = {s: (m, rows) for s, (m, rows) in training.items() if len(rows) > 220}
+    if not training:
+        return []
+
+    common_start = max(rows[220][0] for _, rows in training.values())
+    common_end = min(rows[-1][0] for _, rows in training.values())
+    if common_end <= common_start:
+        return []
+
+    prepared, starts = {}, {}
+    for symbol, (market, rows) in training.items():
+        clipped = [row for row in rows if row[0] <= common_end]
+        start = next((i for i, row in enumerate(clipped) if row[0] >= common_start), len(clipped))
+        if len(clipped) - start < strategy.MIN_CANDLES:
+            continue
+        prepared[symbol] = (market, clipped)
+        starts[symbol] = start
+    if not prepared:
+        return []
+
+    common_start = max(rows[starts[symbol]][0] for symbol, (_, rows) in prepared.items())
+    common_end = min(rows[-1][0] for _, rows in prepared.values())
+    if common_end <= common_start:
+        return []
+    width = (common_end - common_start + 1) / WALK_FORWARD_FOLDS
+    boundaries = []
+    for fold in range(WALK_FORWARD_FOLDS):
+        start = int(common_start + fold * width)
+        end = common_end if fold == WALK_FORWARD_FOLDS - 1 else int(common_start + (fold + 1) * width) - 1
+        boundaries.append((start, end))
+
     run_cfg = replace(cfg, strategy=name, timeframe_seconds=seconds,
                       atr_stop=atr_stop, reward_ratio=reward_ratio)
-    results = []
-    for prepared, starts in _training_folds(data, seconds):
-        execution = _hourly_execution_data(data, prepared, starts, seconds)
-        results.append(portfolio_backtester.run(
-            prepared, run_cfg, starts, execution_data=execution
-        ))
-    return results
-
+    execution = _hourly_execution_data(data, prepared, starts, seconds)
+    result = portfolio_backtester.run(prepared, run_cfg, starts, execution_data=execution)
+    return _shared_fold_metrics(result, boundaries, run_cfg.starting_capital)
 
 def choose(data):
     """Choose by walk-forward robustness, never by the final holdout."""
@@ -249,9 +315,9 @@ def report(data):
     folds = validate_candidate(data, name, seconds,
                                atr_stop=atr_stop, reward_ratio=reward_ratio)
     lines += ["", f"SECILEN: {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R",
-              "Dogrulama pencereleri (her biri ayri 1.000 USD sanal portfoy):"]
+              "Dogrulama pencereleri (tek 1.000 USD hesap; bakiye ve pozisyonlar pencereler arasinda tasinir):"]
     for i, fold in enumerate(folds, 1):
-        lines.append(f"  Pencere {i}: {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | islem {fold['islem']}")
+        lines.append(f"  Pencere {i}: {fold['baslangic_bakiye']:.2f} -> {fold['bitis_bakiye']:.2f} USD | {fold['getiri']:+.2f}% | dusus {fold['en_buyuk_dusus_%']:.2f}% | acilan islem {fold['islem']}")
     result = evaluate_portfolio(data, name, seconds, "test",
                                 atr_stop=atr_stop, reward_ratio=reward_ratio)
     if result is None:
