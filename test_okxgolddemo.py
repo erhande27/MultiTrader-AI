@@ -62,6 +62,16 @@ class Tests(unittest.TestCase):
         self.assertTrue(any("ALIM DOLDU" in line for line in lines))
         self.assertTrue(any("SATIS DOLDU" in line for line in lines))
 
+    def test_preexisting_xaut_is_never_sold(self):
+        client = FakeClient(available_xaut="0.005")
+        ok, lines = okxgolddemo.run_round_trip(client, sleep=lambda _: None, now=124)
+        self.assertTrue(ok)
+        self.assertEqual(client.sent, [
+            ("buy", Decimal("0.001")),
+            ("sell", Decimal("0.001")),
+        ])
+        self.assertEqual(client.xaut, Decimal("0.005"))
+
     def test_live_account_is_blocked_before_any_order(self):
         client = FakeClient()
         client.demo = False
