@@ -75,6 +75,7 @@ def sell(state, symbol, price, reason, when, cfg=CONFIG):
              "gap_stress_risk": p.get("gap_stress_risk", 0.0),
              "realized_r": pnl / p["planned_risk"] if p.get("planned_risk", 0.0) > 0 else 0.0,
              "stop_gap_pct": stop_gap_pct, "pnl": pnl,
+             "hourly_path": list(p.get("hourly_path", [])),
              "reason": reason, "opened": p["opened"], "closed": when}
     state["trades"].append(trade)
     return trade
