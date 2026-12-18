@@ -26,10 +26,13 @@ def get_json(path, demo_key=None):
         if response.status != 200:
             raise RuntimeError(f"BiQuote returned HTTP {response.status}")
         return json.loads(response.read().decode("utf-8"))
-
-
 def main():
     key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
+        print("Secret uzunluğu:", len(key))
+    print("Başında JSON işareti var mı:", key.startswith("{"))
+    print("İçinde accountKey metni var mı:", "accountKey" in key)
+    print("İçinde accountId metni var mı:", "accountId" in key)
+    print("İçinde Türkçe ı var mı:", "\u0131" in key)
     if not key:
         raise SystemExit("BIQUOTE_DEMO_KEY secret is missing")
         print("Secret uzunluğu:", len(key))
