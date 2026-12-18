@@ -52,6 +52,7 @@ def run_round_trip(client, sleep=time.sleep, now=None):
         raise DemoTradeError("Fiyat veya minimum emir miktari uygun degil")
     required_usdt = price * size * FEE_BUFFER
     available_usdt = Decimal(str(client.available("USDT")))
+    baseline_xaut = Decimal(str(client.available("XAUT")))
     if available_usdt < required_usdt:
         raise DemoTradeError(
             f"Yetersiz demo USDT: gerekli yaklasik {required_usdt}, mevcut {available_usdt}"
@@ -77,7 +78,9 @@ def run_round_trip(client, sleep=time.sleep, now=None):
 
     # Komisyonun hangi para biriminden kesildigine guvenmeden, OKX'in
     # bildirdigi kullanilabilir XAUT bakiyesini esas al.
-    sellable = floor_to(Decimal(str(client.available("XAUT"))), lot_size)
+    current_xaut = Decimal(str(client.available("XAUT")))
+    # Never consume XAUT that existed before this test began.
+    sellable = floor_to(max(current_xaut - baseline_xaut, Decimal("0")), lot_size)
     if sellable < min_size:
         lines.append(
             f"SATIS GONDERILMEDI: Kullanilabilir XAUT {sellable}; "
@@ -100,9 +103,10 @@ def run_round_trip(client, sleep=time.sleep, now=None):
         f"SATIS DOLDU: {filled_sell} XAUT | ortalama fiyat: {sold.get('avgPx', 'bilinmiyor')}"
     )
     remaining = Decimal(str(client.available("XAUT")))
-    lines.append(f"Son kullanilabilir XAUT: {remaining}")
+    test_remainder = max(remaining - baseline_xaut, Decimal("0"))
+    lines.append(f"Son kullanilabilir XAUT: {remaining} (testten kalan: {test_remainder})")
     lines.append("NOT: Komisyon ve fiyat kaymasi nedeniyle USDT bakiyesi azalabilir.")
-    return remaining < min_size, lines
+    return test_remainder < min_size, lines
 
 
 def main():
