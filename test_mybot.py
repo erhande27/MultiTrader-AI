@@ -41,11 +41,12 @@ class Tests(unittest.TestCase):
             state = broker.new_state(mybot.CFG)
             with patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
                  patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
-                events = mybot.step(state, "deneme", {"BTC-USD": rows}, rows[-1][0] + 10)
+                symbol = mybot.CFG.symbols[0][1]
+                events = mybot.step(state, "deneme", {symbol: rows}, rows[-1][0] + 10)
         finally:
             del lab.STRATEGIES["deneme"]
         self.assertTrue(events)
-        self.assertIn("BTC-USD", state["positions"])
+        self.assertIn(symbol, state["positions"])
         self.assertIn("BTC-USD", panel.render([("deneme", state)]))
 
 
