@@ -28,7 +28,7 @@ class StrategyEngine:
         self.risk_manager.set_balance(starting_balance)
 
         self.symbols = {
-            "XAUUSD=X": "gold"
+            "GC=F": "gold"
         }
 
     def collect_market_data(self):
