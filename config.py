@@ -24,18 +24,18 @@ class Config:
     state_file: str = "state.json"
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz
 
-    # Yalnizca USD karsiligi pariteler (kur donusumu gerekmesin diye)
-    # Tek piyasa: spot altin (Yahoo XAUUSD=X). Tum analiz ve testler bu sembole odaklanir.
-    symbols: tuple = (("gold", "XAUUSD=X"),)
+    # Yahoo Finance surekli altin vadeli kontrati; spot XAU/USD degildir.
+    # Ana backtest ve paper bot ayni, veri saglayicida desteklenen sembolu kullanir.
+    symbols: tuple = (("gold", "GC=F"),)
 
 
 # VARSAYIM olan maliyetler (komisyon, kayma). Kendi aracinizinkine gore degistirin.
 COSTS = {
     "crypto": (0.001, 0.0005),
-    "yahoo": (0.001, 0.0005),     # Yahoo'dan gelen kripto
+    "yahoo": (0.001, 0.0005),
     "stock": (0.0001, 0.0005),
     "forex": (0.00002, 0.0001),
-    # Varsayimsal XAU/USD maliyetleri; araci kurumun gercek spread/komisyonuyla kalibre edilmelidir.
+    # Varsayimsal altin maliyetleri; araci kurumun gercek spread/komisyonuyla kalibre edilmelidir.
     "gold": (0.0005, 0.0005),
 }
 
