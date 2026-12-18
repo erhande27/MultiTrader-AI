@@ -10,9 +10,11 @@ on:
       - "biquote_readonly.py"
       - "dukascopy_xauusd_history_check.py"
       - "dukascopy_xauusd_h1_check.py"
+      - "market_data.py"
       - "test_biquote_readonly.py"
       - "test_dukascopy_xauusd_history_check.py"
       - "test_dukascopy_xauusd_h1_check.py"
+      - "test_market_data.py"
 
 permissions:
   contents: read
@@ -29,8 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Salt okunur BiQuote ve Dukascopy testleri
-        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py
+      - name: Salt okunur BiQuote, Dukascopy ve veri birlestirme testleri
+        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py test_market_data.py
       - name: XAUUSD fiyatini ve demo hesabi oku
         run: python biquote_readonly.py
         env:
