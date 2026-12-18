@@ -39,7 +39,8 @@ class Tests(unittest.TestCase):
         lab.STRATEGIES["deneme"] = lambda candles: "BUY"
         try:
             state = broker.new_state(mybot.CFG)
-            with patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+            with patch("bot.sniper_guard.review", return_value={"approved": True}), \
+                 patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
                  patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
                 symbol = mybot.CFG.symbols[0][1]
                 events = mybot.step(state, "deneme", {symbol: rows}, rows[-1][0] + 10)
