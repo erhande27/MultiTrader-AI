@@ -41,11 +41,10 @@ def fetch(market, symbol, limit=1000):
 
 
 def resample(candles, seconds):
-    """1 saatlik mumlari daha uzun mumlara birlestirir.
+    """Yalnizca eksiksiz ve ardışık saatlik mumlardan ust zaman dilimi kurar.
 
-    Son ust-zaman-dilimi mumu kendi zaman araligi tamamen kapanmadan
-    kullanilmaz. Aksi halde 4 saatlik strateji, ornegin yalnizca 1-3
-    saatlik son parcayi tam bir 4 saatlik mum sanabilir.
+    Girdi mumlarin saatlik ve kapanmis olmasi beklenir. Her grup icin
+    beklenen tum saat acilis zamanlari bulunmuyorsa o grup atlanir.
     """
     if seconds == 3600:
         return candles
@@ -54,17 +53,20 @@ def resample(candles, seconds):
     if not candles:
         return []
 
-    groups = {}
+    hours = seconds // 3600
+    by_timestamp = {}
     for row in candles:
-        start = row[0] - row[0] % seconds
-        groups.setdefault(start, []).append(row)
+        stamp = int(row[0])
+        if stamp in by_timestamp:
+            raise ValueError(f"Duplicate hourly candle timestamp: {stamp}")
+        by_timestamp[stamp] = row
 
+    starts = sorted({stamp - stamp % seconds for stamp in by_timestamp})
     out = []
-    last_start = max(groups)
-    for start, rows in sorted(groups.items()):
-        # The source rows are hourly and timestamped at candle open.
-        # Do not expose a trailing aggregate until its full interval elapsed.
-        if start == last_start and rows[-1][0] + 3600 < start + seconds:
+    for start in starts:
+        expected = [start + i * 3600 for i in range(hours)]
+        rows = [by_timestamp.get(stamp) for stamp in expected]
+        if any(row is None for row in rows):
             continue
         out.append((start, rows[0][1],
                     max(row[2] for row in rows),

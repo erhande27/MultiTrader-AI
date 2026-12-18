@@ -33,6 +33,26 @@ class ClosedCandleTests(unittest.TestCase):
         ]
         self.assertEqual(market_data.resample(rows, 14400), [])
 
+    def test_resample_omits_group_with_missing_middle_hour(self):
+        rows = [
+            (0, 10.0, 11.0, 9.0, 10.5),
+            (3600, 10.5, 12.0, 10.0, 11.5),
+            # 02:00 candle is missing
+            (10800, 11.8, 13.0, 11.5, 12.5),
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [])
+
+    def test_resample_rejects_duplicate_hour(self):
+        rows = [
+            (0, 10.0, 11.0, 9.0, 10.5),
+            (3600, 10.5, 12.0, 10.0, 11.5),
+            (3600, 10.5, 12.0, 10.0, 11.5),
+            (7200, 11.5, 12.0, 11.0, 11.8),
+            (10800, 11.8, 13.0, 11.5, 12.5),
+        ]
+        with self.assertRaises(ValueError):
+            market_data.resample(rows, 14400)
+
     def test_resample_keeps_completed_four_hour_candle(self):
         rows = [
             (0, 10.0, 11.0, 9.0, 10.5),

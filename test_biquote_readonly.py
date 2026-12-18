@@ -32,6 +32,35 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertIsNone(request.get_header("X-demo-key"))
 
     @patch("biquote_readonly.urlopen")
+    def test_ohlc_uses_get_without_demo_key(self, mocked):
+        mocked.return_value = FakeResponse({"symbol": "XAUUSD", "bars": []})
+        result = biquote_readonly.get_json(biquote_readonly.OHLC_PATH)
+        self.assertEqual(result["bars"], [])
+        request = mocked.call_args.args[0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertIsNone(request.get_header("X-demo-key"))
+
+    def test_open_ohlc_bar_is_excluded_and_closed_bars_are_sorted(self):
+        payload = {
+            "bars": [
+                {"openTime": "2026-01-01T04:00:00Z", "open": 2, "high": 3,
+                 "low": 1.5, "close": 2.5, "isOpen": False},
+                {"openTime": "2026-01-01T08:00:00Z", "open": 2.5, "high": 3,
+                 "low": 2, "close": 2.8, "isOpen": True},
+                {"openTime": "2026-01-01T00:00:00Z", "open": 1, "high": 2,
+                 "low": 0.8, "close": 1.5, "isOpen": False},
+            ]
+        }
+        result = biquote_readonly.closed_ohlc_bars(payload)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0]["openTime"], "2026-01-01T00:00:00Z")
+        self.assertEqual(result[1]["openTime"], "2026-01-01T04:00:00Z")
+
+    def test_invalid_ohlc_response_is_rejected(self):
+        with self.assertRaises(ValueError):
+            biquote_readonly.closed_ohlc_bars({"bars": "not-a-list"})
+
+    @patch("biquote_readonly.urlopen")
     def test_account_uses_get_and_demo_key_header(self, mocked):
         mocked.return_value = FakeResponse({"account": {"balance": 10000}})
         result = biquote_readonly.get_json("/api/demo/account", "test-secret")

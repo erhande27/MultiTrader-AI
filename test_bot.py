@@ -116,9 +116,9 @@ class Tests(unittest.TestCase):
             self.assertGreater(r["son_bakiye"], 900)
             self.assertLess(r["en_buyuk_dusus_%"], 8)
 
-    def test_resample(self):
+    def test_resample_omits_incomplete_four_hour_group(self):
         rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
-        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3)])
+        self.assertEqual(market_data.resample(rows, 14400), [])
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)
