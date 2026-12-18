@@ -69,6 +69,27 @@ class WalkForwardRiskRewardTests(unittest.TestCase):
         results = [self.fold(1.0, trades=1), self.fold(2.0, trades=1), self.fold(3.0, trades=0)]
         self.assertEqual(research._robust_score(results), float("-inf"))
 
+    def test_no_trade_windows_are_neutral_not_losing(self):
+        results = [
+            self.fold(0.0, trades=0),
+            self.fold(2.0, trades=3),
+            self.fold(3.0, trades=3),
+        ]
+        self.assertGreater(research._robust_score(results), 0.0)
+        reasons = research._robust_rejection_reasons(results)
+        self.assertFalse(any("Zarar eden" in reason for reason in reasons))
+
+    def test_one_losing_trade_window_is_not_reported_as_three_losing_windows(self):
+        results = [
+            self.fold(0.0, trades=0),
+            self.fold(0.0, trades=0),
+            self.fold(-0.31, trades=1),
+        ]
+        reasons = research._robust_rejection_reasons(results)
+        self.assertTrue(any("Toplam islem sayisi yetersiz: 1" in reason for reason in reasons))
+        self.assertTrue(any("medyan getirisi pozitif degil" in reason for reason in reasons))
+        self.assertFalse(any("3/3" in reason for reason in reasons))
+
 
     def test_trade_diagnostics_identifies_worst_trade_and_exit_reason(self):
         trades = [
