@@ -4,7 +4,7 @@ import unittest
 import ema15
 from config import CONFIG, for_market
 
-CFG = for_market(CONFIG, "yahoo")
+CFG = for_market(CONFIG, "gold")
 
 
 def make(closes):
@@ -20,6 +20,9 @@ WAVE = [100 + i * 0.05 + 3 * math.sin(i / 6) for i in range(1200)]
 
 
 class Tests(unittest.TestCase):
+    def test_ema_scanner_is_gold_only(self):
+        self.assertEqual(ema15.SYMBOLS, ("XAUUSD=X",))
+
     def test_indicator_ranges(self):
         closes = [c[4] for c in make(WAVE)]
         rsi = [x for x in ema15.rsi_series(closes) if x is not None]
