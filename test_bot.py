@@ -117,8 +117,15 @@ class Tests(unittest.TestCase):
             self.assertLess(r["en_buyuk_dusus_%"], 8)
 
     def test_resample(self):
-        rows = [(0, 1, 5, 1, 2), (3600, 2, 9, 2, 3), (14400, 3, 4, 2, 4)]
-        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 3)])
+        # A valid 4-hour bucket must contain all four hourly candles.
+        rows = [
+            (0, 1, 5, 1, 2),
+            (3600, 2, 9, 2, 3),
+            (7200, 3, 7, 2, 5),
+            (10800, 5, 8, 4, 6),
+            (14400, 6, 7, 5, 6),  # next bucket is incomplete and must be omitted
+        ]
+        self.assertEqual(market_data.resample(rows, 14400), [(0, 1, 9, 1, 6)])
 
     def test_strategies_and_report(self):
         rows = market_data.demo(1, 2400, NOW)

@@ -20,6 +20,7 @@ class Config:
 
     atr_stop: float = 2.0               # stop = giris - 2 x ATR
     reward_ratio: float = 2.0           # kar al = riskin 2 kati
+    use_preventive_stop: bool = False   # deneysel erken cikis varsayilan olarak kapali
 
     state_file: str = "state.json"
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz

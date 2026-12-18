@@ -9,6 +9,8 @@ from agents import capital_guardian, opportunity_hunter
 import guards
 import market_data
 import risk_manager
+import preventive_stop
+import pre_entry_guard
 import strategy
 import sniper_guard
 from config import CONFIG, for_market
@@ -94,6 +96,13 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 p["checked"] = candle[0]
                 if hit:
                     break
+        if not hit and cfg.use_preventive_stop:
+            early = preventive_stop.review(p, raw_closed, price)
+            if early["should_exit"]:
+                hit = price, "ONLEYICI_STOP"
+                log.warning("ONLEYICI STOP %s: %s | oy %s/3 | %.2fR",
+                            symbol, ",".join(early["signals"]),
+                            early["votes"], early["adverse_r"])
         if not hit and price <= p["stop"]:
             hit = price, "STOP"
         if not hit and price >= p["target"]:
@@ -135,6 +144,11 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 reason = veto(state, symbol, wanted[symbol], candles[-1][4], signal["atr"], now)
             if reason:
                 log.info("NOBETCI REDDETTI %s: %s", symbol, reason)
+                continue
+            early_warning = pre_entry_guard.review(closed)
+            if not early_warning["approved"]:
+                log.warning("ERKEN UYARI ALIMI ENGELLEDI %s: %s",
+                            symbol, early_warning["reason"])
                 continue
             guard = sniper_guard.review(closed, wanted[symbol], cfg, signal)
             if not guard["approved"]:

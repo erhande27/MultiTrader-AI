@@ -6,6 +6,8 @@ share one broker state, one cash balance, and one set of portfolio risk limits.
 import broker
 import guards
 import risk_manager
+import preventive_stop
+import pre_entry_guard
 import sniper_guard
 from agents import capital_guardian, opportunity_hunter
 import strategy
@@ -33,7 +35,32 @@ def buy_and_hold(data, starts, cfg=CONFIG):
     return total
 
 
-def run(data, cfg=CONFIG, starts=None):
+def _review_pre_entry(histories, symbol):
+    """Run the pre-entry veto on this candidate's own completed-candle history."""
+    history = histories[symbol][-strategy.WINDOW:]
+    return pre_entry_guard.review(history)
+
+
+def _close_if_entry_candle_hit(state, symbol, candle, timestamp, cfg=CONFIG):
+    """Apply stop/target to price movement AFTER a position is opened in this candle.
+
+    The entry is assumed at candle open. If both stop and target are touched,
+    broker.exit_price deliberately gives priority to the stop (conservative OHLC
+    assumption). This prevents the backtest from ignoring same-candle losses.
+    """
+    position = state["positions"].get(symbol)
+    if not position:
+        return None
+    hit = broker.exit_price(position, candle)
+    if not hit:
+        position["last_price"] = candle[4]
+        return None
+    trade = broker.sell(state, symbol, hit[0], hit[1], timestamp, cfg)
+    state["cooldown"][symbol] = timestamp
+    return trade
+
+
+def run(data, cfg=CONFIG, starts=None, use_preventive_stop=False):
     """Run every asset through one shared $ portfolio; starts preserve warm-up history."""
     starts = starts or {}
     state = broker.new_state(cfg)
@@ -60,11 +87,16 @@ def run(data, cfg=CONFIG, starts=None):
             position = state["positions"].get(symbol)
             market_cfg = for_market(cfg, markets[symbol])
             if position:
-                hit = None
-                if signal["action"] == "SELL":
+                # Hard stop/target stays independent and has priority. The
+                # preventive sentinel then evaluates completed post-entry bars.
+                hit = broker.exit_price(position, candle)
+                if not hit:
+                    early = (preventive_stop.review(position, history, candle[1])
+                            if use_preventive_stop else {"should_exit": False})
+                    if early["should_exit"]:
+                        hit = (candle[1], "ONLEYICI_STOP")
+                if not hit and signal["action"] == "SELL":
                     hit = (candle[1], "TREND_DONDU")
-                else:
-                    hit = broker.exit_price(position, candle)
                 if hit:
                     broker.sell(state, symbol, hit[0], hit[1], timestamp, market_cfg)
                     state["cooldown"][symbol] = timestamp
@@ -90,6 +122,11 @@ def run(data, cfg=CONFIG, starts=None):
             )
             if reason:
                 continue
+            # Screen each candidate with its own symbol history, not the last
+            # symbol visited in the preceding position-management loop.
+            early_warning = _review_pre_entry(histories, symbol)
+            if not early_warning["approved"]:
+                continue
             market_cfg = for_market(cfg, markets[symbol])
             history = histories[symbol][-strategy.WINDOW:]
 
@@ -113,6 +150,11 @@ def run(data, cfg=CONFIG, starts=None):
                                   timestamp, market_cfg)
             if position:
                 max_positions = max(max_positions, len(state["positions"]))
+                # The trade entered at this candle's open. Its remaining OHLC
+                # movement must be checked immediately, not ignored until next bar.
+                _close_if_entry_candle_hit(
+                    state, symbol, candle, timestamp, market_cfg
+                )
 
         # Current candle becomes history only after all decisions at this timestamp.
         for symbol, candle in current.items():
