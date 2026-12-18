@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 import tracker
+from config import CONFIG
 
 CRYPTO = ("yahoo", "crypto")
 CRYPTO_LIMIT = 12 * 3600
@@ -18,12 +19,12 @@ def warnings(state, latest, symbols, now):
     if equity is not None and day_start and day_start > 0:
         daily_loss = max(0.0, 1.0 - equity / day_start)
         day_key = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
-        if daily_loss >= 0.8 * 0.02 and sent_risk.get("daily") != day_key:
+        if daily_loss >= 0.8 * CONFIG.max_daily_loss and sent_risk.get("daily") != day_key:
             sent_risk["daily"] = day_key
             out.append(f"ON UYARI: gunluk kayip %{daily_loss * 100:.2f}; %2 sinirina yaklasiliyor.")
     if equity is not None and peak and peak > 0:
         drawdown = max(0.0, 1.0 - equity / peak)
-        if drawdown >= 0.8 * 0.05 and not sent_risk.get("total"):
+        if drawdown >= 0.8 * CONFIG.max_total_drawdown and not sent_risk.get("total"):
             sent_risk["total"] = True
             out.append(f"ON UYARI: zirveden dusus %{drawdown * 100:.2f}; %5 toplam dusus kilidine yaklasiliyor.")
     if state["halted"] and not state.get("halt_notified"):
