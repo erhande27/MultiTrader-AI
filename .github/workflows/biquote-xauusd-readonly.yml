@@ -9,15 +9,28 @@ permissions:
 jobs:
   biquote-readonly:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Salt okunur BiQuote kontrol testleri
-        run: python -m unittest -v test_biquote_readonly.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Salt okunur BiQuote ve Dukascopy testleri
+        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py
       - name: XAUUSD fiyatini ve demo hesabi oku
         run: python biquote_readonly.py
         env:
           BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+      - name: Dukascopy H4 gecmisini indir ve BiQuote ile karsilastir
+        run: |
+          set -euo pipefail
+          FROM_DATE="$(date -u -d '45 days ago' +%F)"
+          TO_DATE="$(date -u +%F)"
+          mkdir -p /tmp/dukascopy
+          npx --yes dukascopy-node@1.52.0 -i xauusd -from "$FROM_DATE" -to "$TO_DATE" -t h4 -f csv --directory /tmp/dukascopy
+          CSV_PATH="/tmp/dukascopy/xauusd-h4-bid-${FROM_DATE}-${TO_DATE}.csv"
+          test -s "$CSV_PATH"
+          python dukascopy_xauusd_history_check.py "$CSV_PATH"
