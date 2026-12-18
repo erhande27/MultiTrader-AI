@@ -22,7 +22,7 @@ EMA_PERIOD = 200
 RSI_PERIOD = 14
 SIGNAL_PERIOD = 14
 REWARD = 2.0
-SYMBOLS = ("BTC-USD", "ETH-USD", "XRP-USD")  # her biri BAGIMSIZ: hangisinde sinyal gelirse orada islem
+SYMBOLS = ("XAUUSD=X",)  # tum ek EMA/RSI taramasi yalnizca altin
 MIN_STOP = 0.002    # stop mesafesi %0.2'den darsa masraf riski yutar: atla
 MAX_STOP = 0.03     # %3'ten genisse boyut cok kuculur: atla
 WARMUP = EMA_PERIOD + RSI_PERIOD + SIGNAL_PERIOD
@@ -173,12 +173,12 @@ VARIANTS = (("A) stop = sinyal mumu dibi", None), ("B) stop = 1.5 x ATR", 1.5))
 
 
 def report(data, label="15 dk, son ~60 gun", variants=None):
-    """data: {sembol: mumlar}. Yalnizca kripto (24 saat acik)."""
+    """data: {sembol: mumlar}. Yalnizca XAU/USD altin verisi."""
     variants = variants or VARIANTS
     data = {s: r for s, r in data.items() if len(r) > WARMUP + 200}
     if not data:
         return f"EMA200 + RSI KESISIMI ({label}): veri yok, degerlendirme yapilamadi."
-    cfg = for_market(CONFIG, "yahoo")
+    cfg = for_market(CONFIG, "gold")
     lines = [f"EMA200 + RSI KESISIMI ({label}, yalnizca gecmis veri testi)"]
     verdicts = []
     for title, stop_atr in variants:
