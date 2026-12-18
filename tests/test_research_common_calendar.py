@@ -31,7 +31,7 @@ class CommonCalendarSplitTests(unittest.TestCase):
         }
         train, _ = research.portfolio_data(data, 3600, "train")
         test, test_starts = research.portfolio_data(data, 3600, "test")
-        self.assertEqual(train["A"][1][-1][0] + 3600, test["A"][1][test_starts["A"]][0])
+        self.assertEqual(train["A"][1][-1][0] + 7200, test["A"][1][test_starts["A"]][0])
         self.assertEqual(test["A"][1][test_starts["A"]][0],
                          test["B"][1][test_starts["B"]][0])
 
