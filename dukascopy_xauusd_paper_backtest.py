@@ -11,9 +11,9 @@ import research
 from dukascopy_xauusd_h1_check import load_h1_csv, aggregate_closed_h4
 
 
-def load_hourly(path):
+def load_hourly(path, now=None):
     """Convert validated UTC H1 candles to market_data's epoch-seconds format."""
-    parsed = load_h1_csv(path)
+    parsed = load_h1_csv(path, now=now)
     return [(int(stamp.timestamp()), opening, high, low, close)
             for stamp, opening, high, low, close in parsed]
 
