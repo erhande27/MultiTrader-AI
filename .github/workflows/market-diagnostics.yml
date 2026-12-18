@@ -1,0 +1,43 @@
+name: Isolated market diagnostics
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "market_diagnostics.py"
+      - "research.py"
+      - "portfolio_backtester.py"
+      - "market_data.py"
+      - "config.py"
+      - ".github/workflows/market-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-market-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run unit tests
+        run: python -m unittest discover -v
+      - name: Run isolated crypto, stock and forex holdout tests
+        run: |
+          set -o pipefail
+          python market_diagnostics.py 2>&1 | tee isolated-market-report.txt
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-market-diagnostics
+          path: isolated-market-report.txt
+          if-no-files-found: warn
+          retention-days: 30
