@@ -60,6 +60,7 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
             execution_timeline.setdefault(candle[0], {})[symbol] = candle
 
     curve = [cfg.starting_capital]
+    equity_curve = [(None, cfg.starting_capital)]
     max_positions = 0
     timestamps = sorted(set(strategy_timeline) | set(execution_timeline))
 
@@ -162,6 +163,7 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
         total = broker.equity(state)
         risk_manager.update_limits(state, total, day_of(timestamp), cfg)
         curve.append(total)
+        equity_curve.append((timestamp, total))
 
     # Liquidate at the last observed execution close.
     last_time = max(timestamps) if timestamps else 0
@@ -170,6 +172,8 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
         broker.sell(state, symbol, position["last_price"], "TEST_SONU",
                     last_time, for_market(cfg, markets[symbol]))
     curve.append(broker.equity(state))
+    if timestamps:
+        equity_curve.append((last_time, broker.equity(state)))
 
     peak, drawdown = curve[0], 0.0
     for value in curve:
@@ -194,4 +198,5 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
         "max_acik_pozisyon": max_positions,
         "sembol_pnl": {s: round(v, 2) for s, v in pnl_by_symbol.items()},
         "islemler": [dict(trade) for trade in trades],
+        "equity_curve": equity_curve,
     }
