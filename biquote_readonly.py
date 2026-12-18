@@ -33,11 +33,15 @@ def main():
     if not key:
         raise SystemExit("BIQUOTE_DEMO_KEY secret is missing")
     try:
-        # HTTP header values must be Latin-1 encodable. Validate without
-        # ever printing or exposing the secret itself.
+        # HTTP header values must be Latin-1 encodable. Never print the key.
         key.encode("latin-1")
-    except UnicodeEncodeError:
-        raise SystemExit("BIQUOTE_DEMO_KEY contains unsupported characters; recreate the demo key using ASCII characters.") from None
+    except UnicodeEncodeError as exc:
+        bad_char = key[exc.start]
+        raise SystemExit(
+            "BIQUOTE_DEMO_KEY has a non-Latin-1 character at character "
+            f"{exc.start + 1} (Unicode U+{ord(bad_char):04X}); "
+            "the secret value itself is not displayed."
+        ) from None
 
     try:
         quote = get_json("/api/XAUUSD")
