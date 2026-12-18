@@ -91,6 +91,7 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
             position = state["positions"].get(symbol)
             if not position:
                 continue
+            position.setdefault("hourly_path", []).append(candle)
             hit = broker.exit_price(position, candle)
             if hit:
                 broker.sell(state, symbol, hit[0], hit[1], timestamp,
@@ -144,6 +145,7 @@ def run(data, cfg=CONFIG, starts=None, execution_data=None):
             position = state["positions"].get(symbol)
             if not position:
                 continue
+            position.setdefault("hourly_path", []).append(candle)
             hit = broker.exit_price(position, candle)
             if hit:
                 broker.sell(state, symbol, hit[0], hit[1], timestamp,
