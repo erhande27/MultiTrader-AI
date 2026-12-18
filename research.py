@@ -4,6 +4,7 @@ The final holdout remains untouched until the selected candidate is evaluated on
 All folds use a fresh shared-cash paper portfolio.
 """
 from dataclasses import replace
+from datetime import datetime, timezone
 import math
 
 import market_data
@@ -205,10 +206,21 @@ def _trade_diagnostics(trades, limit=5):
             f"{trade.get('pnl', 0.0):+.2f} USD | "
             f"R {trade.get('realized_r', 0.0):+.2f} | "
             f"planlanan risk {trade.get('planned_risk', 0.0):.2f} USD | "
+            f"gap stres riski {trade.get('gap_stress_risk', 0.0):.2f} USD | "
             f"giris {trade.get('entry', 0.0):.6f} | cikis {trade.get('exit', 0.0):.6f} | "
             f"stop {trade.get('stop', 0.0):.6f} | hedef {trade.get('target', 0.0):.6f} | "
             f"acilis {trade.get('opened', '?')} | kapanis {trade.get('closed', '?')}"
         )
+    if gap_trades:
+        focus = max(gap_trades, key=lambda item: item.get("stop_gap_pct", 0.0))
+        path = focus.get("hourly_path", [])
+        lines.append(f"Saatlik mum izi ({focus.get('symbol', '?')}, son {min(12, len(path))} mum):")
+        for candle in path[-12:]:
+            stamp = datetime.fromtimestamp(candle[0], timezone.utc).isoformat()
+            lines.append(
+                f"  {stamp} O:{candle[1]:.4f} H:{candle[2]:.4f} "
+                f"L:{candle[3]:.4f} C:{candle[4]:.4f}"
+            )
     lines.append(f"En buyuk {len(best)} kar:")
     for trade in best:
         lines.append(
