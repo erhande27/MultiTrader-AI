@@ -2,6 +2,15 @@ name: BiQuote XAUUSD Salt Okunur Kontrol
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - biquote-ohlc-readonly-check
+    paths:
+      - ".github/workflows/biquote-xauusd-readonly.yml"
+      - "biquote_readonly.py"
+      - "dukascopy_xauusd_history_check.py"
+      - "test_biquote_readonly.py"
+      - "test_dukascopy_xauusd_history_check.py"
 
 permissions:
   contents: read
