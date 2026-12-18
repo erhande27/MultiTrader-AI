@@ -18,6 +18,13 @@ def load_hourly(path, now=None):
             for stamp, opening, high, low, close in parsed]
 
 
+def configure_research():
+    """Compare a small, predeclared strategy/timeframe/stop grid on XAUUSD."""
+    research.CANDIDATE_STRATEGIES = ("ema", "trend", "breakout")
+    research.TIMEFRAMES = (3600, 14400)
+    research.RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0))
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python dukascopy_xauusd_paper_backtest.py <csv-path>")
@@ -38,9 +45,11 @@ def main():
     if len(h4) < 220:
         raise SystemExit("Insufficient H4 history; no strategy evaluation performed")
 
-    # Match paper.py exactly: breakout, H4, 1.5 ATR stop, 2R target.
-    research.RISK_REWARD_GRID = ((1.5, 2.0),)
-    print("Strategy settings: breakout / H4 / 1.5 ATR stop / 2.0R target")
+    # Compare alternatives without changing live or paper execution settings.
+    configure_research()
+    print("Candidate strategies:", ", ".join(research.CANDIDATE_STRATEGIES))
+    print("Candidate timeframes: H1, H4")
+    print("Candidate risk grid: 1.5/2.0R and 2.0/2.0R ATR stop/target")
     print("Costs: assumptions from config.py; not verified broker costs")
     print()
     report = research.report({"XAUUSD": ("gold", hourly)})
