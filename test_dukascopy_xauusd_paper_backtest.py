@@ -4,10 +4,27 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 
-from dukascopy_xauusd_paper_backtest import load_hourly
+from dukascopy_xauusd_paper_backtest import configure_research, load_hourly
+import research
 
 
 class DukascopyPaperBacktestInputTests(unittest.TestCase):
+    def test_research_grid_compares_distinct_strategies_and_timeframes(self):
+        original = (
+            research.CANDIDATE_STRATEGIES,
+            research.TIMEFRAMES,
+            research.RISK_REWARD_GRID,
+        )
+        try:
+            configure_research()
+            self.assertEqual(research.CANDIDATE_STRATEGIES, ("ema", "trend", "breakout"))
+            self.assertEqual(research.TIMEFRAMES, (3600, 14400))
+            self.assertEqual(research.RISK_REWARD_GRID, ((1.5, 2.0), (2.0, 2.0)))
+        finally:
+            (research.CANDIDATE_STRATEGIES,
+             research.TIMEFRAMES,
+             research.RISK_REWARD_GRID) = original
+
     def test_loads_closed_h1_as_epoch_seconds_and_excludes_open_bar(self):
         rows = [
             (0, 100.0, 102.0, 99.0, 101.0),
