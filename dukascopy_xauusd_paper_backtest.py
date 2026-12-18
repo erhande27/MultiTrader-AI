@@ -5,6 +5,7 @@ or submit orders. Dukascopy candles are bid-based; costs remain assumptions
 from config.py until the demo broker's exact fee and spread are verified.
 """
 import sys
+from datetime import datetime, timezone
 
 import research
 from dukascopy_xauusd_h1_check import load_h1_csv, aggregate_closed_h4
@@ -22,10 +23,12 @@ def main():
         raise SystemExit("Usage: python dukascopy_xauusd_paper_backtest.py <csv-path>")
 
     hourly = load_hourly(sys.argv[1])
-    h4 = aggregate_closed_h4([
-        ( __import__("datetime").datetime.fromtimestamp(row[0], __import__("datetime").timezone.utc),
-          row[1], row[2], row[3], row[4]) for row in hourly
-    ])
+    utc_rows = [
+        (datetime.fromtimestamp(row[0], timezone.utc),
+         row[1], row[2], row[3], row[4])
+        for row in hourly
+    ]
+    h4 = aggregate_closed_h4(utc_rows)
     print("DUKASCOPY XAUUSD HISTORICAL PAPER BACKTEST")
     print("Mode: READ ONLY DATA / PAPER SIMULATION / NO ORDERS")
     print("Price basis: Dukascopy BID candles")
