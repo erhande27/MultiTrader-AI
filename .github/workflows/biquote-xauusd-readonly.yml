@@ -9,8 +9,10 @@ on:
       - ".github/workflows/biquote-xauusd-readonly.yml"
       - "biquote_readonly.py"
       - "dukascopy_xauusd_history_check.py"
+      - "dukascopy_xauusd_h1_check.py"
       - "test_biquote_readonly.py"
       - "test_dukascopy_xauusd_history_check.py"
+      - "test_dukascopy_xauusd_h1_check.py"
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ permissions:
 jobs:
   biquote-readonly:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: "22"
       - name: Salt okunur BiQuote ve Dukascopy testleri
-        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py
+        run: python -m unittest -v test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py
       - name: XAUUSD fiyatini ve demo hesabi oku
         run: python biquote_readonly.py
         env:
@@ -43,3 +45,13 @@ jobs:
           CSV_PATH="/tmp/dukascopy/xauusd-h4-bid-${FROM_DATE}-${TO_DATE}.csv"
           test -s "$CSV_PATH"
           python dukascopy_xauusd_history_check.py "$CSV_PATH"
+      - name: Dukascopy H1 indir ve 220 tam H4 mumunu dogrula
+        run: |
+          set -euo pipefail
+          FROM_DATE="$(date -u -d '90 days ago' +%F)"
+          TO_DATE="$(date -u +%F)"
+          mkdir -p /tmp/dukascopy-h1
+          npx --yes dukascopy-node@1.52.0 -i xauusd -from "$FROM_DATE" -to "$TO_DATE" -t h1 -f csv --directory /tmp/dukascopy-h1
+          CSV_PATH="/tmp/dukascopy-h1/xauusd-h1-bid-${FROM_DATE}-${TO_DATE}.csv"
+          test -s "$CSV_PATH"
+          python dukascopy_xauusd_h1_check.py "$CSV_PATH"
