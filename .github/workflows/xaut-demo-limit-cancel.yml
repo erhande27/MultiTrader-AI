@@ -29,7 +29,7 @@ jobs:
         run: python xaut_demo_order_cancel.py
         env:
           XAUT_DEMO_ORDER_APPROVAL: ${{ inputs.confirm_demo_order }}
-          OKX_BASE: ${{ secrets.OKX_BASE }}
+          OKX_BASE: https://tr.okx.com
           OKX_API_KEY: ${{ secrets.OKX_API_KEY }}
           OKX_API_SECRET: ${{ secrets.OKX_API_SECRET }}
           OKX_API_PASSPHRASE: ${{ secrets.OKX_API_PASSPHRASE }}
