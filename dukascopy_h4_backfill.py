@@ -37,7 +37,7 @@ def fetch_dukascopy_mid_bars(start, end, now=None):
         common = [
             "npx", "--yes", "dukascopy-node@1.52.0",
             "-i", "xauusd", "-from", start.date().isoformat(),
-            "-to", end.date().isoformat(), "-t", "h4", "-f", "csv",
+            "-to", (end.date() + timedelta(days=1)).isoformat(), "-t", "h4", "-f", "csv",
             "--retries", "3", "--retry-on-empty", "--silent",
             "-dir", str(output), "--batch-pause", "1000",
         ]
