@@ -3,6 +3,8 @@ import json
 import math
 import os
 import sys
+from datetime import datetime, timezone
+from urllib.parse import urlencode, urlsplit, parse_qs
 
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
@@ -15,14 +17,36 @@ OHLC_PATH = "/api/XAUUSD/ohlc?interval=4h&limit=1000"
 ALLOWED_PATHS = (
     "/api/XAUUSD",
     "/api/demo/account",
-    OHLC_PATH,
+    "/api/XAUUSD/ohlc",
 )
 BREAKOUT_MIN_CANDLES = 220
+HISTORY_FROM = "2025-01-01T00:00:00Z"
+
+
+def historical_ohlc_path(start=HISTORY_FROM, end=None):
+    """Build a read-only H4 history request using BiQuote's documented date filters."""
+    if end is None:
+        end = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return "/api/XAUUSD/ohlc?" + urlencode({
+        "interval": "4h",
+        "limit": 1000,
+        "from": start,
+        "to": end,
+    })
 
 
 def get_json(path, demo_key=None):
-    if path not in ALLOWED_PATHS:
+    parsed = urlsplit(path)
+    if parsed.path not in ALLOWED_PATHS:
         raise ValueError("Endpoint not allowed")
+    if parsed.path == "/api/XAUUSD/ohlc":
+        params = parse_qs(parsed.query)
+        if params.get("interval") != ["4h"] or params.get("limit") != ["1000"]:
+            raise ValueError("Only the approved read-only XAUUSD H4 request is allowed")
+        if set(params) - {"interval", "limit", "from", "to"}:
+            raise ValueError("Unexpected OHLC query parameter")
+    elif parsed.query:
+        raise ValueError("Unexpected query parameters")
 
     headers = {"Accept": "application/json"}
     if demo_key is not None:
@@ -77,7 +101,7 @@ def main():
     print("Başında JSON işareti var mı:", key.startswith("{"))
     print("İçinde accountKey metni var mı:", "accountKey" in key)
     print("İçinde accountId metni var mı:", "accountId" in key)
-    print("İçinde Türkçe ı var mı:", "\u0131" in key)
+    print("İçinde Türkçe ı var mı:", "\\u0131" in key)
 
     try:
         key.encode("latin-1")
@@ -88,9 +112,10 @@ def main():
             f"Unicode U+{ord(bad_char):04X}. Secret hidden."
         ) from None
 
+    history_path = historical_ohlc_path()
     try:
         quote = get_json("/api/XAUUSD")
-        ohlc_result = get_json(OHLC_PATH)
+        ohlc_result = get_json(history_path)
         account_result = get_json("/api/demo/account", key)
         bars = closed_ohlc_bars(ohlc_result)
     except Exception as exc:
@@ -113,7 +138,9 @@ def main():
             print(f"quote.{field}: {quote[field]}")
 
     print("OHLC interval: 4h")
-    print("OHLC closed bars:", len(bars))
+    print("OHLC request: limit=1000, documented from/to range")
+    print("OHLC requested from:", HISTORY_FROM)
+    print("OHLC closed bars returned:", len(bars))
     if bars:
         print("OHLC first closed bar:", bars[0]["openTime"])
         print("OHLC latest closed bar:", bars[-1]["openTime"])
