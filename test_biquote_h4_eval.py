@@ -1,4 +1,9 @@
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
+
+import backtester
+from config import CONFIG, for_market
 from datetime import datetime, timezone, timedelta
 
 import biquote_h4_eval as evaluator
@@ -38,9 +43,23 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
         doc = self.make_document(220)
         doc["bars"][-1]["openTime"] = datetime.now(timezone.utc).replace(
             minute=0, second=0, microsecond=0).isoformat().replace("+00:00", "Z")
-        # A timestamp not on an H4 boundary is rejected by alignment validation.
         with self.assertRaises(ValueError):
             evaluator.candles_from_document(doc)
+
+    def test_full_team_backtest_applies_forvet_and_defans(self):
+        candles = [(float(i * 14400), 2000.0, 2001.0, 1999.0, 2000.0)
+                   for i in range(221)]
+        cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
+                      atr_stop=1.5, reward_ratio=2.0, starting_capital=1000.0)
+        with patch("backtester.strategy.analyze", return_value={
+                "action": "BUY", "atr": 1.0, "score": 1.0}), \\
+             patch("backtester.sniper_guard.review", return_value={"approved": True}), \\
+             patch("backtester.guards.critic", return_value=None), \\
+             patch("backtester.opportunity_hunter.review", return_value={"approved": True}), \\
+             patch("backtester.capital_guardian.review", return_value={"approved": True}):
+            result = backtester.run("XAUUSD", candles, cfg=cfg, start=220,
+                                    market="gold", full_team=True)
+        self.assertEqual(result["islem"], 1)
 
 
 if __name__ == "__main__":
