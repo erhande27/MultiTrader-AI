@@ -51,12 +51,7 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
                    for i in range(221)]
         cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                       atr_stop=1.5, reward_ratio=2.0, starting_capital=1000.0)
-        with patch("backtester.strategy.analyze", return_value={
-                "action": "BUY", "atr": 1.0, "score": 1.0}), \\
-             patch("backtester.sniper_guard.review", return_value={"approved": True}), \\
-             patch("backtester.guards.critic", return_value=None), \\
-             patch("backtester.opportunity_hunter.review", return_value={"approved": True}), \\
-             patch("backtester.capital_guardian.review", return_value={"approved": True}):
+        with patch("backtester.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("backtester.sniper_guard.review", return_value={"approved": True}), patch("backtester.guards.critic", return_value=None), patch("backtester.opportunity_hunter.review", return_value={"approved": True}), patch("backtester.capital_guardian.review", return_value={"approved": True}):
             result = backtester.run("XAUUSD", candles, cfg=cfg, start=220,
                                     market="gold", full_team=True)
         self.assertEqual(result["islem"], 1)
