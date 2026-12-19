@@ -104,8 +104,11 @@ def collect(path=DEFAULT_PATH):
     # retains older MT5/bootstrap data can extend the history. If the provider
     # has no older records, the range returns no additional bars and the gate
     # remains closed; we never fabricate candles or substitute another feed.
-    if existing and len(existing) < TARGET_HISTORY_BARS:
-        oldest = datetime.fromisoformat(existing[0]["openTime"].replace("Z", "+00:00"))
+    # On the first run there may be no saved file yet. In that case use
+    # the oldest candle from the live 180-bar response as the backfill anchor.
+    anchor_history = existing or incoming
+    if anchor_history and len(existing) < TARGET_HISTORY_BARS:
+        oldest = datetime.fromisoformat(anchor_history[0]["openTime"].replace("Z", "+00:00"))
         range_end = oldest - timedelta(seconds=1)
         range_start = oldest - timedelta(days=BACKFILL_LOOKBACK_DAYS)
         historical_payload = fetch_payload(
