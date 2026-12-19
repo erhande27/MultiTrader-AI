@@ -60,12 +60,13 @@ def walk_forward(candles):
                 "additional_bars": MIN_EVALUATION_BARS - len(candles)}
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
-                  timeframe_seconds=4 * 60 * 60, starting_capital=1000.0)
+                  timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
+                  atr_stop=1.5, reward_ratio=2.0)
     windows = []
     for number in range(WINDOWS):
         start = MIN_REQUIRED + number * OOS_BARS_PER_WINDOW
         end = start + OOS_BARS_PER_WINDOW
-        result = backtester.run(SYMBOL, candles[:end], cfg=cfg, start=start, market="gold")
+        result = backtester.run(SYMBOL, candles[:end], cfg=cfg, start=start, market="gold", full_team=True)
         windows.append({
             "window": number + 1,
             "test_bars": OOS_BARS_PER_WINDOW,
