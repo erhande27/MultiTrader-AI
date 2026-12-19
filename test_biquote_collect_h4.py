@@ -77,12 +77,12 @@ class CollectorTests(unittest.TestCase):
                     bar("2026-01-01T04:00:00Z"),
                 ],
             }
-            with patch.object(collector, "fetch_payload", return_value=payload):
+            with patch.object(collector, "fetch_payload", return_value=payload), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
                 self.assertEqual(collector.collect(path), 2)
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
                 "bars": [bar("2026-01-01T04:00:00Z"), bar("2026-01-01T08:00:00Z")],
-            }):
+            }), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
                 self.assertEqual(collector.collect(path), 3)
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 3)
@@ -92,7 +92,7 @@ class CollectorTests(unittest.TestCase):
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
                 "bars": [bar("2026-01-01T08:00:00Z")],
-            }):
+            }), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
                 self.assertEqual(collector.collect(path), 3)
             unchanged = json.loads(path.read_text())
             self.assertEqual(unchanged["updated_at"], previous_updated_at)
@@ -119,7 +119,7 @@ class CollectorTests(unittest.TestCase):
                 if start is None:
                     return {"symbol": "XAUUSD", "bars": current[-2:]}
                 return {"symbol": "XAUUSD", "bars": historical}
-            with patch.object(collector, "fetch_payload", side_effect=fake_fetch):
+            with patch.object(collector, "fetch_payload", side_effect=fake_fetch), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=historical):
                 self.assertEqual(collector.collect(path), 280)
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 280)

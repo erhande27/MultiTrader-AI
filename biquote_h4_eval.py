@@ -19,7 +19,7 @@ def candles_from_document(document):
     if not isinstance(document, dict):
         raise ValueError("History document must be an object")
     if (document.get("symbol") != SYMBOL or document.get("interval") != "4h"
-            or document.get("provider") != "BiQuote" or document.get("price_basis") != "mid"):
+            or document.get("provider") not in ("BiQuote", "BiQuote + Dukascopy") or document.get("price_basis") != "mid"):
         raise ValueError("History metadata does not match BiQuote XAUUSD H4 mid prices")
     raw = document.get("bars")
     if not isinstance(raw, list):
@@ -79,7 +79,7 @@ def walk_forward(candles):
         "status": "EVALUATED_PAPER_ONLY",
         "symbol": SYMBOL,
         "timeframe": "H4",
-        "price_basis": "BiQuote mid",
+        "price_basis": "mid (BiQuote + Dukascopy bid/ask midpoint)",
         "total_bars": len(candles),
         "warmup_bars": MIN_REQUIRED,
         "oos_bars_per_window": OOS_BARS_PER_WINDOW,
