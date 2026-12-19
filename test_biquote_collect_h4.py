@@ -103,7 +103,7 @@ class CollectorTests(unittest.TestCase):
             now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
             current = []
             for index in range(180):
-                stamp = now - timedelta(hours=4 * (179 - index))
+                stamp = now - timedelta(hours=4 * (180 - index))  # newest fixture candle is fully closed
                 current.append(bar(stamp.isoformat().replace("+00:00", "Z")))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({
