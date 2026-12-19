@@ -1,21 +1,32 @@
-"""Accumulate BiQuote's completed XAUUSD H4 candles without placing orders."""
+"""Accumulate completed BiQuote XAUUSD H4 candles without placing orders."""
 import json
 import math
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "https://biquote.io"
-ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc?interval=4h&limit=1000"
+ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc"
 DEFAULT_PATH = Path("data/biquote_xauusd_h4.json")
 MIN_REQUIRED = 220
+OOS_BARS_REQUIRED = 3 * 20
+TARGET_HISTORY_BARS = MIN_REQUIRED + OOS_BARS_REQUIRED
 CANDLE_SECONDS = 4 * 60 * 60
+BACKFILL_LOOKBACK_DAYS = 45
 
 
-def fetch_payload():
-    request = Request(ENDPOINT, headers={"Accept": "application/json"}, method="GET")
-    with urlopen(request, timeout=20) as response:
+def fetch_payload(start=None, end=None):
+    """Fetch the latest window, or a bounded historical range when supplied."""
+    params = {"interval": "4h", "limit": 1000}
+    if start is not None:
+        params["from"] = start
+    if end is not None:
+        params["to"] = end
+    url = ENDPOINT + "?" + urlencode(params)
+    request = Request(url, headers={"Accept": "application/json"}, method="GET")
+    with urlopen(request, timeout=30) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -84,8 +95,31 @@ def load_existing(path):
 
 
 def collect(path=DEFAULT_PATH):
-    incoming = normalize_closed_bars(fetch_payload())
     existing = load_existing(path)
+    incoming = normalize_closed_bars(fetch_payload())
+    historical_count = 0
+
+    # The normal H4 endpoint is documented as a rolling 180-bar window.
+    # Ask for a bounded range before the oldest stored candle so an API that
+    # retains older MT5/bootstrap data can extend the history. If the provider
+    # has no older records, the range returns no additional bars and the gate
+    # remains closed; we never fabricate candles or substitute another feed.
+    if existing and len(existing) < TARGET_HISTORY_BARS:
+        oldest = datetime.fromisoformat(existing[0]["openTime"].replace("Z", "+00:00"))
+        range_end = oldest - timedelta(seconds=1)
+        range_start = oldest - timedelta(days=BACKFILL_LOOKBACK_DAYS)
+        historical_payload = fetch_payload(
+            start=range_start.isoformat().replace("+00:00", "Z"),
+            end=range_end.isoformat().replace("+00:00", "Z"),
+        )
+        historical = normalize_closed_bars(historical_payload)
+        historical = [
+            bar for bar in historical
+            if range_start <= datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00")) <= range_end
+        ]
+        historical_count = len(historical)
+        incoming = historical + incoming
+
     previous_updated_at = None
     if path.exists():
         previous_document = json.loads(path.read_text(encoding="utf-8"))
@@ -106,17 +140,20 @@ def collect(path=DEFAULT_PATH):
             if history_changed or not previous_updated_at else previous_updated_at
         ),
         "minimum_required_bars": MIN_REQUIRED,
+        "target_history_bars": TARGET_HISTORY_BARS,
         "bars": merged,
     }
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
     print("Mode: READ ONLY - NO ORDERS")
-    print("BiQuote H4 bars in current API window:", len(incoming))
+    print("BiQuote H4 bars in current API window:", len(incoming) - historical_count)
+    print("Historical range bars returned:", historical_count)
     print("Unique closed H4 bars stored:", len(merged))
     print("First stored candle:", merged[0]["openTime"])
     print("Latest stored candle:", merged[-1]["openTime"])
     print("220-candle strategy gate:", "READY" if len(merged) >= MIN_REQUIRED else "NOT READY")
-    print("Additional unique candles needed:", max(0, MIN_REQUIRED - len(merged)))
+    print("280-candle walk-forward data gate:", "READY" if len(merged) >= TARGET_HISTORY_BARS else "NOT READY")
+    print("Additional unique candles needed:", max(0, TARGET_HISTORY_BARS - len(merged)))
     return len(merged)
 
 
