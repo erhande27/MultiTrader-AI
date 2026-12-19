@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/biquote-xauusd-readonly.yml"
       - "biquote_readonly.py"
+      - "biquote_collect_h4.py"
       - "dukascopy_xauusd_history_check.py"
       - "dukascopy_xauusd_h1_check.py"
       - "dukascopy_xauusd_paper_backtest.py"
@@ -18,6 +19,7 @@ on:
       - "test_paper_config.py"
       - "test_bot.py"
       - "test_biquote_readonly.py"
+      - "test_biquote_collect_h4.py"
       - "test_dukascopy_xauusd_history_check.py"
       - "test_dukascopy_xauusd_h1_check.py"
       - "test_dukascopy_xauusd_paper_backtest.py"
@@ -40,7 +42,7 @@ jobs:
         with:
           node-version: "22"
       - name: Salt okunur BiQuote, Dukascopy ve veri birlestirme testleri
-        run: python -m unittest -v test_bot.py test_paper_config.py test_biquote_readonly.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py test_dukascopy_xauusd_paper_backtest.py test_market_data.py test_research.py
+        run: python -m unittest -v test_bot.py test_paper_config.py test_biquote_readonly.py test_biquote_collect_h4.py test_dukascopy_xauusd_history_check.py test_dukascopy_xauusd_h1_check.py test_dukascopy_xauusd_paper_backtest.py test_market_data.py test_research.py
       - name: XAUUSD fiyatini ve demo hesabi oku
         run: python biquote_readonly.py
         env:
