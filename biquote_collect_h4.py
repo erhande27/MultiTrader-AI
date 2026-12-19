@@ -1,8 +1,8 @@
-"""Accumulate BiQuote's rolling XAUUSD H4 window without placing orders."""
+"""Accumulate BiQuote's completed XAUUSD H4 candles without placing orders."""
 import json
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -10,6 +10,7 @@ BASE_URL = "https://biquote.io"
 ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc?interval=4h&limit=1000"
 DEFAULT_PATH = Path("data/biquote_xauusd_h4.json")
 MIN_REQUIRED = 220
+CANDLE_SECONDS = 4 * 60 * 60
 
 
 def fetch_payload():
@@ -18,25 +19,30 @@ def fetch_payload():
         return json.loads(response.read().decode("utf-8"))
 
 
-def normalize_closed_bars(payload):
+def normalize_closed_bars(payload, now=None):
+    """Keep only candles explicitly closed or whose full H4 interval has elapsed."""
     if not isinstance(payload, dict) or payload.get("symbol") not in (None, "XAUUSD"):
         raise ValueError("Unexpected BiQuote OHLC response")
     raw = payload.get("bars")
     if not isinstance(raw, list):
         raise ValueError("BiQuote OHLC response has no bars list")
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
 
     bars = {}
     for bar in raw:
         if not isinstance(bar, dict):
             raise ValueError("Invalid OHLC bar")
-        if bar.get("isOpen", False):
-            continue
         timestamp = bar.get("openTime")
         if not isinstance(timestamp, str):
             raise ValueError("OHLC bar has no openTime")
         parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             raise ValueError("OHLC timestamp must include timezone")
+        parsed = parsed.astimezone(timezone.utc)
+        if bar.get("isOpen") is True or parsed + timedelta(seconds=CANDLE_SECONDS) > now.astimezone(timezone.utc):
+            continue
         values = {name: float(bar[name]) for name in ("open", "high", "low", "close")}
         if not all(math.isfinite(value) and value > 0 for value in values.values()):
             raise ValueError("OHLC prices must be finite and positive")
@@ -47,7 +53,7 @@ def normalize_closed_bars(payload):
         if values["low"] > values["high"]:
             raise ValueError("OHLC range is invalid")
         normalized = {
-            "openTime": parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "openTime": parsed.isoformat().replace("+00:00", "Z"),
             **values,
         }
         for optional in ("volume", "tickVolume"):
@@ -101,7 +107,7 @@ def collect(path=DEFAULT_PATH):
     print("Unique closed H4 bars stored:", len(merged))
     print("First stored candle:", merged[0]["openTime"])
     print("Latest stored candle:", merged[-1]["openTime"])
-    print("220-candle requirement:", "READY" if len(merged) >= MIN_REQUIRED else "NOT READY")
+    print("220-candle strategy gate:", "READY" if len(merged) >= MIN_REQUIRED else "NOT READY")
     print("Additional unique candles needed:", max(0, MIN_REQUIRED - len(merged)))
     return len(merged)
 
