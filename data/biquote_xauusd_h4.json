@@ -3,7 +3,7 @@
   "interval": "4h",
   "price_basis": "mid",
   "provider": "BiQuote",
-  "updated_at": "2026-12-19T03:04:31Z",
+  "updated_at": "2026-12-19T03:05:00Z",
   "minimum_required_bars": 220,
   "bars": [
     {
