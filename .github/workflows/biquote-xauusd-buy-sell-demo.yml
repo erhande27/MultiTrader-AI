@@ -1,0 +1,140 @@
+name: BiQuote XAUUSD BUY vs SELL Demo Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type RUN_DEMO_TEST to open one BUY and one SELL on the virtual account
+        required: true
+        type: choice
+        options:
+          - NO
+          - RUN_DEMO_TEST
+        default: NO
+      hold_minutes:
+        description: How long to hold both demo positions before closing
+        required: true
+        type: choice
+        options:
+          - "5"
+          - "15"
+          - "30"
+        default: "15"
+
+permissions:
+  contents: read
+
+jobs:
+  paired-demo-test:
+    if: inputs.confirmation == 'RUN_DEMO_TEST'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Open BUY and SELL, measure, then close both
+        env:
+          BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+          HOLD_MINUTES: ${{ inputs.hold_minutes }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          BASE = "https://biquote.io"
+          KEY = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
+          if not KEY:
+              raise SystemExit("BIQUOTE_DEMO_KEY secret missing; no orders sent.")
+
+          def call(method, path, body=None, auth=True):
+              headers = {"Accept": "application/json"}
+              data = None
+              if body is not None:
+                  headers["Content-Type"] = "application/json"
+                  data = json.dumps(body).encode()
+              if auth:
+                  headers["X-Demo-Key"] = KEY
+              req = Request(BASE + path, data=data, headers=headers, method=method)
+              try:
+                  with urlopen(req, timeout=25) as res:
+                      raw = res.read()
+                      return json.loads(raw.decode()) if raw else {}
+              except HTTPError as e:
+                  detail = e.read().decode("utf-8", "replace")[:500]
+                  raise RuntimeError(f"BiQuote HTTP {e.code}: {detail}") from None
+              except URLError as e:
+                  raise RuntimeError(f"BiQuote network error: {type(e).__name__}") from None
+
+          def nested(obj, *keys):
+              for k in keys:
+                  if isinstance(obj, dict) and k in obj:
+                      obj = obj[k]
+                  else:
+                      return None
+              return obj
+
+          # Verify account and XAUUSD terms before any order.
+          acct0 = call("GET", "/api/demo/account")
+          acct = acct0.get("account", acct0)
+          start_balance = float(acct["balance"])
+          inst0 = call("GET", "/api/demo/instruments/XAUUSD", auth=False)
+          inst = inst0.get("instrument", inst0)
+          min_volume = inst.get("minVolume")
+          step = inst.get("volumeStep")
+          max_volume = inst.get("maxVolume")
+          if min_volume is None or step is None:
+              raise SystemExit("Instrument response lacks minVolume/volumeStep; no orders sent.")
+          volume = float(min_volume)
+          if max_volume is not None and volume > float(max_volume):
+              raise SystemExit("Instrument minimum volume exceeds maximum; no orders sent.")
+          quote = call("GET", "/api/XAUUSD", auth=False)
+          print("DEMO ACCOUNT authenticated; starting balance:", start_balance)
+          print("XAUUSD bid/ask:", quote.get("bid"), quote.get("ask"))
+          print("Contract volume: minimum =", min_volume, "step =", step, "chosen =", volume)
+          print("Test hold minutes:", os.environ["HOLD_MINUTES"])
+
+          opened = {}
+          try:
+              for side in ("buy", "sell"):
+                  result = call("POST", "/api/demo/orders", {
+                      "symbol": "XAUUSD", "side": side, "volume": volume,
+                      "comment": "Paired BUY-SELL demo comparison"
+                  })
+                  pos = result.get("position")
+                  if not pos or pos.get("id") is None:
+                      raise RuntimeError(f"{side.upper()} did not return an opened position.")
+                  opened[side] = pos
+                  print(f"{side.upper()} OPENED: id={pos['id']} volume={pos.get('volume')} open={pos.get('openPrice')} initial_float={pos.get('profit')}")
+
+              wait_seconds = int(os.environ["HOLD_MINUTES"]) * 60
+              print(f"Holding both positions for {wait_seconds} seconds.")
+              time.sleep(wait_seconds)
+
+              live = call("GET", "/api/demo/positions")
+              positions = live.get("positions", live if isinstance(live, list) else [])
+              for side, pos in opened.items():
+                  current = next((p for p in positions if str(p.get("id")) == str(pos["id"])), None)
+                  if current:
+                      print(f"{side.upper()} BEFORE CLOSE: currentPrice={current.get('currentPrice')} floatingProfit={current.get('profit')}")
+
+              results = {}
+              for side, pos in opened.items():
+                  closed = call("POST", f"/api/demo/positions/{pos['id']}/close", {})
+                  deals = closed.get("deals") or []
+                  profit = sum(float(d.get("profit", 0) or 0) for d in deals)
+                  account = closed.get("account", {})
+                  pct = (profit / start_balance * 100) if start_balance else 0
+                  results[side] = (profit, pct)
+                  print(f"{side.upper()} CLOSED: realized_PnL_USD={profit:.4f} return_pct={pct:.5f}%")
+              total = sum(v[0] for v in results.values())
+              total_pct = (total / start_balance * 100) if start_balance else 0
+              print(f"TOTAL: realized_PnL_USD={total:.4f} return_pct={total_pct:.5f}%")
+              print("RESULT:", "BUY won" if results["buy"][0] > results["sell"][0] else "SELL won" if results["sell"][0] > results["buy"][0] else "TIE")
+              print("Note: BiQuote simulator excludes slippage, commission and swap; this short paired test is not proof of a profitable strategy.")
+          finally:
+              # Best-effort cleanup if the test errors after one or both positions open.
+              for side, pos in opened.items():
+                  try:
+                      call("POST", f"/api/demo/positions/{pos['id']}/close", {})
+                  except Exception:
+                      pass
+          PY
