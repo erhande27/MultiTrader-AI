@@ -20,9 +20,11 @@ def load_hourly(path, now=None):
 
 def configure_research():
     """Compare a small, predeclared strategy/timeframe/stop grid on XAUUSD."""
-    research.CANDIDATE_STRATEGIES = ("ema", "trend", "breakout")
-    research.TIMEFRAMES = (3600, 14400)
-    research.RISK_REWARD_GRID = ((1.5, 2.0), (2.0, 2.0))
+    # Validate the exact intended setup; do not mix in other strategies,
+    # timeframes, or stop distances in this run.
+    research.CANDIDATE_STRATEGIES = ("breakout",)
+    research.TIMEFRAMES = (14400,)
+    research.RISK_REWARD_GRID = ((2.5, 2.0),)
 
 
 def main():
@@ -47,9 +49,9 @@ def main():
 
     # Compare alternatives without changing live or paper execution settings.
     configure_research()
-    print("Candidate strategies:", ", ".join(research.CANDIDATE_STRATEGIES))
-    print("Candidate timeframes: H1, H4")
-    print("Candidate risk grid: 1.5/2.0R and 2.0/2.0R ATR stop/target")
+    print("Candidate strategy: breakout")
+    print("Candidate timeframe: H4 (4 hours)")
+    print("Candidate risk profile: 2.5 ATR stop / 2.0R target")
     print("Costs: assumptions from config.py; not verified broker costs")
     print()
     report = research.report({"XAUUSD": ("gold", hourly)})

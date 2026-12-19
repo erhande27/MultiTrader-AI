@@ -40,6 +40,17 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertEqual(request.get_method(), "GET")
         self.assertIsNone(request.get_header("X-demo-key"))
 
+    def test_historical_probe_builds_documented_read_only_date_range(self):
+        path = biquote_readonly.historical_ohlc_path("1h")
+        self.assertIn("interval=1h", path)
+        self.assertIn("limit=1000", path)
+        self.assertIn("from=2025-01-01", path)
+        self.assertIn("to=", path)
+
+    def test_historical_probe_rejects_unapproved_interval(self):
+        with self.assertRaises(ValueError):
+            biquote_readonly.historical_ohlc_path("5m")
+
     def test_open_ohlc_bar_is_excluded_and_closed_bars_are_sorted(self):
         payload = {
             "bars": [

@@ -17,9 +17,9 @@ class DukascopyPaperBacktestInputTests(unittest.TestCase):
         )
         try:
             configure_research()
-            self.assertEqual(research.CANDIDATE_STRATEGIES, ("ema", "trend", "breakout"))
-            self.assertEqual(research.TIMEFRAMES, (3600, 14400))
-            self.assertEqual(research.RISK_REWARD_GRID, ((1.5, 2.0), (2.0, 2.0)))
+            self.assertEqual(research.CANDIDATE_STRATEGIES, ("breakout",))
+            self.assertEqual(research.TIMEFRAMES, (14400,))
+            self.assertEqual(research.RISK_REWARD_GRID, ((2.5, 2.0),))
         finally:
             (research.CANDIDATE_STRATEGIES,
              research.TIMEFRAMES,

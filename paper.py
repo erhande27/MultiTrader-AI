@@ -2,7 +2,7 @@
 Otomatik SANAL al-sat. Gercek emir gondermez.
 Her calismada bir tur yapar, hesabi paper_state.json icinde saklar,
 alis ve satislari Telegram'a bildirir.
-Not: bu strateji gecmis testte zarar etti; amac yalnizca izlemektir.
+Not: bu paper calistiricisi Yahoo GC=F altin vadeli kontratini kullanir; BiQuote XAUUSD spot verisi degildir. Strateji gecmis testte elenmistir; yalnizca sanal izleme icindir.
 """
 import logging
 import os
@@ -18,8 +18,9 @@ import market_data
 import tracker
 from config import CONFIG
 
-CFG = replace(CONFIG, strategy="breakout", timeframe_seconds=14400,
-              atr_stop=1.5, reward_ratio=2.0, state_file="paper_state.json")
+# Tek dogruluk kaynagi config.py: backtest ve paper bot ayni risk ayarlarini kullanir.
+# Bu calistirici yalnizca broker.py sanal defterini kullanir; emir API cagirmasi yapmaz.
+CFG = replace(CONFIG, state_file="paper_state.json")
 
 
 def make_veto(rejected, cfg, check=news.check):

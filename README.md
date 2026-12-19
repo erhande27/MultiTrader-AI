@@ -16,14 +16,22 @@
 Python 3.9 veya ustu gerekir.
 
 ## Karsilastirma
-`python main.py backtest`: 3 strateji x 2 zaman dilimi; secim ilk %60 veride, sinama son %40 veride.
-Tum varliklar tek 1.000 USD sanal hesapta, ortak nakit ve pozisyon/risk sinirlariyla test edilir; esit agirlikli al-tut karsilastirmasi da ayni sermayeyle yapilir.
-Secilen ayari `config.py` icine elle yazin. Maliyetler `config.py` COSTS icinde varsayimdir. Gecmis test sonucu gelecek kar garantisi degildir.
+`research.py` su anda yalnizca korunmus XAUUSD adayini sinar: breakout, H4, 2.5 ATR stop ve 2R hedef.
+Ilk %60 egitim bolumunde uc kronolojik walk-forward penceresi kullanilir; son %40 holdout bolumu aday seciminde kullanilmaz.
+Her pencere ayri 1.000 USD sanal portfoyle test edilir. Gecmis test sonucu gelecek kar garantisi degildir.
+Komisyon ve kayma oranlari `config.py` icindeki varsayimlardir; BiQuote gercek maliyetleri olarak dogrulanmamistir.
 
-## Strateji (varsayilan: ema)
-- Alis: EMA20 > EMA50, fiyat EMA20 ustunde, RSI 50-70
-- Satis: stop (2 x ATR), kar al (riskin 2 kati) veya EMA20 < EMA50
-- Yalnizca alis yonlu (aciga satis yok)
+## Aktif strateji (config.py)
+- Alis: H4 kapanisi, EMA200 uzerinde ve onceki 48 mumun en yuksek seviyesinin uzerinde olmali; kirilim uzamasi 0.75 ATR'yi asmamali.
+- Satis: onceki 24 mumun en dusuk seviyesinin altinda kapanis, stop veya 2R hedef.
+- Islem basi risk %0.5; gunluk kayip siniri %2; toplam dusus kilidi %5.
+- Sadece uzun pozisyon; aciga satis yok.
+- Paper calistiricisi ayarlari dogrudan config.py dosyasindan alir; ayri stop/hedef degeri tanimlamaz.
+
+## XAUUSD veri kaynagi siniri
+`paper.py` su anda Yahoo Finance `GC=F` altin vadeli kontratini kullanir; bu BiQuote XAUUSD spot verisi degildir.
+BiQuote baglantisi yalnizca fiyat, demo hesap ve OHLC icin salt-okunur dogrulama yapar. BiQuote tarafinda 220 mumluk strateji isindirma ihtiyaci karsilanmadigi icin XAUUSD paper entegrasyonu etkin degildir.
+Dukascopy XAUUSD BID gecmisiyle yapilan backtest, GC=F paper akisiyla birebir ayni piyasa/veri kaynagi sayilamaz. Gercek demo entegrasyonundan once ayni sembol, fiyat turu, spread/komisyon ve kayma dogrulanmalidir.
 
 ## Risk
 Islem basi %0.5, gunluk %2 (UTC gunu), toplam %5 (kalici kilit), en fazla 3 pozisyon.
