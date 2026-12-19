@@ -1,4 +1,4 @@
-"""BiQuote XAUUSD tick, OHLC and demo-account read-only check."""
+"""Read-only BiQuote XAUUSD quote, OHLC history and demo-account check."""
 import json
 import math
 import os
@@ -19,16 +19,19 @@ ALLOWED_PATHS = (
     "/api/demo/account",
     "/api/XAUUSD/ohlc",
 )
+ALLOWED_INTERVALS = {"1h", "4h", "1d"}
 BREAKOUT_MIN_CANDLES = 220
 HISTORY_FROM = "2025-01-01T00:00:00Z"
 
 
-def historical_ohlc_path(start=HISTORY_FROM, end=None):
-    """Build a read-only H4 history request using BiQuote's documented date filters."""
+def historical_ohlc_path(interval="4h", start=HISTORY_FROM, end=None):
+    """Request a documented date range; the API may still enforce rolling caps."""
+    if interval not in ALLOWED_INTERVALS:
+        raise ValueError("Unsupported OHLC interval")
     if end is None:
         end = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     return "/api/XAUUSD/ohlc?" + urlencode({
-        "interval": "4h",
+        "interval": interval,
         "limit": 1000,
         "from": start,
         "to": end,
@@ -41,8 +44,10 @@ def get_json(path, demo_key=None):
         raise ValueError("Endpoint not allowed")
     if parsed.path == "/api/XAUUSD/ohlc":
         params = parse_qs(parsed.query)
-        if params.get("interval") != ["4h"] or params.get("limit") != ["1000"]:
-            raise ValueError("Only the approved read-only XAUUSD H4 request is allowed")
+        if params.get("interval", [None])[0] not in ALLOWED_INTERVALS:
+            raise ValueError("Only approved read-only XAUUSD intervals are allowed")
+        if params.get("limit") != ["1000"]:
+            raise ValueError("Only the approved OHLC limit is allowed")
         if set(params) - {"interval", "limit", "from", "to"}:
             raise ValueError("Unexpected OHLC query parameter")
     elif parsed.query:
@@ -52,12 +57,7 @@ def get_json(path, demo_key=None):
     if demo_key is not None:
         headers["X-Demo-Key"] = demo_key
 
-    request = Request(
-        BASE_URL + path,
-        headers=headers,
-        method="GET"
-    )
-
+    request = Request(BASE_URL + path, headers=headers, method="GET")
     with urlopen(request, timeout=20) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -91,17 +91,17 @@ def closed_ohlc_bars(payload):
     return sorted(closed, key=lambda bar: bar["openTime"])
 
 
+def describe_history(label, bars):
+    print(f"{label} closed bars returned:", len(bars))
+    if bars:
+        print(f"{label} first closed bar:", bars[0]["openTime"])
+        print(f"{label} latest closed bar:", bars[-1]["openTime"])
+
+
 def main():
     key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
-
     if not key:
         raise SystemExit("BIQUOTE_DEMO_KEY secret is missing")
-
-    print("Secret uzunluğu:", len(key))
-    print("Başında JSON işareti var mı:", key.startswith("{"))
-    print("İçinde accountKey metni var mı:", "accountKey" in key)
-    print("İçinde accountId metni var mı:", "accountId" in key)
-    print("İçinde Türkçe ı var mı:", "\\u0131" in key)
 
     try:
         key.encode("latin-1")
@@ -112,12 +112,13 @@ def main():
             f"Unicode U+{ord(bad_char):04X}. Secret hidden."
         ) from None
 
-    history_path = historical_ohlc_path()
     try:
         quote = get_json("/api/XAUUSD")
-        ohlc_result = get_json(history_path)
+        histories = {
+            interval: closed_ohlc_bars(get_json(historical_ohlc_path(interval)))
+            for interval in ("1h", "4h", "1d")
+        }
         account_result = get_json("/api/demo/account", key)
-        bars = closed_ohlc_bars(ohlc_result)
     except Exception as exc:
         code = getattr(exc, "code", None)
         if code:
@@ -129,29 +130,29 @@ def main():
     print("BIQUOTE READ-ONLY CHECK")
     print("Mode: READ ONLY")
     print("Instrument: XAUUSD")
-
-    for field in (
-        "bid", "ask", "mid", "timestamp",
-        "source", "stale", "marketState"
-    ):
+    for field in ("bid", "ask", "mid", "timestamp", "source", "stale", "marketState"):
         if field in quote:
             print(f"quote.{field}: {quote[field]}")
 
-    print("OHLC interval: 4h")
-    print("OHLC request: limit=1000, documented from/to range")
-    print("OHLC requested from:", HISTORY_FROM)
-    print("OHLC closed bars returned:", len(bars))
-    if bars:
-        print("OHLC first closed bar:", bars[0]["openTime"])
-        print("OHLC latest closed bar:", bars[-1]["openTime"])
-        print("OHLC latest closed price:", bars[-1]["close"])
+    print("OHLC request: limit=1000 with from/to=2025-01-01T00:00:00Z to now")
+    describe_history("H1", histories["1h"])
+    describe_history("H4", histories["4h"])
+    describe_history("D1", histories["1d"])
 
-    enough = len(bars) >= BREAKOUT_MIN_CANDLES
-    print("Current breakout minimum candles:", BREAKOUT_MIN_CANDLES)
-    print("Current breakout history sufficient:", "YES" if enough else "NO")
-    if not enough:
-        print("Strategy integration remains disabled: insufficient closed OHLC history.")
+    h4_count = len(histories["4h"])
+    print("Current breakout minimum H4 candles:", BREAKOUT_MIN_CANDLES)
+    print("Current breakout history sufficient:", "YES" if h4_count >= BREAKOUT_MIN_CANDLES else "NO")
+    if h4_count < BREAKOUT_MIN_CANDLES:
+        print("Strategy integration remains disabled: insufficient closed H4 history.")
 
+    # H1 bars can only be aggregated into H4 if all four constituent hours exist.
+    h1_count = len(histories["1h"])
+    print("Theoretical maximum H4 bars from returned H1 history:", h1_count // 4)
+    if h1_count // 4 < BREAKOUT_MIN_CANDLES:
+        print("H1 history also insufficient to build 220 H4 candles.")
+
+    # D1 candles are reported for diagnostics only; they are never substituted for H4.
+    print("D1 history is diagnostic only; it is not substituted into the H4 strategy.")
     account = account_result.get("account", account_result)
     print("Demo account: authenticated read successful.")
     print("No trading commands were sent.")
