@@ -86,7 +86,12 @@ def load_existing(path):
 def collect(path=DEFAULT_PATH):
     incoming = normalize_closed_bars(fetch_payload())
     existing = load_existing(path)
+    previous_updated_at = None
+    if path.exists():
+        previous_document = json.loads(path.read_text(encoding="utf-8"))
+        previous_updated_at = previous_document.get("updated_at")
     merged = merge_history(existing, incoming)
+    history_changed = merged != existing
     if not merged:
         raise RuntimeError("BiQuote returned no completed H4 candles")
 
@@ -96,7 +101,10 @@ def collect(path=DEFAULT_PATH):
         "interval": "4h",
         "price_basis": "mid",
         "provider": "BiQuote",
-        "updated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "updated_at": (
+            datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+            if history_changed or not previous_updated_at else previous_updated_at
+        ),
         "minimum_required_bars": MIN_REQUIRED,
         "bars": merged,
     }
