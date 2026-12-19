@@ -19,6 +19,7 @@ import tracker
 from config import CONFIG
 
 # Tek dogruluk kaynagi config.py: backtest ve paper bot ayni risk ayarlarini kullanir.
+# Bu calistirici yalnizca broker.py sanal defterini kullanir; emir API cagirmasi yapmaz.
 CFG = replace(CONFIG, state_file="paper_state.json")
 
 
