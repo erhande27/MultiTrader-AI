@@ -11,6 +11,7 @@ on:
       - ".github/workflows/biquote-xauusd-history-collector.yml"
       - "biquote_collect_h4.py"
       - "biquote_h4_eval.py"
+      - "backtester.py"
       - "test_biquote_collect_h4.py"
       - "test_biquote_h4_eval.py"
 
