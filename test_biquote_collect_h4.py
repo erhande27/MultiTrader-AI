@@ -81,6 +81,14 @@ class CollectorTests(unittest.TestCase):
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 3)
             self.assertEqual(saved["price_basis"], "mid")
+            previous_updated_at = saved["updated_at"]
+            with patch.object(collector, "fetch_payload", return_value={
+                "symbol": "XAUUSD",
+                "bars": [bar("2026-01-01T08:00:00Z")],
+            }):
+                self.assertEqual(collector.collect(path), 3)
+            unchanged = json.loads(path.read_text())
+            self.assertEqual(unchanged["updated_at"], previous_updated_at)
 
 
 if __name__ == "__main__":
