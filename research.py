@@ -274,6 +274,11 @@ def report(data):
         lines += ["", f"EN AKTIF ADAYIN INCELEMESI (SADECE TESHIS; KAZANAN DEGIL): {name} {seconds // 3600} saat | stop {atr_stop:.1f} ATR | hedef {reward_ratio:.1f}R"]
         reasons = _robust_rejection_reasons(folds)
         lines += [f"  - {reason}" for reason in reasons] or ["  - Dayaniklilik puani sifir veya negatif."]
+        # Rejected candidates still need fold-level trade evidence for diagnosis.
+        # This is reporting only: scoring, stops, sizing, and risk limits stay unchanged.
+        for i, fold in enumerate(folds, 1):
+            lines += ["", f"PENCERE {i} ISLEM BAZINDA DENETIM:"]
+            lines += _trade_diagnostics(fold.get("islemler", []), limit=10)
         return "\n".join(lines + ["", "Dogrulanan veri sembolleri: " + ", ".join(sorted(data)), "SONUC: GUVENILIR ADAY YOK. Gercek parayla kullanmayin."])
 
     result = evaluate_portfolio(data, name, seconds, "test",
