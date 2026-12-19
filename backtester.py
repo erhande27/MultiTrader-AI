@@ -1,27 +1,37 @@
-"""Gecmis veri testi. Canli botla ayni strateji, risk ve broker kodunu kullanir."""
+"""Historical paper backtest using the same strategy, risk, and entry guards."""
 import broker
 import guards
 import risk_manager
 import strategy
 import sniper_guard
+from agents import capital_guardian, opportunity_hunter
 from bot import day_of
 from config import CONFIG
 
 
-def run(symbol, candles, cfg=CONFIG, start=0, market="crypto"):
+def run(symbol, candles, cfg=CONFIG, start=0, market="crypto", full_team=False):
+    """When full_team=True, also apply FORVET and DEFANS as the paper loop does."""
     state = broker.new_state(cfg)
     curve = [cfg.starting_capital]
     for i in range(max(start, strategy.MIN_CANDLES), len(candles)):
         candle = candles[i]
-        signal = strategy.analyze(candles[max(0, i - strategy.WINDOW):i], cfg.strategy)  # gelecegi gormez
+        history = candles[max(0, i - strategy.WINDOW):i]
+        signal = strategy.analyze(history, cfg.strategy)  # future candle is never passed to signal
         p = state["positions"].get(symbol)
         if p and signal["action"] == "SELL":
             broker.sell(state, symbol, candle[1], "TREND_DONDU", candle[0], cfg)
         elif not p and signal["action"] == "BUY":
             risk_manager.update_limits(state, broker.equity(state), day_of(candle[0]), cfg)
-            guard = sniper_guard.review(candles[max(0, i - strategy.WINDOW):i], market, cfg, signal)
+            guard = sniper_guard.review(history, market, cfg, signal)
             cost_veto = guards.critic(market, candle[1], signal["atr"], cfg)
-            if guard["approved"] and not cost_veto:
+            approved = guard["approved"] and not cost_veto
+            if approved and full_team:
+                attack = opportunity_hunter.review(history, signal, cfg)
+                stop = candle[1] - cfg.atr_stop * signal["atr"]
+                defense = capital_guardian.review(
+                    state, broker.equity(state), candle[1], stop, cfg)
+                approved = attack["approved"] and defense["approved"]
+            if approved:
                 broker.buy(state, symbol, candle[1], signal["atr"], candle[0], cfg)
         p = state["positions"].get(symbol)
         if p:
