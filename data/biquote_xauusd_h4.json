@@ -5,6 +5,7 @@
   "provider": "BiQuote",
   "updated_at": "2026-12-19T03:05:13Z",
   "minimum_required_bars": 220,
+  "target_history_bars": 280,
   "bars": [
     {
       "openTime": "2026-11-09T08:00:00Z",
