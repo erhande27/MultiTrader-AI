@@ -8,6 +8,7 @@ on:
     branches:
       - biquote-h4-history-collector
       - biquote-h4-historical-backfill
+      - fix/dukascopy-xauusd-h4-backfill
     paths:
       - ".github/workflows/biquote-xauusd-history-collector.yml"
       - "biquote_collect_h4.py"
@@ -31,6 +32,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
