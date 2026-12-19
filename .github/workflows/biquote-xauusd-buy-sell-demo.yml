@@ -36,11 +36,13 @@ jobs:
           HOLD_MINUTES: ${{ inputs.hold_minutes }}
         run: |
           python - <<'PY'
-          import json, os, time
+          import json, math, os, time
+          from datetime import datetime, timezone
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
           BASE = "https://biquote.io"
+          MAX_QUOTE_AGE_SECONDS = 180
           KEY = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
           if not KEY:
               raise SystemExit("BIQUOTE_DEMO_KEY secret missing; no orders sent.")
@@ -64,18 +66,56 @@ jobs:
               except URLError as e:
                   raise RuntimeError(f"BiQuote network error: {type(e).__name__}") from None
 
-          def nested(obj, *keys):
-              for k in keys:
-                  if isinstance(obj, dict) and k in obj:
-                      obj = obj[k]
-                  else:
-                      return None
-              return obj
+          def quote_timestamp(value):
+              if value is None:
+                  return None
+              if isinstance(value, (int, float)):
+                  stamp = float(value)
+                  if stamp > 10_000_000_000:
+                      stamp /= 1000.0
+                  return stamp
+              raw = str(value).strip()
+              if raw.isdigit():
+                  stamp = float(raw)
+                  if stamp > 10_000_000_000:
+                      stamp /= 1000.0
+                  return stamp
+              try:
+                  return datetime.fromisoformat(raw.replace("Z", "+00:00")).timestamp()
+              except ValueError:
+                  return None
 
-          # Verify account and XAUUSD terms before any order.
+          def require_live_quote():
+              quote = call("GET", "/api/XAUUSD", auth=False)
+              try:
+                  bid = float(quote["bid"])
+                  ask = float(quote["ask"])
+              except (KeyError, TypeError, ValueError):
+                  raise RuntimeError("XAUUSD bid/ask missing or invalid; no further orders sent.")
+              if not (math.isfinite(bid) and math.isfinite(ask) and 0 < bid < ask):
+                  raise RuntimeError("XAUUSD bid/ask invalid; no further orders sent.")
+              if quote.get("stale") is True:
+                  raise RuntimeError("BiQuote marks XAUUSD quote as stale; no orders sent.")
+              state = str(quote.get("marketState", quote.get("market_state", ""))).strip().lower()
+              if state in {"closed", "market_closed", "not_quoting", "halted", "offline"}:
+                  raise RuntimeError(f"XAUUSD market is not quoting (marketState={state}); no orders sent.")
+              stamp = quote_timestamp(quote.get("timestamp"))
+              if stamp is None:
+                  raise RuntimeError("XAUUSD quote has no usable timestamp; freshness cannot be verified, no orders sent.")
+              age = time.time() - stamp
+              if age < -30 or age > MAX_QUOTE_AGE_SECONDS:
+                  raise RuntimeError(
+                      f"XAUUSD quote is not fresh (age={age:.0f}s; limit={MAX_QUOTE_AGE_SECONDS}s); no orders sent."
+                  )
+              print(f"LIVE QUOTE OK: bid={bid} ask={ask} age_seconds={age:.1f} marketState={state or 'not provided'}")
+              return quote
+
+          # Verify account and instrument terms before any order.
           acct0 = call("GET", "/api/demo/account")
           acct = acct0.get("account", acct0)
           start_balance = float(acct["balance"])
+          if not math.isfinite(start_balance) or start_balance <= 0:
+              raise SystemExit("Demo account balance is invalid; no orders sent.")
           inst0 = call("GET", "/api/demo/instruments/XAUUSD", auth=False)
           inst = inst0.get("instrument", inst0)
           min_volume = inst.get("minVolume")
@@ -84,17 +124,23 @@ jobs:
           if min_volume is None or step is None:
               raise SystemExit("Instrument response lacks minVolume/volumeStep; no orders sent.")
           volume = float(min_volume)
+          if not math.isfinite(volume) or volume <= 0 or float(step) <= 0:
+              raise SystemExit("Instrument volume terms are invalid; no orders sent.")
           if max_volume is not None and volume > float(max_volume):
               raise SystemExit("Instrument minimum volume exceeds maximum; no orders sent.")
-          quote = call("GET", "/api/XAUUSD", auth=False)
+
           print("DEMO ACCOUNT authenticated; starting balance:", start_balance)
-          print("XAUUSD bid/ask:", quote.get("bid"), quote.get("ask"))
           print("Contract volume: minimum =", min_volume, "step =", step, "chosen =", volume)
           print("Test hold minutes:", os.environ["HOLD_MINUTES"])
+          require_live_quote()
 
           opened = {}
+          closed_ids = set()
           try:
               for side in ("buy", "sell"):
+                  # Refresh immediately before each order. A stale/closed market
+                  # must never be mistaken for a successful preflight check.
+                  require_live_quote()
                   result = call("POST", "/api/demo/orders", {
                       "symbol": "XAUUSD", "side": side, "volume": volume,
                       "comment": "Paired BUY-SELL demo comparison"
@@ -106,7 +152,7 @@ jobs:
                   print(f"{side.upper()} OPENED: id={pos['id']} volume={pos.get('volume')} open={pos.get('openPrice')} initial_float={pos.get('profit')}")
 
               wait_seconds = int(os.environ["HOLD_MINUTES"]) * 60
-              print(f"Holding both positions for {wait_seconds} seconds.")
+              print(f"Both positions confirmed open. Holding for {wait_seconds} seconds.")
               time.sleep(wait_seconds)
 
               live = call("GET", "/api/demo/positions")
@@ -115,26 +161,37 @@ jobs:
                   current = next((p for p in positions if str(p.get("id")) == str(pos["id"])), None)
                   if current:
                       print(f"{side.upper()} BEFORE CLOSE: currentPrice={current.get('currentPrice')} floatingProfit={current.get('profit')}")
+                  else:
+                      print(f"{side.upper()} position not present in open-position list; requesting close for recorded id.")
 
               results = {}
               for side, pos in opened.items():
                   closed = call("POST", f"/api/demo/positions/{pos['id']}/close", {})
+                  closed_ids.add(str(pos["id"]))
                   deals = closed.get("deals") or []
                   profit = sum(float(d.get("profit", 0) or 0) for d in deals)
-                  account = closed.get("account", {})
                   pct = (profit / start_balance * 100) if start_balance else 0
                   results[side] = (profit, pct)
-                  print(f"{side.upper()} CLOSED: realized_PnL_USD={profit:.4f} return_pct={pct:.5f}%")
+                  print(f"{side.upper()} CLOSED: realized_PnL_USD={profit:.4f} return_pct={pct:.5f}% deals={len(deals)}")
+
+              if set(results) != {"buy", "sell"}:
+                  raise RuntimeError("Both sides were not closed and measured; comparison is incomplete.")
               total = sum(v[0] for v in results.values())
-              total_pct = (total / start_balance * 100) if start_balance else 0
+              total_pct = total / start_balance * 100
               print(f"TOTAL: realized_PnL_USD={total:.4f} return_pct={total_pct:.5f}%")
               print("RESULT:", "BUY won" if results["buy"][0] > results["sell"][0] else "SELL won" if results["sell"][0] > results["buy"][0] else "TIE")
-              print("Note: BiQuote simulator excludes slippage, commission and swap; this short paired test is not proof of a profitable strategy.")
+              print("Note: Simulator results are not proof of a profitable strategy.")
           finally:
-              # Best-effort cleanup if the test errors after one or both positions open.
+              # Close only positions not already confirmed closed; never mask
+              # the original error, and never send a second close after success.
               for side, pos in opened.items():
+                  position_id = str(pos["id"])
+                  if position_id in closed_ids:
+                      continue
                   try:
-                      call("POST", f"/api/demo/positions/{pos['id']}/close", {})
-                  except Exception:
-                      pass
+                      call("POST", f"/api/demo/positions/{position_id}/close", {})
+                      closed_ids.add(position_id)
+                      print(f"CLEANUP CLOSED: {side.upper()} id={position_id}")
+                  except Exception as cleanup_error:
+                      print(f"CRITICAL CLEANUP WARNING: {side.upper()} id={position_id}: {cleanup_error}")
           PY
