@@ -10,7 +10,9 @@ on:
     paths:
       - ".github/workflows/biquote-xauusd-history-collector.yml"
       - "biquote_collect_h4.py"
+      - "biquote_h4_eval.py"
       - "test_biquote_collect_h4.py"
+      - "test_biquote_h4_eval.py"
 
 permissions:
   contents: write
@@ -20,9 +22,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect:
+  collect-and-evaluate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,10 +32,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test read-only collector
-        run: python -m unittest -v test_biquote_collect_h4.py
+      - name: Run BiQuote collector and evaluation tests
+        run: |
+          python -m unittest -v test_biquote_collect_h4.py test_biquote_h4_eval.py
       - name: Accumulate closed BiQuote H4 candles
         run: python biquote_collect_h4.py
+      - name: Evaluate same BiQuote H4 history (paper-only, no orders)
+        run: python biquote_h4_eval.py
       - name: Persist new history snapshot
         run: |
           set -euo pipefail
