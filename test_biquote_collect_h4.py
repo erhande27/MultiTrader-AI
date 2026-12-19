@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -48,7 +49,7 @@ class CollectorTests(unittest.TestCase):
             })
 
     @patch("biquote_collect_h4.urlopen")
-    def test_fetch_payload_uses_get_only(self, mocked):
+    def test_fetch_payload_uses_get_and_supports_date_range(self, mocked):
         class Response:
             def __enter__(self):
                 return self
@@ -57,9 +58,14 @@ class CollectorTests(unittest.TestCase):
             def read(self):
                 return json.dumps({"symbol": "XAUUSD", "bars": []}).encode()
         mocked.return_value = Response()
-        self.assertEqual(collector.fetch_payload()["bars"], [])
+        self.assertEqual(collector.fetch_payload(
+            start="2026-10-01T00:00:00Z", end="2026-11-01T00:00:00Z"
+        )["bars"], [])
         request = mocked.call_args.args[0]
         self.assertEqual(request.get_method(), "GET")
+        self.assertIn("from=2026-10-01T00%3A00%3A00Z", request.full_url)
+        self.assertIn("to=2026-11-01T00%3A00%3A00Z", request.full_url)
+        self.assertIn("limit=1000", request.full_url)
 
     def test_collect_persists_and_accumulates_history(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -81,6 +87,7 @@ class CollectorTests(unittest.TestCase):
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 3)
             self.assertEqual(saved["price_basis"], "mid")
+            self.assertEqual(saved["target_history_bars"], 280)
             previous_updated_at = saved["updated_at"]
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
@@ -89,6 +96,34 @@ class CollectorTests(unittest.TestCase):
                 self.assertEqual(collector.collect(path), 3)
             unchanged = json.loads(path.read_text())
             self.assertEqual(unchanged["updated_at"], previous_updated_at)
+
+    def test_backfill_merges_older_range_and_keeps_history_ordered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.json"
+            now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+            current = []
+            for index in range(180):
+                stamp = now - timedelta(hours=4 * (179 - index))
+                current.append(bar(stamp.isoformat().replace("+00:00", "Z")))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({
+                "symbol": "XAUUSD", "interval": "4h", "provider": "BiQuote",
+                "price_basis": "mid", "bars": current,
+            }))
+            oldest = datetime.fromisoformat(current[0]["openTime"].replace("Z", "+00:00"))
+            historical = [
+                bar((oldest - timedelta(hours=4 * offset)).isoformat().replace("+00:00", "Z"))
+                for offset in range(1, 101)
+            ]
+            def fake_fetch(start=None, end=None):
+                if start is None:
+                    return {"symbol": "XAUUSD", "bars": current[-2:]}
+                return {"symbol": "XAUUSD", "bars": historical}
+            with patch.object(collector, "fetch_payload", side_effect=fake_fetch):
+                self.assertEqual(collector.collect(path), 280)
+            saved = json.loads(path.read_text())
+            self.assertEqual(len(saved["bars"]), 280)
+            self.assertLess(saved["bars"][0]["openTime"], saved["bars"][100]["openTime"])
 
 
 if __name__ == "__main__":
