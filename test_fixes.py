@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
         rows = flat() + [(BASE, 100, 100.5, 90, 100), (BASE + H, 100, 100.5, 99.5, 100)]
         self.run_with(state, rows, BASE + H + 10, cfg)
         self.assertEqual(state["trades"][0]["reason"], "STOP")
-        self.assertAlmostEqual(state["trades"][0]["exit"], 98.5 * (1 - .0005))
+        self.assertAlmostEqual(state["trades"][0]["exit"], (100 - cfg.atr_stop * 1.0) * (1 - .0005))
 
     def test_late_exit_uses_worse_current_price(self):
         cfg = cfg_for("yahoo")
@@ -62,7 +62,7 @@ class Tests(unittest.TestCase):
         self.assertIn("X", state["positions"])
         self.assertFalse(state["halted"])
         self.assertAlmostEqual(broker.equity(state), before, places=6)
-        self.assertAlmostEqual(state["positions"]["X"]["stop"], 9.85)
+        self.assertAlmostEqual(state["positions"]["X"]["stop"], 10.0 - cfg.atr_stop * 0.1)
 
     def test_real_crash_still_sells(self):
         cfg = cfg_for("stock")
