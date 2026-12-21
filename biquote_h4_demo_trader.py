@@ -56,6 +56,9 @@ def main():
     if abs(time.time()-ts)>180: raise SystemExit("Quote older than 180 seconds; no order.")
     a0=api("GET","/api/demo/account"); acct=a0.get("account",a0)
     equity=float(acct["equity"]); free=float(acct.get("freeMargin",0))
+    leverage=float(acct.get("leverage",0) or 0)
+    if not all(math.isfinite(v) and v > 0 for v in (equity, leverage)) or not math.isfinite(free) or free <= 0:
+        raise SystemExit("Account equity/free margin/leverage invalid; no order.")
     p0=api("GET","/api/demo/positions"); positions=p0.get("positions",p0 if isinstance(p0,list) else [])
     own=[p for p in positions if p.get("symbol")=="XAUUSD"]
     if len(own)>1: raise SystemExit("Multiple XAUUSD positions found; safety halt.")
@@ -83,9 +86,16 @@ def main():
     if minv<=0 or step<=0 or maxv<minv or contract<=0: raise SystemExit("Instrument terms invalid.")
     budget=equity*RISK
     vol=min(floor_step(budget/(dist*contract),step),floor_step(maxv,step))
+    # BiQuote's instrument endpoint may expose margin-per-lot directly.
+    # For XAUUSD (USD quote currency), otherwise derive it from contract size,
+    # entry price and the demo account's leverage; always enforce the margin cap.
     mpl=float(inst.get("marginPerLot",0) or 0)
-    if mpl>0: vol=min(vol,floor_step(free*MAX_MARGIN/mpl,step))
-    if vol<minv: raise SystemExit(f"Risk-sized volume {vol} below minimum {minv}; no order.")
+    if not math.isfinite(mpl) or mpl <= 0:
+        mpl=contract*entry/leverage
+    if not math.isfinite(mpl) or mpl <= 0:
+        raise SystemExit("Could not calculate XAUUSD margin per lot; no order.")
+    vol=min(vol,floor_step(free*MAX_MARGIN/mpl,step))
+    if vol<minv: raise SystemExit(f"Risk/margin-sized volume {vol} below minimum {minv}; no order.")
     est=vol*dist*contract
     if est>budget*1.001: raise SystemExit("Risk cap exceeded; no order.")
     body={"symbol":"XAUUSD","side":action.lower(),"volume":vol,
