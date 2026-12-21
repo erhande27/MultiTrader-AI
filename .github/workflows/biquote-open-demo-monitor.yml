@@ -3,7 +3,7 @@ name: BiQuote Open Demo Positions Monitor
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-57/5 * * * *"
 
 permissions:
   contents: read
