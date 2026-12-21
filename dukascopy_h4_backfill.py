@@ -23,6 +23,10 @@ def _read_side(path):
                 raise ValueError("Dukascopy prices must be finite and positive")
             if values["high"] < max(values["open"], values["close"]) or values["low"] > min(values["open"], values["close"]) or values["low"] > values["high"]:
                 raise ValueError("Dukascopy OHLC range is invalid")
+            # Dukascopy may emit forward-filled flat bars while the FX market is
+            # closed over the weekend. They are not traded H4 candles.
+            if stamp.weekday() in (5, 6) and len(set(values.values())) == 1:
+                continue
             rows[stamp] = values
     return rows
 
