@@ -75,6 +75,7 @@ def main():
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, time.time())
     # Sinyal uretilememesinin nedenini ayni alinan veri uzerinden acikla.
+    diagnostics = []
     for _, symbol in CFG.symbols:
         raw = snapshots.get(symbol, [])
         closed_1h = market_data.closed_candles(raw, time.time(), 3600)
@@ -97,10 +98,12 @@ def main():
             line += (f"; close={closes[-1]:.5f}, EMA200={ema200:.5f}, "
                      f"kir_fiyat={breakout:.5f}, ATR={atr_value:.5f}, "
                      f"uzama_ATR={extension:.3f}; ENGEL: breakout BUY kosullari olusmadi")
-        events.append(line)
+        diagnostics.append(line)
     # once kaydet: bildirim hatasi islemi kaybettirmesin
     broker.save(state, CFG.state_file)
     text = summary(result)
+    if diagnostics:
+        text += "\n" + "\n".join(diagnostics)
     now = time.time()
     checks = [(s, news.check(s, now)) for _, s in CFG.symbols]
     working = sum(c[0] != "YOK" for _, c in checks)
