@@ -12,6 +12,7 @@ OTHER_LIMIT = 4 * 86400  # hisse/dovizde hafta sonu ve tatil normaldir
 def warnings(state, latest, symbols, now):
     """latest: {sembol: son mum zamani veya None}. Ayni uyari tekrar tekrar gonderilmez."""
     out = []
+    today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     equity = state.get("last_equity")
     day_start = state.get("day_start")
     peak = state.get("peak")
@@ -31,7 +32,6 @@ def warnings(state, latest, symbols, now):
         out.append("UYARI: %5 dusus kilidi devreye girdi, yeni alim yapilmayacak.")
     markets = {s: m for m, s in symbols}
     sent = state.setdefault("data_alerts", {})
-    today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     for symbol in state["positions"]:
         last = latest.get(symbol)
         limit = CRYPTO_LIMIT if markets.get(symbol) in CRYPTO else OTHER_LIMIT
