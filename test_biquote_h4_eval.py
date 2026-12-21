@@ -46,11 +46,19 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluator.candles_from_document(doc)
 
+    def test_walk_forward_uses_agreed_25_atr_stop(self):
+        candles = evaluator.candles_from_document(self.make_document(280))
+        with patch.object(backtester, "run", return_value={"son_bakiye": 1001.0} ) as mocked:
+            evaluator.walk_forward(candles)
+        self.assertEqual(mocked.call_count, 3)
+        for call in mocked.call_args_list:
+            self.assertEqual(call.kwargs["cfg"].atr_stop, 2.5)
+
     def test_full_team_backtest_applies_forvet_and_defans(self):
         candles = [(float(i * 14400), 2000.0, 2001.0, 1999.0, 2000.0)
                    for i in range(221)]
         cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
-                      atr_stop=1.5, reward_ratio=2.0, starting_capital=1000.0)
+                      atr_stop=2.5, reward_ratio=2.0, starting_capital=1000.0)
         with patch("backtester.strategy.analyze", return_value={"action": "BUY", "atr": 1.0, "score": 1.0}), patch("backtester.sniper_guard.review", return_value={"approved": True}), patch("backtester.guards.critic", return_value=None), patch("backtester.opportunity_hunter.review", return_value={"approved": True}), patch("backtester.capital_guardian.review", return_value={"approved": True}):
             result = backtester.run("XAUUSD", candles, cfg=cfg, start=220,
                                     market="gold", full_team=True)
