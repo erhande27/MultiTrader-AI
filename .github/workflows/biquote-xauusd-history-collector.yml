@@ -9,7 +9,7 @@ on:
       - biquote-h4-history-collector
       - biquote-h4-historical-backfill
       - fix/dukascopy-xauusd-h4-backfill
-      - fix/xauusd-h4-backfill-mainline
+      - fix/xauusd-h4-backfill-final
     paths:
       - ".github/workflows/biquote-xauusd-history-collector.yml"
       - "biquote_collect_h4.py"
