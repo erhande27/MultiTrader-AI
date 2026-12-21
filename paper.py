@@ -19,7 +19,7 @@ import tracker
 from config import CONFIG
 
 CFG = replace(CONFIG, strategy="breakout", timeframe_seconds=14400,
-              atr_stop=1.5, reward_ratio=2.0, state_file="paper_state.json")
+              atr_stop=2.5, reward_ratio=2.0, state_file="paper_state.json")
 
 
 def make_veto(rejected, cfg, check=news.check):
