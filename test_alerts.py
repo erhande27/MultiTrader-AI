@@ -24,6 +24,22 @@ class Tests(unittest.TestCase):
         self.assertIn("BTC-USD", found[0])
         self.assertEqual(alerts.warnings(s, {"AAPL": NOW}, SYMBOLS, NOW), [])
 
+    def test_daily_early_warning_is_sent_once_per_day(self):
+        s = broker.new_state()
+        s["day_start"] = 1000.0
+        s["last_equity"] = 984.0
+        found = alerts.warnings(s, {}, SYMBOLS, NOW)
+        self.assertTrue(any("gunluk kayip" in item for item in found))
+        self.assertEqual(alerts.warnings(s, {}, SYMBOLS, NOW), [])
+
+    def test_total_drawdown_early_warning_is_sent_once(self):
+        s = broker.new_state()
+        s["day_start"] = 1000.0
+        s["last_equity"] = 960.0
+        found = alerts.warnings(s, {}, SYMBOLS, NOW)
+        self.assertTrue(any("zirveden dusus" in item for item in found))
+        self.assertEqual(alerts.warnings(s, {}, SYMBOLS, NOW), [])
+
     def test_crash_is_reported_and_still_fails(self):
         def broken():
             raise SystemExit("veri yok")
