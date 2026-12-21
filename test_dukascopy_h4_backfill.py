@@ -25,6 +25,13 @@ class DukascopyBackfillTests(unittest.TestCase):
         parsed = _read_side(self.write_csv(rows))
         self.assertEqual(parsed[datetime(2026, 11, 9, 8, tzinfo=timezone.utc)]["close"], 4010)
 
+    def test_drops_forward_filled_flat_weekend_candles(self):
+        stamp = int(datetime(2026, 11, 7, 8, tzinfo=timezone.utc).timestamp() * 1000)
+        rows = [{"timestamp": stamp, "open": "4070", "high": "4070",
+                 "low": "4070", "close": "4070", "volume": "0"}]
+        parsed = _read_side(self.write_csv(rows))
+        self.assertEqual(parsed, {})
+
     def test_rejects_non_h4_aligned_timestamp(self):
         stamp = int(datetime(2026, 11, 9, 9, tzinfo=timezone.utc).timestamp() * 1000)
         rows = [{"timestamp": stamp, "open": "4000", "high": "4020",
