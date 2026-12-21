@@ -87,27 +87,66 @@ jobs:
 
           def require_live_quote():
               quote = call("GET", "/api/XAUUSD", auth=False)
+              checked_at = time.time()
+              if not isinstance(quote, dict):
+                  print("QUOTE DIAGNOSTIC:", json.dumps({
+                      "response_type": type(quote).__name__,
+                      "response_repr": repr(quote)[:1000],
+                  }, ensure_ascii=False))
+                  raise RuntimeError("XAUUSD quote response is not a JSON object; no orders sent.")
+
+              raw_bid = quote.get("bid")
+              raw_ask = quote.get("ask")
+              raw_timestamp = quote.get("timestamp")
+              raw_stale = quote.get("stale")
+              raw_state = quote.get("marketState", quote.get("market_state"))
+              stamp = quote_timestamp(raw_timestamp)
+              age = None if stamp is None else checked_at - stamp
+              diagnostic = {
+                  "fields": sorted(str(k) for k in quote.keys()),
+                  "bid": raw_bid,
+                  "ask": raw_ask,
+                  "timestamp": raw_timestamp,
+                  "timestamp_type": type(raw_timestamp).__name__,
+                  "parsed_timestamp_utc": (
+                      datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+                      if stamp is not None else None
+                  ),
+                  "quote_age_seconds": round(age, 3) if age is not None else None,
+                  "stale": raw_stale,
+                  "stale_type": type(raw_stale).__name__,
+                  "marketState": raw_state,
+              }
+              print("QUOTE DIAGNOSTIC:", json.dumps(diagnostic, ensure_ascii=False, default=str))
+
               try:
-                  bid = float(quote["bid"])
-                  ask = float(quote["ask"])
-              except (KeyError, TypeError, ValueError):
-                  raise RuntimeError("XAUUSD bid/ask missing or invalid; no further orders sent.")
+                  bid = float(raw_bid)
+                  ask = float(raw_ask)
+              except (TypeError, ValueError):
+                  raise RuntimeError(
+                      f"XAUUSD bid/ask missing or invalid (bid_type={type(raw_bid).__name__}, "
+                      f"ask_type={type(raw_ask).__name__}); no orders sent."
+                  )
               if not (math.isfinite(bid) and math.isfinite(ask) and 0 < bid < ask):
-                  raise RuntimeError("XAUUSD bid/ask invalid; no further orders sent.")
-              if quote.get("stale") is True:
+                  raise RuntimeError(
+                      f"XAUUSD bid/ask invalid (bid={raw_bid!r}, ask={raw_ask!r}); no orders sent."
+                  )
+              if raw_stale is True:
                   raise RuntimeError("BiQuote marks XAUUSD quote as stale; no orders sent.")
-              state = str(quote.get("marketState", quote.get("market_state", ""))).strip().lower()
+              state = str(raw_state or "").strip().lower()
               if state in {"closed", "market_closed", "not_quoting", "halted", "offline"}:
                   raise RuntimeError(f"XAUUSD market is not quoting (marketState={state}); no orders sent.")
-              stamp = quote_timestamp(quote.get("timestamp"))
               if stamp is None:
-                  raise RuntimeError("XAUUSD quote has no usable timestamp; freshness cannot be verified, no orders sent.")
-              age = time.time() - stamp
+                  raise RuntimeError(
+                      f"XAUUSD quote timestamp is missing or unparseable "
+                      f"(raw={raw_timestamp!r}, type={type(raw_timestamp).__name__}); no orders sent."
+                  )
               if age < -30 or age > MAX_QUOTE_AGE_SECONDS:
                   raise RuntimeError(
-                      f"XAUUSD quote is not fresh (age={age:.0f}s; limit={MAX_QUOTE_AGE_SECONDS}s); no orders sent."
+                      f"XAUUSD quote is not fresh (age={age:.3f}s; "
+                      f"limit={MAX_QUOTE_AGE_SECONDS}s); no orders sent."
                   )
-              print(f"LIVE QUOTE OK: bid={bid} ask={ask} age_seconds={age:.1f} marketState={state or 'not provided'}")
+              print(f"LIVE QUOTE OK: bid={bid} ask={ask} age_seconds={age:.3f} marketState={state or 'not provided'}")
               return quote
 
           # Verify account and instrument terms before any order.
