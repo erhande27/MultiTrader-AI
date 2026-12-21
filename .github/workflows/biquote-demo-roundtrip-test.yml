@@ -1,0 +1,140 @@
+name: BiQuote Demo BUY SELL 15m Roundtrip Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/biquote-demo-roundtrip-15m]
+    paths:
+      - ".github/workflows/biquote-demo-roundtrip-test.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biquote-demo-roundtrip-test
+  cancel-in-progress: false
+
+jobs:
+  demo-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run minimum-volume demo BUY and SELL (15 minutes total)
+        env:
+          BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
+          if not key:
+              raise SystemExit("BIQUOTE_DEMO_KEY secret missing; no demo order sent.")
+          base = "https://biquote.io"
+
+          def request(path, method="GET", body=None):
+              headers = {"Accept": "application/json", "X-Demo-Key": key}
+              data = None
+              if body is not None:
+                  headers["Content-Type"] = "application/json"
+                  data = json.dumps(body).encode("utf-8")
+              req = Request(base + path, data=data, headers=headers, method=method)
+              try:
+                  with urlopen(req, timeout=25) as response:
+                      raw = response.read()
+                      return json.loads(raw.decode("utf-8")) if raw else {}
+              except HTTPError as e:
+                  detail = e.read().decode("utf-8", "replace")[:400]
+                  raise SystemExit(f"BiQuote HTTP {e.code} on {path}: {detail}") from None
+              except URLError as e:
+                  raise SystemExit(f"BiQuote connection error ({type(e).__name__})") from None
+
+          def positions_list(payload):
+              if isinstance(payload, list):
+                  return payload
+              if isinstance(payload, dict):
+                  return payload.get("positions", [])
+              raise SystemExit("Unexpected positions response; refusing to trade.")
+
+          account_before = request("/api/demo/account")
+          existing_positions = positions_list(request("/api/demo/positions"))
+          pending_payload = request("/api/demo/orders")
+          pending = pending_payload if isinstance(pending_payload, list) else pending_payload.get("orders", []) if isinstance(pending_payload, dict) else []
+          if existing_positions or pending:
+              raise SystemExit(f"Safety stop: demo account already has {len(existing_positions)} open positions and {len(pending)} pending orders. Nothing was touched.")
+
+          terms_payload = request("/api/demo/instruments/XAUUSD")
+          terms = terms_payload.get("instrument", terms_payload) if isinstance(terms_payload, dict) else {}
+          minimum = float(terms.get("minVolume", 0.01))
+          step = float(terms.get("volumeStep", 0.01))
+          maximum = float(terms.get("maxVolume", 1000))
+          volume = minimum
+          if minimum <= 0 or step <= 0 or volume > maximum:
+              raise SystemExit("Invalid XAUUSD volume limits; refusing to trade.")
+          print("DEMO ONLY — no real-money order.")
+          print("XAUUSD volume limits:", json.dumps({"minVolume": minimum, "volumeStep": step, "maxVolume": maximum}))
+          print("Test volume:", volume, "lot; hold: 450 seconds per side.")
+
+          results = []
+
+          def run_side(side):
+              opened_id = None
+              try:
+                  opened = request("/api/demo/orders", "POST", {
+                      "symbol": "XAUUSD", "side": side, "volume": volume,
+                      "comment": "MultiTrader 15m demo connectivity test"
+                  })
+                  position = opened.get("position")
+                  if not isinstance(position, dict) or position.get("id") is None:
+                      raise SystemExit(f"{side.upper()} order did not return an open position; response shape unexpected.")
+                  opened_id = position["id"]
+                  print(f"{side.upper()} OPEN:", json.dumps({
+                      "id": opened_id, "volume": position.get("volume"),
+                      "openPrice": position.get("openPrice"),
+                      "currentPrice": position.get("currentPrice"),
+                      "profit": position.get("profit")
+                  }))
+                  time.sleep(450)
+                  live_positions = positions_list(request("/api/demo/positions"))
+                  current = next((p for p in live_positions if str(p.get("id")) == str(opened_id)), None)
+                  if current is None:
+                      history = request("/api/demo/history?limit=20")
+                      rows = history if isinstance(history, list) else history.get("deals", []) if isinstance(history, dict) else []
+                      deal = next((d for d in rows if str(d.get("positionId", d.get("id"))) == str(opened_id)), None)
+                      results.append({"side": side, "position_id": opened_id, "closed_automatically": True, "deal": deal})
+                      print(f"{side.upper()} position was already closed by the simulator.")
+                      return
+                  closed = request(f"/api/demo/positions/{opened_id}/close", "POST", {})
+                  deals = closed.get("deals", []) if isinstance(closed, dict) else []
+                  profit = sum(float(d.get("profit", 0)) for d in deals if isinstance(d.get("profit"), (int, float)))
+                  result = {"side": side, "position_id": opened_id, "openPrice": position.get("openPrice"),
+                            "close_deals": deals, "realized_profit": round(profit, 4)}
+                  results.append(result)
+                  print(f"{side.upper()} CLOSED:", json.dumps(result, ensure_ascii=False))
+              finally:
+                  if opened_id is not None:
+                      remaining = positions_list(request("/api/demo/positions"))
+                      still_open = next((p for p in remaining if str(p.get("id")) == str(opened_id)), None)
+                      if still_open is not None:
+                          request(f"/api/demo/positions/{opened_id}/close", "POST", {})
+                          print(f"SAFETY CLOSE: {side.upper()} position {opened_id} closed.")
+
+          run_side("buy")
+          run_side("sell")
+          account_after = request("/api/demo/account")
+          before = account_before.get("account", account_before)
+          after = account_after.get("account", account_after)
+          summary = {
+              "starting_balance": before.get("balance"),
+              "ending_balance": after.get("balance"),
+              "ending_equity": after.get("equity"),
+              "balance_change": round(float(after.get("balance", 0)) - float(before.get("balance", 0)), 4),
+              "results": results,
+              "orders_sent_to_real_market": False
+          }
+          print("FINAL DEMO REPORT:", json.dumps(summary, ensure_ascii=False))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## BiQuote DEMO BUY/SELL 15-minute test\n\n")
+              f.write("```json\n" + json.dumps(summary, indent=2, ensure_ascii=False) + "\n```\n")
+          PY
