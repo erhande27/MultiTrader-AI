@@ -77,9 +77,7 @@ class Tests(unittest.TestCase):
         from test_bot import NOW, rising
         cfg = replace(cfg_for("yahoo"), strategy="ema", timeframe_seconds=3600)
         state = broker.new_state(cfg)
-        with patch("bot.sniper_guard.review", return_value={"approved": True}), \\
-             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \\
-             patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
             bot.run_once(state, lambda m, s: rising(), NOW, cfg)
         self.assertIn("X", state["positions"])
         self.assertTrue({"ref", "seen_low", "seen_high"} <= set(state["positions"]["X"]))
