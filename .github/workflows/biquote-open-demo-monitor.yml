@@ -53,7 +53,9 @@ jobs:
 
           print("MODE: READ ONLY — NO BUY/SELL/CLOSE REQUESTS")
           print("XAUUSD bid:", quote.get("bid"), "ask:", quote.get("ask"), "timestamp:", quote.get("timestamp"))
-          print("OPEN POSITION COUNT:", len(positions))
+          account = account_result.get("account", account_result) if isinstance(account_result, dict) else {}
+print("ACCOUNT CHECK:", json.dumps({"account_id": account.get("id") or account_result.get("accountId"), "name": account.get("name"), "balance": account.get("balance"), "equity": account.get("equity"), "reported_open_positions": account.get("openPositions"), "reported_pending_orders": account.get("pendingOrders")}, ensure_ascii=False))
+print("OPEN POSITION COUNT:", len(positions))
           total = 0.0
           for p in positions:
               side = str(p.get("side", p.get("type", "unknown"))).upper()
