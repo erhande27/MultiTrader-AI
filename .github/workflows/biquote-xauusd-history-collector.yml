@@ -8,9 +8,13 @@ on:
     branches:
       - biquote-h4-history-collector
       - biquote-h4-historical-backfill
+      - fix/dukascopy-xauusd-h4-backfill
+      - fix/xauusd-h4-backfill-final
     paths:
       - ".github/workflows/biquote-xauusd-history-collector.yml"
       - "biquote_collect_h4.py"
+      - "dukascopy_h4_backfill.py"
+      - "test_dukascopy_h4_backfill.py"
       - "biquote_h4_eval.py"
       - "backtester.py"
       - "test_biquote_collect_h4.py"
@@ -31,12 +35,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Run BiQuote collector and evaluation tests
         run: |
-          python -m unittest -v test_biquote_collect_h4.py test_biquote_h4_eval.py
+          python -m unittest -v test_biquote_collect_h4.py test_biquote_h4_eval.py test_dukascopy_h4_backfill.py
       - name: Accumulate closed BiQuote H4 candles
         run: python biquote_collect_h4.py
       - name: Evaluate same BiQuote H4 history (paper-only, no orders)

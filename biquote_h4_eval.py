@@ -19,16 +19,25 @@ def candles_from_document(document):
     if not isinstance(document, dict):
         raise ValueError("History document must be an object")
     if (document.get("symbol") != SYMBOL or document.get("interval") != "4h"
-            or document.get("provider") != "BiQuote" or document.get("price_basis") != "mid"):
+            or document.get("provider") not in ("BiQuote", "BiQuote + Dukascopy") or document.get("price_basis") != "mid"):
         raise ValueError("History metadata does not match BiQuote XAUUSD H4 mid prices")
     raw = document.get("bars")
     if not isinstance(raw, list):
         raise ValueError("History document has no bars list")
+    # Exclude known weekend forward-fill placeholders before checking the
+    # remaining history for open candles and duplicate timestamps.
+    eligible_raw = []
+    for bar in raw:
+        stamp = datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00"))
+        values = [float(bar[name]) for name in ("open", "high", "low", "close")]
+        if stamp.weekday() in (5, 6) and len(set(values)) == 1:
+            continue
+        eligible_raw.append(bar)
     normalized = normalize_closed_bars(
-        {"symbol": SYMBOL, "bars": raw},
+        {"symbol": SYMBOL, "bars": eligible_raw},
         now=datetime.now(timezone.utc),
     )
-    if len(normalized) != len(raw):
+    if len(normalized) != len(eligible_raw):
         raise ValueError("History contains an open candle or duplicate timestamp")
     candles = []
     previous = None
@@ -61,7 +70,7 @@ def walk_forward(candles):
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                   timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
-                  atr_stop=1.5, reward_ratio=2.0)
+                  atr_stop=2.5, reward_ratio=2.0)
     windows = []
     for number in range(WINDOWS):
         start = MIN_REQUIRED + number * OOS_BARS_PER_WINDOW
@@ -79,7 +88,7 @@ def walk_forward(candles):
         "status": "EVALUATED_PAPER_ONLY",
         "symbol": SYMBOL,
         "timeframe": "H4",
-        "price_basis": "BiQuote mid",
+        "price_basis": "mid (BiQuote + Dukascopy bid/ask midpoint)",
         "total_bars": len(candles),
         "warmup_bars": MIN_REQUIRED,
         "oos_bars_per_window": OOS_BARS_PER_WINDOW,

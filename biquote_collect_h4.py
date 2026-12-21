@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from dukascopy_h4_backfill import fetch_dukascopy_mid_bars
+
 BASE_URL = "https://biquote.io"
 ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc"
 DEFAULT_PATH = Path("data/biquote_xauusd_h4.json")
@@ -63,11 +65,14 @@ def normalize_closed_bars(payload, now=None):
             raise ValueError("OHLC high is invalid")
         if values["low"] > values["high"]:
             raise ValueError("OHLC range is invalid")
+        # Remove weekend flat placeholders from both stored history and new feeds.
+        if parsed.weekday() in (5, 6) and len(set(values.values())) == 1:
+            continue
         normalized = {
             "openTime": parsed.isoformat().replace("+00:00", "Z"),
             **values,
         }
-        for optional in ("volume", "tickVolume"):
+        for optional in ("volume", "tickVolume", "source"):
             if optional in bar:
                 normalized[optional] = bar[optional]
         bars[normalized["openTime"]] = normalized
@@ -99,26 +104,18 @@ def collect(path=DEFAULT_PATH):
     incoming = normalize_closed_bars(fetch_payload())
     historical_count = 0
 
-    # The normal H4 endpoint is documented as a rolling 180-bar window.
-    # Ask for a bounded range before the oldest stored candle so an API that
-    # retains older MT5/bootstrap data can extend the history. If the provider
-    # has no older records, the range returns no additional bars and the gate
-    # remains closed; we never fabricate candles or substitute another feed.
-    # On the first run there may be no saved file yet. In that case use
-    # the oldest candle from the live 180-bar response as the backfill anchor.
+    # BiQuote supplies only its rolling recent window. Fetch older candles
+    # independently from Dukascopy and build a midpoint from bid + ask OHLC.
+    # Keep the BiQuote tail authoritative; never synthesize missing bars.
     anchor_history = existing or incoming
     if anchor_history and len(existing) < TARGET_HISTORY_BARS:
         oldest = datetime.fromisoformat(anchor_history[0]["openTime"].replace("Z", "+00:00"))
-        range_end = oldest - timedelta(seconds=1)
+        range_end = oldest
         range_start = oldest - timedelta(days=BACKFILL_LOOKBACK_DAYS)
-        historical_payload = fetch_payload(
-            start=range_start.isoformat().replace("+00:00", "Z"),
-            end=range_end.isoformat().replace("+00:00", "Z"),
-        )
-        historical = normalize_closed_bars(historical_payload)
+        historical = fetch_dukascopy_mid_bars(range_start, range_end)
         historical = [
             bar for bar in historical
-            if range_start <= datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00")) <= range_end
+            if range_start <= datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00")) < range_end
         ]
         historical_count = len(historical)
         incoming = historical + incoming
@@ -137,7 +134,7 @@ def collect(path=DEFAULT_PATH):
         "symbol": "XAUUSD",
         "interval": "4h",
         "price_basis": "mid",
-        "provider": "BiQuote",
+        "provider": "BiQuote + Dukascopy",
         "updated_at": (
             datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
             if history_changed or not previous_updated_at else previous_updated_at
@@ -150,6 +147,7 @@ def collect(path=DEFAULT_PATH):
 
     print("Mode: READ ONLY - NO ORDERS")
     print("BiQuote H4 bars in current API window:", len(incoming) - historical_count)
+    print("Historical source: Dukascopy bid/ask midpoint (UTC H4)")
     print("Historical range bars returned:", historical_count)
     print("Unique closed H4 bars stored:", len(merged))
     print("First stored candle:", merged[0]["openTime"])
