@@ -26,6 +26,8 @@ jobs:
       - name: Read BiQuote demo account and open positions (READ ONLY)
         env:
           BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python - <<'PY'
           import json, os
