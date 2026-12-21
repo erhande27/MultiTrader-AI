@@ -1,0 +1,111 @@
+"""Strategy-driven BiQuote XAUUSD H4 demo trader. DEMO ONLY."""
+import json, math, os, time
+from decimal import Decimal, ROUND_DOWN
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from datetime import datetime
+from biquote_collect_h4 import DEFAULT_PATH, collect
+from biquote_h4_eval import load_candles
+import strategy
+
+BASE="https://biquote.io"
+KEY=os.getenv("BIQUOTE_DEMO_KEY","").strip()
+RISK=0.005
+MAX_MARGIN=0.20
+
+def api(method,path,body=None,auth=True):
+    h={"Accept":"application/json"}; data=None
+    if body is not None:
+        h["Content-Type"]="application/json"; data=json.dumps(body).encode()
+    if auth: h["X-Demo-Key"]=KEY
+    try:
+        with urlopen(Request(BASE+path,data=data,headers=h,method=method),timeout=25) as x:
+            raw=x.read(); return json.loads(raw.decode()) if raw else {}
+    except HTTPError as e:
+        raise RuntimeError(f"BiQuote HTTP {e.code}: {e.read().decode('utf-8','replace')[:300]}") from None
+    except URLError as e:
+        raise RuntimeError(f"BiQuote network error: {type(e).__name__}") from None
+
+def notify(msg):
+    token=os.getenv("TELEGRAM_TOKEN","").strip(); chat=os.getenv("TELEGRAM_CHAT_ID","").strip()
+    if not token or not chat:
+        print("Telegram secrets missing; details remain in Actions log."); return
+    body=json.dumps({"chat_id":chat,"text":msg}).encode()
+    with urlopen(Request(f"https://api.telegram.org/bot{token}/sendMessage",data=body,
+                         headers={"Content-Type":"application/json"},method="POST"),timeout=20) as x:
+        if x.status != 200: raise RuntimeError("Telegram delivery failed")
+
+def floor_step(v,step):
+    d=Decimal(str(step)); return float((Decimal(str(v))/d).to_integral_value(rounding=ROUND_DOWN)*d)
+
+def main():
+    if not KEY: raise SystemExit("BIQUOTE_DEMO_KEY missing; no orders sent.")
+    n=collect(DEFAULT_PATH)
+    candles=load_candles(DEFAULT_PATH)
+    if len(candles)<220: raise SystemExit(f"STRATEGY GATE CLOSED: {len(candles)}/220 H4 bars; no orders.")
+    last=candles[-1]; age=time.time()-(last[0]+14400)
+    if age<0 or age>43200: raise SystemExit(f"Latest closed H4 candle stale ({age:.0f}s); no order.")
+    sig=strategy.analyze(candles,"breakout"); action=sig["action"]
+    q=api("GET","/api/XAUUSD",auth=False)
+    bid,ask=float(q["bid"]),float(q["ask"])
+    ts=q.get("timestamp")
+    if q.get("stale") is True or ts is None or not (0<bid<ask): raise SystemExit("Quote invalid/stale; no order.")
+    if isinstance(ts,str): ts=datetime.fromisoformat(ts.replace("Z","+00:00")).timestamp()
+    else:
+        ts=float(ts); ts=ts/1000 if ts>10_000_000_000 else ts
+    if abs(time.time()-ts)>180: raise SystemExit("Quote older than 180 seconds; no order.")
+    a0=api("GET","/api/demo/account"); acct=a0.get("account",a0)
+    equity=float(acct["equity"]); free=float(acct.get("freeMargin",0))
+    leverage=float(acct.get("leverage",0) or 0)
+    if not all(math.isfinite(v) and v > 0 for v in (equity, leverage)) or not math.isfinite(free) or free <= 0:
+        raise SystemExit("Account equity/free margin/leverage invalid; no order.")
+    p0=api("GET","/api/demo/positions"); positions=p0.get("positions",p0 if isinstance(p0,list) else [])
+    own=[p for p in positions if p.get("symbol")=="XAUUSD"]
+    if len(own)>1: raise SystemExit("Multiple XAUUSD positions found; safety halt.")
+    print(f"DEMO ONLY | H4 bars={n} | signal={action} | ATR={sig['atr']:.4f} | bid={bid} ask={ask}")
+    print(f"Balance={acct.get('balance')} Equity={equity:.2f} FreeMargin={free:.2f} Open={len(own)}")
+    # Opposite signal closes the current position; no blind duplicate entries.
+    for p in own:
+        side=str(p.get("side","")).lower()
+        if (action=="SELL" and side=="buy") or (action=="BUY" and side=="sell"):
+            c=api("POST",f"/api/demo/positions/{p['id']}/close",{})
+            deals=c.get("deals") or []; pnl=sum(float(d.get("profit",0) or 0) for d in deals)
+            msg=f"BiQuote DEMO CLOSE {side.upper()} XAUUSD id={p['id']} realized P/L={pnl:+.2f} USD"
+            print(msg); notify(msg); own.remove(p)
+    if action not in ("BUY","SELL"): print("HOLD: no order."); return
+    if own: print("Position already open; duplicate blocked."); return
+    atr=float(sig["atr"])
+    if not math.isfinite(atr) or atr<=0: raise SystemExit("ATR invalid; no order.")
+    entry=ask if action=="BUY" else bid
+    dist=2.5*atr; stop=entry-dist if action=="BUY" else entry+dist
+    target=entry+2*dist if action=="BUY" else entry-2*dist
+    i0=api("GET","/api/demo/instruments/XAUUSD",auth=False); inst=i0.get("instrument",i0)
+    required=("minVolume","volumeStep","maxVolume","contractSize")
+    if any(inst.get(k) is None for k in required): raise SystemExit("Instrument terms incomplete; no order.")
+    minv,step,maxv,contract=(float(inst[k]) for k in required)
+    if minv<=0 or step<=0 or maxv<minv or contract<=0: raise SystemExit("Instrument terms invalid.")
+    budget=equity*RISK
+    vol=min(floor_step(budget/(dist*contract),step),floor_step(maxv,step))
+    # BiQuote's instrument endpoint may expose margin-per-lot directly.
+    # For XAUUSD (USD quote currency), otherwise derive it from contract size,
+    # entry price and the demo account's leverage; always enforce the margin cap.
+    mpl=float(inst.get("marginPerLot",0) or 0)
+    if not math.isfinite(mpl) or mpl <= 0:
+        mpl=contract*entry/leverage
+    if not math.isfinite(mpl) or mpl <= 0:
+        raise SystemExit("Could not calculate XAUUSD margin per lot; no order.")
+    vol=min(vol,floor_step(free*MAX_MARGIN/mpl,step))
+    if vol<minv: raise SystemExit(f"Risk/margin-sized volume {vol} below minimum {minv}; no order.")
+    est=vol*dist*contract
+    if est>budget*1.001: raise SystemExit("Risk cap exceeded; no order.")
+    body={"symbol":"XAUUSD","side":action.lower(),"volume":vol,
+          "stopLoss":round(stop,2),"takeProfit":round(target,2),
+          "comment":"MultiTrader H4 breakout DEMO"}
+    result=api("POST","/api/demo/orders",body); pos=result.get("position")
+    if not pos or pos.get("id") is None: raise SystemExit("No confirmed opened position in API response.")
+    msg=(f"BiQuote DEMO OPEN {action} XAUUSD id={pos['id']} volume={vol} "
+         f"entry={pos.get('openPrice')} SL={pos.get('stopLoss')} TP={pos.get('takeProfit')} "
+         f"planned risk~{est:.2f} USD | H4 breakout")
+    print(msg); notify(msg)
+
+if __name__=="__main__": main()
