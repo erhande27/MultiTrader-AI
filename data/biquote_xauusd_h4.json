@@ -3,7 +3,7 @@
   "interval": "4h",
   "price_basis": "mid",
   "provider": "BiQuote",
-  "updated_at": "2026-12-21T13:17:33Z",
+  "updated_at": "2026-12-21T16:58:19Z",
   "minimum_required_bars": 220,
   "target_history_bars": 280,
   "bars": [
@@ -1671,6 +1671,15 @@
       "close": 3642.973,
       "volume": 0,
       "tickVolume": 22066
+    },
+    {
+      "openTime": "2026-12-21T12:00:00Z",
+      "open": 3643.017,
+      "high": 3648.011,
+      "low": 3612.758,
+      "close": 3629.101,
+      "volume": 0,
+      "tickVolume": 37947
     }
   ]
 }
