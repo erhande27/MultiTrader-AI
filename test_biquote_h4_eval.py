@@ -33,6 +33,14 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
         self.assertEqual(report["status"], "INSUFFICIENT_OUT_OF_SAMPLE")
         self.assertEqual(report["additional_bars"], 60)
 
+    def test_evaluator_ignores_weekend_flat_placeholder(self):
+        doc = self.make_document(0)
+        doc["bars"].append({
+            "openTime": "2026-11-07T08:00:00Z",
+            "open": 4070, "high": 4070, "low": 4070, "close": 4070,
+        })
+        self.assertEqual(evaluator.candles_from_document(doc), [])
+
     def test_duplicate_timestamp_is_rejected(self):
         doc = self.make_document(220)
         doc["bars"].append(dict(doc["bars"][-1]))
