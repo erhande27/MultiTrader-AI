@@ -47,7 +47,7 @@ jobs:
 
           quote = get("/api/XAUUSD", auth=False)
           result = get("/api/demo/positions")
-          positions = result.get("positions", result if isinstance(result, list) else None)
+          positions = result if isinstance(result, list) else result.get("positions") if isinstance(result, dict) else None
           if positions is None:
               raise SystemExit("Unexpected positions response shape; inspect API response securely. No orders were sent.")
 
