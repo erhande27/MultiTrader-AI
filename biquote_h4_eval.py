@@ -24,11 +24,20 @@ def candles_from_document(document):
     raw = document.get("bars")
     if not isinstance(raw, list):
         raise ValueError("History document has no bars list")
+    # Exclude known weekend forward-fill placeholders before checking the
+    # remaining history for open candles and duplicate timestamps.
+    eligible_raw = []
+    for bar in raw:
+        stamp = datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00"))
+        values = [float(bar[name]) for name in ("open", "high", "low", "close")]
+        if stamp.weekday() in (5, 6) and len(set(values)) == 1:
+            continue
+        eligible_raw.append(bar)
     normalized = normalize_closed_bars(
-        {"symbol": SYMBOL, "bars": raw},
+        {"symbol": SYMBOL, "bars": eligible_raw},
         now=datetime.now(timezone.utc),
     )
-    if len(normalized) != len(raw):
+    if len(normalized) != len(eligible_raw):
         raise ValueError("History contains an open candle or duplicate timestamp")
     candles = []
     previous = None
