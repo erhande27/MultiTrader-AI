@@ -17,18 +17,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Read open demo positions and quote (NO ORDERS)
+      - name: Read BiQuote demo account and open positions (READ ONLY)
         env:
           BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
         run: |
           python - <<'PY'
-          import json, os, sys
+          import json, os
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
           key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
           if not key:
-              raise SystemExit("BIQUOTE_DEMO_KEY secret missing. No orders were sent.")
+              raise SystemExit("BIQUOTE_DEMO_KEY secret missing; no orders sent.")
           base = "https://biquote.io"
 
           def get(path, auth=True):
@@ -41,34 +41,27 @@ jobs:
                       raw = response.read()
                       return json.loads(raw.decode("utf-8")) if raw else {}
               except HTTPError as e:
-                  raise SystemExit(f"BiQuote HTTP {e.code} on {path}; no orders were sent.") from None
+                  raise SystemExit(f"BiQuote HTTP {e.code} on {path}; no orders sent.") from None
               except URLError as e:
-                  raise SystemExit(f"BiQuote network error ({type(e).__name__}); no orders were sent.") from None
+                  raise SystemExit(f"BiQuote network error ({type(e).__name__}); no orders sent.") from None
 
           quote = get("/api/XAUUSD", auth=False)
-          result = get("/api/demo/positions")
-          positions = result if isinstance(result, list) else result.get("positions") if isinstance(result, dict) else None
+          account_result = get("/api/demo/account")
+          positions_result = get("/api/demo/positions")
+          positions = positions_result if isinstance(positions_result, list) else positions_result.get("positions") if isinstance(positions_result, dict) else None
           if positions is None:
-              raise SystemExit("Unexpected positions response shape; inspect API response securely. No orders were sent.")
-
-          print("MODE: READ ONLY — NO BUY/SELL/CLOSE REQUESTS")
-          print("XAUUSD bid:", quote.get("bid"), "ask:", quote.get("ask"), "timestamp:", quote.get("timestamp"))
+              raise SystemExit("Unexpected positions response shape; no orders sent.")
           account = account_result.get("account", account_result) if isinstance(account_result, dict) else {}
-print("ACCOUNT CHECK:", json.dumps({"account_id": account.get("id") or account_result.get("accountId"), "name": account.get("name"), "balance": account.get("balance"), "equity": account.get("equity"), "reported_open_positions": account.get("openPositions"), "reported_pending_orders": account.get("pendingOrders")}, ensure_ascii=False))
-print("OPEN POSITION COUNT:", len(positions))
+          print("MODE: READ ONLY — NO BUY/SELL/CLOSE REQUESTS")
+          print("QUOTE:", json.dumps({"bid": quote.get("bid"), "ask": quote.get("ask"), "timestamp": quote.get("timestamp")}))
+          print("ACCOUNT:", json.dumps({"id": account.get("id") or account_result.get("accountId"), "name": account.get("name"), "balance": account.get("balance"), "equity": account.get("equity"), "openPositions": account.get("openPositions"), "pendingOrders": account.get("pendingOrders")}, ensure_ascii=False))
+          print("OPEN POSITION COUNT:", len(positions))
           total = 0.0
           for p in positions:
-              side = str(p.get("side", p.get("type", "unknown"))).upper()
-              entry = p.get("openPrice", p.get("entryPrice"))
-              current = p.get("currentPrice", p.get("price"))
               profit = p.get("profit")
               if isinstance(profit, (int, float)):
                   total += float(profit)
-              print("POSITION", json.dumps({
-                  "id": p.get("id"), "symbol": p.get("symbol"),
-                  "side": side, "volume": p.get("volume"),
-                  "entry": entry, "current": current, "floating_pnl": profit
-              }, ensure_ascii=False))
+              print("POSITION:", json.dumps({"id": p.get("id"), "symbol": p.get("symbol"), "side": p.get("side"), "volume": p.get("volume"), "entry": p.get("openPrice"), "current": p.get("currentPrice"), "floating_pnl": profit}, ensure_ascii=False))
           print("TOTAL FLOATING PNL:", round(total, 4))
-          print("This workflow never submits, modifies, or closes orders.")
+          print("This workflow only sends GET requests; it never places, modifies, or closes orders.")
           PY
