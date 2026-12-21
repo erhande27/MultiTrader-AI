@@ -9,5 +9,6 @@
   "halted": false,
   "last_entry": {},
   "cooldown": {},
-  "data_alerts": {}
+  "data_alerts": {},
+  "risk_alerts": {}
 }
