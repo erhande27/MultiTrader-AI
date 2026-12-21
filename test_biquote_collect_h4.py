@@ -34,6 +34,13 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(result[0]["openTime"], "2026-01-01T00:00:00Z")
         self.assertEqual(result[1]["openTime"], "2026-01-01T04:00:00Z")
 
+    def test_normalize_drops_weekend_flat_placeholder(self):
+        result = collector.normalize_closed_bars({
+            "symbol": "XAUUSD",
+            "bars": [bar("2026-11-07T08:00:00Z", opening=100, high=100, low=100, close=100)],
+        })
+        self.assertEqual(result, [])
+
     def test_merge_deduplicates_by_open_time_and_keeps_newest(self):
         old = [bar("2026-01-01T00:00:00Z"), bar("2026-01-01T04:00:00Z")]
         new = [bar("2026-01-01T04:00:00Z", close=103), bar("2026-01-01T08:00:00Z")]
