@@ -11,7 +11,10 @@ BASE = 1_749_988_800
 
 
 def cfg_for(market):
-    return replace(paper.CFG, symbols=((market, "X"),), stop_file="yok-boyle-dosya")
+    # Bu testlerin bekledigi stop 100 - (1.5 x ATR) = 98.5.
+    # Uretim stratejisinin 2.5 ATR ayarini degistirmeden test fiksturunu sabitle.
+    return replace(paper.CFG, symbols=((market, "X"),), stop_file="yok-boyle-dosya",
+                   atr_stop=1.5)
 
 
 def flat(price=100.0, count=300):
@@ -74,8 +77,8 @@ class Tests(unittest.TestCase):
         from test_bot import NOW, rising
         cfg = replace(cfg_for("yahoo"), strategy="ema", timeframe_seconds=3600)
         state = broker.new_state(cfg)
-        with patch("bot.sniper_guard.review", return_value={"approved": True}), \
-             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \
+        with patch("bot.sniper_guard.review", return_value={"approved": True}), \\
+             patch("bot.opportunity_hunter.review", return_value={"approved": True, "score": 80}), \\
              patch("bot.capital_guardian.review", return_value={"approved": True, "risk_amount": 2.0}):
             bot.run_once(state, lambda m, s: rising(), NOW, cfg)
         self.assertIn("X", state["positions"])
