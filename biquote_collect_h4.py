@@ -65,6 +65,9 @@ def normalize_closed_bars(payload, now=None):
             raise ValueError("OHLC high is invalid")
         if values["low"] > values["high"]:
             raise ValueError("OHLC range is invalid")
+        # Remove weekend flat placeholders from both stored history and new feeds.
+        if parsed.weekday() in (5, 6) and len(set(values.values())) == 1:
+            continue
         normalized = {
             "openTime": parsed.isoformat().replace("+00:00", "Z"),
             **values,
