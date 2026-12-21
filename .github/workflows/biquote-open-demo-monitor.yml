@@ -1,0 +1,72 @@
+name: BiQuote Open Demo Positions Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biquote-open-demo-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read open demo positions and quote (NO ORDERS)
+        env:
+          BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
+          if not key:
+              raise SystemExit("BIQUOTE_DEMO_KEY secret missing. No orders were sent.")
+          base = "https://biquote.io"
+
+          def get(path, auth=True):
+              headers = {"Accept": "application/json"}
+              if auth:
+                  headers["X-Demo-Key"] = key
+              req = Request(base + path, headers=headers, method="GET")
+              try:
+                  with urlopen(req, timeout=20) as response:
+                      raw = response.read()
+                      return json.loads(raw.decode("utf-8")) if raw else {}
+              except HTTPError as e:
+                  raise SystemExit(f"BiQuote HTTP {e.code} on {path}; no orders were sent.") from None
+              except URLError as e:
+                  raise SystemExit(f"BiQuote network error ({type(e).__name__}); no orders were sent.") from None
+
+          quote = get("/api/XAUUSD", auth=False)
+          result = get("/api/demo/positions")
+          positions = result.get("positions", result if isinstance(result, list) else None)
+          if positions is None:
+              raise SystemExit("Unexpected positions response shape; inspect API response securely. No orders were sent.")
+
+          print("MODE: READ ONLY — NO BUY/SELL/CLOSE REQUESTS")
+          print("XAUUSD bid:", quote.get("bid"), "ask:", quote.get("ask"), "timestamp:", quote.get("timestamp"))
+          print("OPEN POSITION COUNT:", len(positions))
+          total = 0.0
+          for p in positions:
+              side = str(p.get("side", p.get("type", "unknown"))).upper()
+              entry = p.get("openPrice", p.get("entryPrice"))
+              current = p.get("currentPrice", p.get("price"))
+              profit = p.get("profit")
+              if isinstance(profit, (int, float)):
+                  total += float(profit)
+              print("POSITION", json.dumps({
+                  "id": p.get("id"), "symbol": p.get("symbol"),
+                  "side": side, "volume": p.get("volume"),
+                  "entry": entry, "current": current, "floating_pnl": profit
+              }, ensure_ascii=False))
+          print("TOTAL FLOATING PNL:", round(total, 4))
+          print("This workflow never submits, modifies, or closes orders.")
+          PY
