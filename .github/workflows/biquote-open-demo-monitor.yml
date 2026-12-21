@@ -69,5 +69,41 @@ jobs:
                   total += float(profit)
               print("POSITION:", json.dumps({"id": p.get("id"), "symbol": p.get("symbol"), "side": p.get("side"), "volume": p.get("volume"), "entry": p.get("openPrice"), "current": p.get("currentPrice"), "floating_pnl": profit}, ensure_ascii=False))
           print("TOTAL FLOATING PNL:", round(total, 4))
+
+          # Telegram notification; BiQuote remains strictly read-only.
+          token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if token and chat_id:
+              lines = [
+                  "📊 BiQuote DEMO — 5 dk kontrol",
+                  f"XAUUSD Bid/Ask: {quote.get('bid')} / {quote.get('ask')}",
+                  f"Bakiye: {account.get('balance')} | Equity: {account.get('equity')}",
+                  f"Açık pozisyon: {len(positions)}",
+                  f"Toplam açık K/Z: {round(total, 4)}",
+              ]
+              for p in positions:
+                  lines.append(
+                      f"{p.get('side')} {p.get('symbol')} | giriş {p.get('openPrice')} "
+                      f"| anlık {p.get('currentPrice')} | K/Z {p.get('profit')}"
+                  )
+              message = "\\n".join(lines)
+              payload = json.dumps({"chat_id": chat_id, "text": message}).encode("utf-8")
+              req = Request(
+                  f"https://api.telegram.org/bot{token}/sendMessage",
+                  data=payload,
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              try:
+                  with urlopen(req, timeout=15) as response:
+                      telegram_result = json.loads(response.read().decode("utf-8"))
+                  if not telegram_result.get("ok"):
+                      raise SystemExit("Telegram API rejected the notification.")
+                  print("TELEGRAM: sent")
+              except Exception as e:
+                  raise SystemExit(f"Telegram notification failed ({type(e).__name__}).") from None
+          else:
+              print("TELEGRAM: skipped — TELEGRAM_TOKEN or TELEGRAM_CHAT_ID secret missing")
+
           print("This workflow only sends GET requests; it never places, modifies, or closes orders.")
           PY
