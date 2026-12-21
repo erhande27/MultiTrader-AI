@@ -33,6 +33,7 @@ jobs:
           import json, os
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
 
           key = os.environ.get("BIQUOTE_DEMO_KEY", "").strip()
           if not key:
@@ -70,42 +71,50 @@ jobs:
               if isinstance(profit, (int, float)):
                   total += float(profit)
               print("POSITION:", json.dumps({"id": p.get("id"), "symbol": p.get("symbol"), "side": p.get("side"), "volume": p.get("volume"), "entry": p.get("openPrice"), "current": p.get("currentPrice"), "floating_pnl": profit}, ensure_ascii=False))
-          print("TOTAL FLOATING PNL:", round(total, 4))
+          total = round(total, 4)
+          print("TOTAL FLOATING PNL:", total)
 
-          # Telegram notification; BiQuote remains strictly read-only.
+          # Telegram raporu: yalnizca bildirim POST'u; BiQuote tarafinda tum istekler GET/read-only.
           token = os.environ.get("TELEGRAM_TOKEN", "").strip()
           chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-          if token and chat_id:
-              lines = [
-                  "📊 BiQuote DEMO — 5 dk kontrol",
-                  f"XAUUSD Bid/Ask: {quote.get('bid')} / {quote.get('ask')}",
-                  f"Bakiye: {account.get('balance')} | Equity: {account.get('equity')}",
-                  f"Açık pozisyon: {len(positions)}",
-                  f"Toplam açık K/Z: {round(total, 4)}",
-              ]
-              for p in positions:
-                  lines.append(
-                      f"{p.get('side')} {p.get('symbol')} | giriş {p.get('openPrice')} "
-                      f"| anlık {p.get('currentPrice')} | K/Z {p.get('profit')}"
-                  )
-              message = "\\n".join(lines)
-              payload = json.dumps({"chat_id": chat_id, "text": message}).encode("utf-8")
-              req = Request(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  data=payload,
-                  headers={"Content-Type": "application/json"},
-                  method="POST",
-              )
-              try:
-                  with urlopen(req, timeout=15) as response:
-                      telegram_result = json.loads(response.read().decode("utf-8"))
-                  if not telegram_result.get("ok"):
-                      raise SystemExit("Telegram API rejected the notification.")
-                  print("TELEGRAM: sent")
-              except Exception as e:
-                  raise SystemExit(f"Telegram notification failed ({type(e).__name__}).") from None
-          else:
-              print("TELEGRAM: skipped — TELEGRAM_TOKEN or TELEGRAM_CHAT_ID secret missing")
+          if not token or not chat_id:
+              raise SystemExit("TELEGRAM_TOKEN veya TELEGRAM_CHAT_ID secret eksik; Telegram bildirimi gonderilmedi. BiQuote tarafinda emir gonderilmedi.")
 
-          print("This workflow only sends GET requests; it never places, modifies, or closes orders.")
+          lines = [
+              "📊 BiQuote DEMO — Açık Pozisyon Raporu",
+              f"Anlık fiyat: bid={quote.get('bid')} / ask={quote.get('ask')}",
+              f"Bakiye: {account.get('balance')} | Equity: {account.get('equity')}",
+              f"Açık pozisyon: {len(positions)}",
+              "--------------------",
+          ]
+          for p in positions:
+              lines.append(
+                  f"{p.get('symbol')} {p.get('side')} | "
+                  f"Hacim: {p.get('volume')} | Giriş: {p.get('openPrice')} | "
+                  f"Anlık: {p.get('currentPrice')} | K/Z: {p.get('profit')}"
+              )
+          lines += ["--------------------", f"TOPLAM DEĞİŞKEN K/Z: {total:+.4f}"]
+          lines.append("Yalnızca demo hesap izleniyor. Gerçek işlem yok; emir açma/kapama yapılmadı.")
+          message = "\n".join(lines)
+          if len(message) > 3900:
+              message = message[:3850] + "\n… (rapor kısaltıldı)"
+
+          payload = urlencode({"chat_id": chat_id, "text": message}).encode()
+          request = Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=payload,
+              headers={"Content-Type": "application/x-www-form-urlencoded"},
+              method="POST",
+          )
+          try:
+              with urlopen(request, timeout=20) as response:
+                  telegram_result = json.loads(response.read().decode("utf-8"))
+              if not telegram_result.get("ok"):
+                  raise SystemExit("Telegram API bildirimi kabul etmedi.")
+          except HTTPError as e:
+              raise SystemExit(f"Telegram HTTP {e.code}; token/chat bilgisi gizlendi.") from None
+          except URLError as e:
+              raise SystemExit(f"Telegram bağlantı hatası ({type(e).__name__}); token/chat bilgisi gizlendi.") from None
+          print("TELEGRAM: P/L raporu başarıyla gönderildi.")
+          print("This workflow only sends GET requests to BiQuote; it never places, modifies, or closes orders.")
           PY
