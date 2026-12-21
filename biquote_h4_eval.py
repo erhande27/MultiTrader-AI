@@ -61,7 +61,7 @@ def walk_forward(candles):
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                   timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
-                  atr_stop=1.5, reward_ratio=2.0)
+                  atr_stop=2.5, reward_ratio=2.0)
     windows = []
     for number in range(WINDOWS):
         start = MIN_REQUIRED + number * OOS_BARS_PER_WINDOW
