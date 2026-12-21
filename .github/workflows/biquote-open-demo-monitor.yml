@@ -2,6 +2,8 @@ name: BiQuote Open Demo Positions Monitor
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [biquote-monitor]
   push:
     branches: [main]
     paths:
