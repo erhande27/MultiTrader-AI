@@ -1,6 +1,10 @@
 name: AlSat
 on:
   workflow_dispatch:
+  push:
+    branches: [paper-signal-diagnostics]
+    paths-ignore:
+      - paper_state.json
   schedule:
     - cron: "35 */2 * * *"
 permissions:
