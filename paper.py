@@ -74,32 +74,52 @@ def main():
     if not any(received):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, time.time())
-    # Sinyal uretilememesinin nedenini ayni alinan veri uzerinden acikla.
+
+    # Her BUY ve SELL kosulunu ayri ayri raporla; strateji kurallarini degistirme.
     diagnostics = []
     for _, symbol in CFG.symbols:
         raw = snapshots.get(symbol, [])
         closed_1h = market_data.closed_candles(raw, time.time(), 3600)
         closed_4h = market_data.resample(closed_1h, CFG.timeframe_seconds)
         closed_4h = [c for c in closed_4h if c[0] + CFG.timeframe_seconds <= time.time()]
-        signal = strategy.analyze(closed_4h, CFG.strategy) if closed_4h else {"action": "HOLD", "score": 0.0, "atr": 0.0}
+        signal = strategy.analyze(closed_4h, CFG.strategy) if closed_4h else {
+            "action": "HOLD", "score": 0.0, "atr": 0.0
+        }
         line = (f"TANI {symbol}: 1saat_mum={len(closed_1h)}, "
                 f"tamamlanmis_4saat_mum={len(closed_4h)}/220, "
                 f"sinyal={signal['action']}, puan={signal.get('score', 0.0):.3f}")
         if len(closed_4h) < 220:
             line += "; ENGEL: 220 tamamlanmis 4 saatlik mum yetersiz"
         elif signal["action"] == "HOLD":
-            closes = [c[4] for c in closed_4h[-400:]]
-            highs = [c[2] for c in closed_4h[-400:]]
-            lows = [c[3] for c in closed_4h[-400:]]
+            window = closed_4h[-strategy.WINDOW:]
+            closes = [c[4] for c in window]
+            highs = [c[2] for c in window]
+            lows = [c[3] for c in window]
+            close = closes[-1]
             ema200 = strategy.ema(closes, 200)
             breakout = max(highs[-49:-1])
-            atr_value = strategy.atr(closed_4h[-400:])
-            extension = (closes[-1] - breakout) / atr_value if atr_value > 0 else 0.0
-            line += (f"; close={closes[-1]:.5f}, EMA200={ema200:.5f}, "
-                     f"kir_fiyat={breakout:.5f}, ATR={atr_value:.5f}, "
-                     f"uzama_ATR={extension:.3f}; ENGEL: breakout BUY kosullari olusmadi")
+            sell_level = min(lows[-25:-1])
+            atr_value = strategy.atr(window)
+            extension = ((close - breakout) / atr_value
+                         if atr_value > 0 else float("inf"))
+            blockers = []
+            if close <= ema200:
+                blockers.append("BUY close<=EMA200")
+            if atr_value <= 0:
+                blockers.append("BUY ATR sifir/gecersiz")
+            if close <= breakout:
+                blockers.append("BUY close<=breakout")
+            if extension > strategy.MAX_BREAKOUT_EXTENSION_ATR:
+                blockers.append("BUY uzama_ATR>0.75")
+            if close >= sell_level:
+                blockers.append("SELL kapanis son 24 mum dip seviyesinin altinda degil")
+            line += (f"; close={close:.5f}, EMA200={ema200:.5f}, "
+                     f"breakout={breakout:.5f}, SELL_seviyesi={sell_level:.5f}, "
+                     f"ATR={atr_value:.5f}, uzama_ATR={extension:.3f}; "
+                     f"ENGELLER: {' | '.join(blockers) or 'strateji kosulu kontrol edilmeli'}")
         diagnostics.append(line)
-    # once kaydet: bildirim hatasi islemi kaybettirmesin
+
+    # Once kaydet: bildirim hatasi islemi kaybettirmesin.
     broker.save(state, CFG.state_file)
     text = summary(result)
     if diagnostics:
