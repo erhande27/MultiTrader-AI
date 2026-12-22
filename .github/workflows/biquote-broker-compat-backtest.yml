@@ -36,4 +36,12 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -v
       - name: Run minimum-lot broker-compatible paper backtest
-        run: python biquote_h4_broker_compat_backtest.py
+        run: python biquote_h4_broker_compat_backtest.py | tee broker_compat_report.json
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biquote-broker-compatible-report
+          path: broker_compat_report.json
+          if-no-files-found: warn
+          retention-days: 30
