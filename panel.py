@@ -33,7 +33,7 @@ def render(items, now=None):
              "|---|---|---|---|---|---|---|"]
     lines += [row(name, state) for name, state in items] or ["| henuz hesap yok | | | | | | |"]
     lines += ["", "## Acik pozisyonlar"]
-    opened = [f"- {name}: {s} giris {p['entry']:.5g}, son {p['last_price']:.5g}, stop {p['stop']:.5g}"
+    opened = [f"- {name}: {s} {'SHORT' if broker.is_short(p) else 'LONG'} giris {p['entry']:.5g}, son {p['last_price']:.5g}, stop {p['stop']:.5g}"
               for name, state in items for s, p in state["positions"].items()]
     lines += opened or ["- yok"]
     lines += ["", "## Son 10 islem"]

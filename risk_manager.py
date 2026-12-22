@@ -24,14 +24,15 @@ def block_reason(state, equity, cfg=CONFIG):
     return None
 
 
-def position_size(equity, cash, price, stop, cfg=CONFIG):
+def position_size(equity, cash, price, stop, cfg=CONFIG, side="long"):
     """Stop calisirsa komisyon ve kayma dahil kayip, risk butcesini asmaz."""
-    if not 0 < stop < price:
+    if price <= 0 or stop <= 0 or (stop >= price if side == "long" else stop <= price):
         return 0.0
-    entry = price * (1 + cfg.slippage)
-    exit_ = stop * (1 - cfg.slippage)
-    loss_per_unit = entry - exit_ + (entry + exit_) * cfg.fee_rate
+    way = 1 if side == "long" else -1
+    entry = price * (1 + way * cfg.slippage)
+    exit_ = stop * (1 - way * cfg.slippage)
+    loss_per_unit = way * (entry - exit_) + (entry + exit_) * cfg.fee_rate
     by_risk = equity * cfg.risk_per_trade / loss_per_unit
     by_cap = equity * cfg.max_position_fraction / entry
-    by_cash = cash / (entry * (1 + cfg.fee_rate))
+    by_cash = cash / (entry * (1 + cfg.fee_rate))  # short icin de 1x teminat: kaldirac yok
     return max(0.0, min(by_risk, by_cap, by_cash))

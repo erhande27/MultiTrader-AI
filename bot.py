@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import broker
 from agents import capital_guardian, opportunity_hunter
 import guards
+import hull
 import market_data
 import risk_manager
 import strategy
@@ -43,11 +44,45 @@ def entry_candle_hit(p, candle):
     if "seen_low" not in p:
         return None
     _, _, high, low, _ = candle
+    if broker.is_short(p):
+        if high > p["seen_high"] and high >= p["stop"]:
+            return p["stop"], "STOP"
+        if low < p["seen_low"] and low <= p["target"]:
+            return p["target"], "KAR_AL"
+        return None
     if low < p["seen_low"] and low <= p["stop"]:
         return p["stop"], "STOP"
     if high > p["seen_high"] and high >= p["target"]:
         return p["target"], "KAR_AL"
     return None
+
+
+def open_hull(state, data, wanted, now, cfg):
+    """Saf HullMA+RSI girisleri: ek suzgec yok, yalnizca para yonetimi sinirlari."""
+    ordered = sorted(data, key=lambda s: data[s][2]["score"], reverse=True)
+    for symbol in ordered:
+        _, closed, signal, raw_candles, raw_closed = data[symbol]
+        if signal["action"] not in ("BUY", "SELL") or symbol in state["positions"]:
+            continue
+        candle_time = closed[-1][0]
+        # yalnizca yeni kapanan sinyal mumu; ayni mumdan ikinci giris yok
+        if now - (candle_time + cfg.timeframe_seconds) >= cfg.timeframe_seconds:
+            continue
+        if state["last_entry"].get(symbol) == candle_time or candle_time < state["cooldown"].get(symbol, 0):
+            continue
+        side = "long" if signal["action"] == "BUY" else "short"
+        market_cfg = for_market(cfg, wanted[symbol])
+        price = raw_candles[-1][4]  # giris: bilinen en son fiyat
+        p = broker.open_at_stop(state, symbol, side, price, hull.stop_price(signal),
+                                raw_candles[-1][0] + 3600, market_cfg)
+        if not p:
+            continue
+        p["seen_high"] = p["seen_low"] = price
+        if raw_closed:
+            p["ref"] = [raw_closed[-1][0], raw_closed[-1][4]]
+        state["last_entry"][symbol] = candle_time
+        log.info("%s %s fiyat %.5f stop %.5f hedef %.5f", "ALIS" if side == "long" else "SHORT",
+                 symbol, p["entry"], p["stop"], p["target"])
 
 
 def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
@@ -94,15 +129,19 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
                 p["checked"] = candle[0]
                 if hit:
                     break
-        if not hit and price <= p["stop"]:
+        way = -1 if broker.is_short(p) else 1
+        if not hit and way * (price - p["stop"]) <= 0:
             hit = price, "STOP"
-        if not hit and price >= p["target"]:
+        if not hit and way * (price - p["target"]) >= 0:
             hit = price, "KAR_AL"
-        if not hit and closed and signal["action"] == "SELL" and closed[-1][0] > p["opened"]:
+        # hull stratejisi yalnizca stop/hedefle cikar
+        if (not hit and cfg.strategy != "hull" and closed and signal["action"] == "SELL"
+                and closed[-1][0] > p["opened"]):
             hit = price, "TREND_DONDU"
         if hit:
             # borsada bekleyen emir yok: gec fark edilen cikis, simdiki fiyat daha kotuyse ondan
-            hit = min(hit[0], price), hit[1]
+            worse = max if broker.is_short(p) else min
+            hit = worse(hit[0], price), hit[1]
         p["last_price"] = price
         if raw_closed:
             p["ref"] = [raw_closed[-1][0], raw_closed[-1][4]]
@@ -120,6 +159,8 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
         log.warning("STOP dosyasi var: yeni alim yapilmiyor")
     elif reason := risk_manager.block_reason(state, total, cfg):
         log.warning("Yeni alim yok: %s", reason)
+    elif cfg.strategy == "hull":
+        open_hull(state, data, wanted, now, cfg)
     else:
         buys = [(d[2]["score"], s) for s, d in data.items()
                 if d[2]["action"] == "BUY" and d[0] and d[1]]

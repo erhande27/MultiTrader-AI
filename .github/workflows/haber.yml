@@ -1,8 +1,7 @@
 name: HaberEkibi
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "*/15 * * * *"
+  # otomatik calisma kapali: yerini al-sat botundaki HullMA+RSI stratejisi aldi
 permissions:
   contents: write
 concurrency:

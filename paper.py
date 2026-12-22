@@ -2,7 +2,7 @@
 Otomatik SANAL al-sat. Gercek emir gondermez.
 Her calismada bir tur yapar, hesabi paper_state.json icinde saklar,
 alis ve satislari Telegram'a bildirir.
-Not: bu strateji gecmis testte zarar etti; amac yalnizca izlemektir.
+Strateji: HullMA(23) + RSI(14) kesisimi, long ve short (kurallar: hull.py).
 """
 import logging
 import os
@@ -13,13 +13,14 @@ import alerts
 import bot
 import broker
 import guards
+import hull
 import news
 import market_data
 import tracker
 from config import CONFIG
 
-CFG = replace(CONFIG, strategy="breakout", timeframe_seconds=14400,
-              atr_stop=2.5, reward_ratio=2.0, state_file="paper_state.json")
+CFG = replace(CONFIG, strategy="hull", timeframe_seconds=14400,
+              atr_stop=hull.ATR_MULT, reward_ratio=hull.REWARD, state_file="paper_state.json")
 
 
 def make_veto(rejected, cfg, check=news.check):
@@ -43,9 +44,9 @@ def step(state, fetch, now=None, cfg=CFG, veto=None):
     before = set((s, p["opened"]) for s, p in state["positions"].items())
     count = len(state["trades"])
     result = bot.run_once(state, fetch, now, cfg, veto)
-    events = [f"SATIS {t['symbol']} fiyat {t['exit']:.5g} K/Z {t['pnl']:+.2f} $ ({t['reason']})"
+    events = [f"{'SHORT KAPAT' if t.get('side') == 'short' else 'SATIS'} {t['symbol']} fiyat {t['exit']:.5g} K/Z {t['pnl']:+.2f} $ ({t['reason']})"
               for t in state["trades"][count:]]
-    events += [f"ALIS {s} fiyat {p['entry']:.5g} stop {p['stop']:.5g} hedef {p['target']:.5g}"
+    events += [f"{'SHORT AC' if broker.is_short(p) else 'ALIS'} {s} fiyat {p['entry']:.5g} stop {p['stop']:.5g} hedef {p['target']:.5g}"
                for s, p in state["positions"].items() if (s, p["opened"]) not in before]
     return result, events
 
@@ -67,22 +68,13 @@ def main():
         return candles
 
     state = broker.load(CFG.state_file, CFG)
-    rejected = []
-    result, events = step(state, fetch, veto=make_veto(rejected, CFG))
+    result, events = step(state, fetch)
     if not any(received):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, time.time())
     # once kaydet: bildirim hatasi islemi kaybettirmesin
     broker.save(state, CFG.state_file)
     text = summary(result)
-    now = time.time()
-    checks = [(s, news.check(s, now)) for _, s in CFG.symbols]
-    working = sum(c[0] != "YOK" for _, c in checks)
-    negative = [s for s, c in checks if c[0] == "OLUMSUZ"]
-    text += (f"\nHaber: {working}/{len(checks)} sembolde okundu, "
-             f"{sum(c[1] for _, c in checks)} baslik; olumsuz: {', '.join(negative) or 'yok'}")
-    if rejected:
-        text += "\n" + "\n".join(rejected)
     if state["halted"]:
         text += "\nDIKKAT: %5 dusus kilidi aktif, yeni alim yok."
     print("\n".join(events + [text]))

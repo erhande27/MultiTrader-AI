@@ -1,11 +1,11 @@
 import unittest
 
 import broker
-import paper
 import watchdog
+from config import CONFIG
 
 NOW = 1_750_000_000 // 3600 * 3600 + 600
-CFG = paper.CFG
+CFG = CONFIG
 
 
 def state_with_position(stop=95.0):

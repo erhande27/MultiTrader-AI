@@ -21,7 +21,9 @@ import strategy
 import tracker
 from config import for_market
 
-CFG = replace(paper.CFG, state_file="newsteam_state.json")
+# Haber ekibi onceki stratejisinde kalir (haber suzgeci yalnizca long icin yazildi).
+CFG = replace(paper.CFG, strategy="breakout", atr_stop=2.5, reward_ratio=2.0,
+              state_file="newsteam_state.json")
 
 GENERAL_FEEDS = (
     "https://feeds.bbci.co.uk/news/business/rss.xml",

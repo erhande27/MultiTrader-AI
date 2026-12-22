@@ -14,6 +14,7 @@ import backtester
 import bot
 import broker
 import market_data
+import paper
 import research
 from config import CONFIG
 
@@ -36,7 +37,7 @@ def main(command):
     elif command in ("once", "loop"):
         while True:
             state = broker.load(CONFIG.state_file)
-            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 1000)))
+            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 1000), cfg=paper.CFG))
             broker.save(state, CONFIG.state_file)
             if command == "once":
                 break

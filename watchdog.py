@@ -18,7 +18,7 @@ import paper
 import risk_manager
 import tracker
 from bot import day_of
-from config import for_market
+from config import CONFIG, for_market
 
 DROP = 0.05
 DROP_WINDOW = 4 * 3600
@@ -36,9 +36,10 @@ def evaluate(state, fetch, now, cfg=paper.CFG, close_on_halt=CLOSE_ON_HALT):
         price = candles[-1][4]
         p["last_price"] = price
         reason = None
-        if price <= p["stop"]:
+        way = -1 if broker.is_short(p) else 1
+        if way * (price - p["stop"]) <= 0:
             reason = "ACIL_STOP"
-        else:
+        elif cfg.strategy != "hull":  # hull yalnizca stop/hedefle cikar
             recent = [c for c in candles if c[0] >= max(p["opened"], now - DROP_WINDOW)]
             peak = max((c[2] for c in recent), default=price)
             if price <= peak * (1 - DROP):
@@ -58,7 +59,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     now = time.time()
     accounts = [("Al-sat", paper.CFG.state_file, paper.CFG), ("Haber ekibi", newsteam.CFG.state_file, newsteam.CFG)]
-    accounts += [(f"Ozel {p[5:-5]}", p, paper.CFG) for p in sorted(glob.glob("ozel_*.json"))]
+    accounts += [(f"Ozel {p[5:-5]}", p, CONFIG) for p in sorted(glob.glob("ozel_*.json"))]
     loaded = [(n, p, broker.load(p, c), c) for n, p, c in accounts if os.path.exists(p)]
     active = [x for x in loaded if x[2]["positions"]]
     if not active:

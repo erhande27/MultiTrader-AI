@@ -7,8 +7,7 @@ on:
         type: choice
         default: ""
         options: ["", ema, trend, breakout, rsi, macd, stochastic, williams, cci, roc, awesome, ultimate, mfi, chaikin, pusula, zincir, joker]
-  schedule:
-    - cron: "20 */4 * * *"
+  # otomatik calisma kapali: yerini al-sat botundaki HullMA+RSI stratejisi aldi
 permissions:
   contents: write
 concurrency:

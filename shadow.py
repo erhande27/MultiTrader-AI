@@ -36,7 +36,8 @@ def save(state, path=STATE):
 def sync(client, paper, shadow, now, sleep=time.sleep, stop_file=executor.STOP_FILE, persist=lambda: None):
     """Donus: (olaylar, sorunlar, notlar)."""
     events, problems, notes = [], [], []
-    wanted = {s: p for s, p in paper["positions"].items() if s in executor.ALLOWED}
+    wanted = {s: p for s, p in paper["positions"].items() 
+              if s in executor.ALLOWED and p.get("side", "long") == "long"}  # spot hesapta short yok
     if shadow["baseline"] is None:
         shadow["baseline"] = {s: client.total(s[:-4]) for s in executor.ALLOWED}
         persist()

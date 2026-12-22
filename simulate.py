@@ -1,6 +1,6 @@
 """
 GERCEKCI OLCUM: canli al-sat botunun KENDI kodunu gecmiste 2 saatte bir calistirir.
-Ortak bakiye, en fazla 3 pozisyon, disiplin, masraf suzgeci, dusus kilidi ve
+Ortak bakiye, en fazla 3 pozisyon, dusus kilidi ve
 gec fark edilen cikislar dahildir. HABER suzgeci dahil DEGILDIR (gecmis haber yok).
 Her an yalnizca o ana kadar KAPANMIS saatlik mumlar gorulur.
 """

@@ -1,11 +1,9 @@
 # Bot Paneli (SANAL PARA)
-Guncelleme: 23.12.2026 00:00 (TR)
+Guncelleme: 23.12.2026 01:28 (TR)
 
 | Bot | Bakiye | Degisim | Acik | Islem | Kazanma | Durum |
 |---|---|---|---|---|---|---|
 | Al-sat | 1000.00 $ | +0.00% | 0 | 0 | - | calisiyor |
-| Haber ekibi | 1000.00 $ | +0.00% | 0 | 0 | - | calisiyor |
-| ema | 1000.00 $ | +0.00% | 0 | 0 | - | calisiyor |
 
 ## Acik pozisyonlar
 - yok

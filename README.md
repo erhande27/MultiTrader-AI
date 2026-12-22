@@ -20,10 +20,18 @@ Python 3.9 veya ustu gerekir.
 Tum varliklar tek 1.000 USD sanal hesapta, ortak nakit ve pozisyon/risk sinirlariyla test edilir; esit agirlikli al-tut karsilastirmasi da ayni sermayeyle yapilir.
 Secilen ayari `config.py` icine elle yazin. Maliyetler `config.py` COSTS icinde varsayimdir. Gecmis test sonucu gelecek kar garantisi degildir.
 
-## Strateji (varsayilan: ema)
+## Al-sat botu stratejisi: HullMA(23) + RSI(14)
+- AL: 4 saatlik mum HullMA(23) ustunde VE RSI(14) 14'luk ortalamasini yukari keser
+- SHORT: mum HullMA(23) altinda kapanir VE RSI ortalamasini asagi keser
+- Stop: HullMA -/+ 1.5 x ATR(14); hedef: riskin 3 kati; cikis yalnizca stop veya hedef
+- Ek suzgec (haber, SNIPER, FORVET) yok; risk sinirlari ve STOP dosyasi gecerli
+- Otomatik calisan tek strateji budur; haber ekibi ve ozel botlar yalnizca elle calisir
+- Short yalnizca sanal hesapta; OKX demo golgesi (spot) short aynalamaz
+
+## Diger stratejiler (main.py backtest, haber ekibi, ozel botlar)
 - Alis: EMA20 > EMA50, fiyat EMA20 ustunde, RSI 50-70
 - Satis: stop (2 x ATR), kar al (riskin 2 kati) veya EMA20 < EMA50
-- Yalnizca alis yonlu (aciga satis yok)
+- Bu bolumdeki stratejiler yalnizca alis yonludur
 
 ## Risk
 Islem basi %0.5, gunluk %2 (UTC gunu), toplam %5 (kalici kilit), en fazla 3 pozisyon.

@@ -25,9 +25,10 @@ jobs:
         if: always()
         run: |
           test -f paper_state.json || exit 0
+          python panel.py
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add paper_state.json
+          git add paper_state.json PANEL.md
           git diff --cached --quiet && exit 0
           git commit -m "Sanal hesap guncellendi"
           git pull --rebase

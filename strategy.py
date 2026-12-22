@@ -38,6 +38,9 @@ MAX_BREAKOUT_EXTENSION_ATR = 0.75  # reject late entries far above the breakout 
 
 def analyze(candles, name="ema"):
     """Yalnizca KAPANMIS mumlar verilmelidir."""
+    if name == "hull":
+        import hull  # dairesel import olmasin
+        return hull.analyze(candles)
     if name not in NAMES:
         raise ValueError(f"Bilinmeyen strateji: {name}")
     if len(candles) < (MIN_CANDLES if name == "ema" else 220):
