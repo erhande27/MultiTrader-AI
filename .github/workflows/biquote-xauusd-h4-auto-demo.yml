@@ -33,7 +33,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Evaluate H4 breakout on out-of-sample windows (paper-only)
+      - name: Evaluate full H4 out-of-sample history (paper-only)
         run: python biquote_h4_eval.py
       - name: Run strategy-driven BiQuote DEMO trader
         env:
