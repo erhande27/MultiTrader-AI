@@ -107,7 +107,12 @@ def main():
     if not math.isfinite(mpl) or mpl <= 0:
         raise SystemExit("Could not calculate XAUUSD margin per lot; no order.")
     vol=min(vol,floor_step(free*MAX_MARGIN/mpl,step))
-    if vol<minv: raise SystemExit(f"Risk/margin-sized volume {vol} below minimum {minv}; no order.")
+    if vol<minv:
+        min_risk=minv*dist*contract
+        reason=(f"NO TRADE: risk/margin-sized volume {vol} below minimum {minv}; "
+                f"minimum-lot stop risk would be {min_risk:.2f} USD vs budget {budget:.2f} USD. "
+                "Risk cap preserved; no order sent.")
+        print(reason); notify("BiQuote DEMO | "+reason); return
     est=vol*dist*contract
     if est>budget*1.001: raise SystemExit("Risk cap exceeded; no order.")
     body={"symbol":"XAUUSD","side":action.lower(),"volume":vol,
