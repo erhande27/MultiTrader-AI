@@ -1,0 +1,31 @@
+name: BiQuote H4 Diagnostics
+on:
+  push:
+    branches:
+      - diagnostics/biquote-h4-signal-report
+    paths:
+      - "biquote_h4_signal_diagnostics.py"
+      - "strategy.py"
+      - "biquote_h4_eval.py"
+      - "data/biquote_xauusd_h4.json"
+      - ".github/workflows/biquote-h4-diagnostics.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q .
+      - name: Unit tests
+        run: python -m unittest discover -v
+      - name: Run read-only signal diagnostics
+        run: python biquote_h4_signal_diagnostics.py
