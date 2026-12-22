@@ -10,6 +10,9 @@ on:
       - ".github/workflows/biquote-broker-compat-backtest.yml"
       - "data/biquote_xauusd_h4.json"
       - "strategy.py"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
