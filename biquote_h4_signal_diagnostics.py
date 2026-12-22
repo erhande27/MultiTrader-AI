@@ -63,7 +63,7 @@ def diagnose(candles, start=220, end=None):
 
 
 def main(path):
-    candles = load_candles(path)
+    candles = load_candles(path) if path else load_candles()
     print(json.dumps(diagnose(candles), indent=2, ensure_ascii=False))
 
 
