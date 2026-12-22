@@ -1,0 +1,41 @@
+name: BiQuote Demo XAUUSD Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate demo account and XAUUSD contract (read-only)
+        env:
+          BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$BIQUOTE_DEMO_KEY" || { echo "BIQUOTE_DEMO_KEY secret missing"; exit 1; }
+          account="$(curl --fail --silent --show-error --max-time 20 \
+            -H "Accept: application/json" \
+            -H "X-Demo-Key: $BIQUOTE_DEMO_KEY" \
+            https://biquote.io/api/demo/account)"
+          instrument="$(curl --fail --silent --show-error --max-time 20 \
+            -H "Accept: application/json" \
+            https://biquote.io/api/demo/instruments/XAUUSD)"
+          ACCOUNT_JSON="$account" INSTRUMENT_JSON="$instrument" python - <<'PY'
+          import json, os
+          a=json.loads(os.environ["ACCOUNT_JSON"])
+          i=json.loads(os.environ["INSTRUMENT_JSON"])
+          account=a.get("account", a)
+          print("DEMO ACCOUNT: authenticated")
+          for k in ("currency","balance","equity","margin","freeMargin","marginLevel","leverage"):
+              if k in account: print(f"account.{k}: {account[k]}")
+          print("INSTRUMENT: XAUUSD")
+          for k in ("symbol","contractSize","minVolume","maxVolume","volumeStep","marginPerLot","source"):
+              if k in i: print(f"instrument.{k}: {i[k]}")
+          if not any(k in i for k in ("minVolume","minLot","volumeMin")):
+              print("Lot minimum field not recognized; inspect raw instrument schema before placing any order.")
+          print("READ ONLY: no order was sent.")
+          PY
