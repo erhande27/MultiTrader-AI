@@ -3,18 +3,10 @@
   "interval": "4h",
   "price_basis": "mid",
   "provider": "BiQuote + Dukascopy",
-  "updated_at": "2026-12-22T12:14:46Z",
+  "updated_at": "2026-12-22T16:22:54Z",
   "minimum_required_bars": 220,
   "target_history_bars": 1000,
   "bars": [
-    {
-      "openTime": "2026-05-10T20:00:00Z",
-      "open": 4715.47,
-      "high": 4715.47,
-      "low": 4678.805,
-      "close": 4691.85,
-      "source": "Dukascopy bid/ask midpoint"
-    },
     {
       "openTime": "2026-05-11T00:00:00Z",
       "open": 4691.78,
@@ -8197,6 +8189,15 @@
       "close": 3590.461,
       "volume": 0,
       "tickVolume": 25087
+    },
+    {
+      "openTime": "2026-12-22T12:00:00Z",
+      "open": 3590.258,
+      "high": 3622.041,
+      "low": 3567.875,
+      "close": 3603.659,
+      "volume": 0,
+      "tickVolume": 41325
     }
   ]
 }
