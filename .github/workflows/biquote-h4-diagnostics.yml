@@ -11,6 +11,7 @@ on:
       - "biquote_collect_h4.py"
       - "dukascopy_h4_backfill.py"
       - "test_entry_filters.py"
+      - "test_biquote_collect_h4.py"
       - "data/biquote_xauusd_h4.json"
       - ".github/workflows/biquote-h4-diagnostics.yml"
   workflow_dispatch:
