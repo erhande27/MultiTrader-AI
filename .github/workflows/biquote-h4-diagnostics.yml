@@ -8,6 +8,8 @@ on:
       - "biquote_h4_directional_backtest.py"
       - "strategy.py"
       - "biquote_h4_eval.py"
+      - "biquote_collect_h4.py"
+      - "dukascopy_h4_backfill.py"
       - "test_entry_filters.py"
       - "data/biquote_xauusd_h4.json"
       - ".github/workflows/biquote-h4-diagnostics.yml"
@@ -25,6 +27,8 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Extend real H4 history (read-only)
+        run: python biquote_collect_h4.py
       - name: Compile Python
         run: python -m compileall -q .
       - name: Unit tests
