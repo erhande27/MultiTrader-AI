@@ -110,7 +110,10 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None, daily=None):
             log.info("%s: veri yok veya eski (piyasa kapali olabilir)", symbol)
             continue
         raw_closed = market_data.closed_candles(raw_candles, now, 3600)
-        candles = daily(market, symbol) if daily else market_data.resample(raw_closed, cfg.timeframe_seconds)
+        if daily:
+            candles = market_data.complete_daily(daily(market, symbol), raw_closed, now)
+        else:
+            candles = market_data.resample(raw_closed, cfg.timeframe_seconds)
         closed = [c for c in candles if c[0] + cfg.timeframe_seconds <= now]
         signal = strategy.analyze(closed, cfg.strategy) if closed else {"action": "HOLD", "score": 0}
         # Ust zaman diliminde henuz tamamlanmis mum bulunmasa bile acik

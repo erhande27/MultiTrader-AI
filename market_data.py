@@ -51,6 +51,27 @@ def fetch_daily(market, symbol):
         return []
 
 
+def complete_daily(daily, hourly, now):
+    """Kaynagin gunluk verisinde henuz olmayan, bitmis BIST gunlerini saatlik mumlardan tamamlar.
+    Kapanis seansi saatlik veride olmayabilir; resmi gunluk mum gelince o kullanilir."""
+    if not daily:
+        return daily
+    offset = 3 * 3600  # Istanbul
+    date = lambda t: (t + offset) // 86400
+    days = {}
+    for row in hourly:
+        if date(row[0]) > date(daily[-1][0]):
+            days.setdefault(date(row[0]), []).append(row)
+    out = list(daily)
+    for day, rows in sorted(days.items()):
+        start = day * 86400 - offset
+        # gun bitmis olmali ve veri kapanisa (17:00 sonrasi) kadar gelmis olmali
+        if start + 86400 > now or rows[-1][0] < start + 17 * 3600:
+            continue
+        out.append((start, rows[0][1], max(r[2] for r in rows), min(r[3] for r in rows), rows[-1][4]))
+    return out
+
+
 def resample(candles, seconds):
     """1 saatlik mumlari daha uzun mumlara birlestirir.
 

@@ -100,6 +100,17 @@ class Tests(unittest.TestCase):
                 bot.run_once(state, lambda m, s: rows, now, cfg, daily=lambda m, s: daily)
             self.assertEqual(len(state["positions"]), expected, hours)
 
+    def test_missing_daily_candle_is_completed_from_hourly(self):
+        midnight = NOW - NOW % 86400 - 3 * 3600  # Istanbul gece yarisi
+        daily = [(midnight - 2 * 86400, 1.0, 2.0, 0.5, 1.5)]
+        day = midnight - 86400
+        hourly = [(day + 10 * 3600, 2.0, 3.0, 1.9, 2.5), (day + 17 * 3600, 2.5, 4.0, 2.4, 3.5)]
+        out = market_data.complete_daily(daily, hourly, midnight + 3600)
+        self.assertEqual(out[-1], (day, 2.0, 4.0, 1.9, 3.5))
+        # gun bitmeden veya veri ogleden kesildiyse eklenmez
+        self.assertEqual(market_data.complete_daily(daily, hourly, day + 18 * 3600), daily)
+        self.assertEqual(market_data.complete_daily(daily, hourly[:1], midnight + 3600), daily)
+
 
 if __name__ == "__main__":
     unittest.main()
