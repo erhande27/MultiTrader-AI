@@ -1,12 +1,12 @@
 # Bot Paneli (SANAL PARA)
-Guncelleme: 23.12.2026 01:31 (TR)
+Guncelleme: 23.12.2026 02:03 (TR)
 
 | Bot | Bakiye | Degisim | Acik | Islem | Kazanma | Durum |
 |---|---|---|---|---|---|---|
-| Al-sat | 1000.00 $ | +0.00% | 0 | 0 | - | calisiyor |
+| Al-sat | 999.90 TL | -0.01% | 1 | 0 | - | calisiyor |
 
 ## Acik pozisyonlar
-- yok
+- Al-sat: ISCTR.IS LONG giris 11.236, son 11.23, stop 10.421
 
 ## Son 10 islem
 - yok
