@@ -71,7 +71,8 @@ def open_hull(state, data, wanted, now, cfg):
         if cfg.timeframe_seconds == 86400:
             # gunluk: sinyalden sonraki ILK seansta gir (hafta sonu/tatil araya girebilir)
             after = [c[0] for c in raw_candles if c[0] >= closed_at]
-            if not after or after[-1] - after[0] >= 43200:
+            # ...ve yalnizca seans surerken: eski kapanis fiyatindan alis yazilmaz
+            if not after or after[-1] - after[0] >= 43200 or now - after[-1] > 7200:
                 continue
         elif now - closed_at >= cfg.timeframe_seconds:  # yalnizca yeni kapanan sinyal mumu
             continue

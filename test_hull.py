@@ -92,7 +92,8 @@ class Tests(unittest.TestCase):
         signal = {"action": "BUY", "atr": 2.0, "score": 1.0, "hma": 100.0}
         # cuma kapandi ama yeni seans yok / pazartesi ilk seans / ikinci seans (gec)
         for hours, now, expected in (([friday + 36000], friday + 90000, 0), ([monday], monday + 3600, 1),
-                                     ([monday - 86400, monday], monday + 3600, 0)):
+                                     ([monday - 86400, monday], monday + 3600, 0),
+                                     ([monday], monday + 8 * 3600, 0)):  # borsa kapandiktan sonra
             state = broker.new_state(cfg)
             rows = [(t, 100.0, 101.0, 99.0, 100.0) for t in hours]
             with patch("bot.strategy.analyze", return_value=signal):

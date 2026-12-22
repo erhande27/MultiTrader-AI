@@ -1,34 +1,13 @@
 {
-  "cash": 933.1612034541112,
-  "positions": {
-    "ISCTR.IS": {
-      "side": "long",
-      "qty": 5.942890286216375,
-      "entry": 11.235614542007445,
-      "fee": 0.0667720245213675,
-      "stop": 10.421135187084026,
-      "target": 13.656592607693234,
-      "planned_risk": 5.0,
-      "last_price": 11.229999542236328,
-      "opened": 1797953400,
-      "checked": 1797953400,
-      "seen_high": 11.229999542236328,
-      "seen_low": 11.229999542236328,
-      "ref": [
-        1797949800,
-        11.229999542236328
-      ]
-    }
-  },
+  "cash": 1000.0,
+  "positions": {},
   "trades": [],
   "day": "2026-12-22",
   "day_start": 1000.0,
   "last_equity": 1000.0,
   "peak": 1000.0,
   "halted": false,
-  "last_entry": {
-    "ISCTR.IS": 1797800400
-  },
+  "last_entry": {},
   "cooldown": {},
   "data_alerts": {},
   "risk_alerts": {}
