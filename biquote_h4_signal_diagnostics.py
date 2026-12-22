@@ -1,4 +1,4 @@
-"""Explain why BiQuote XAUUSD H4 breakout signals are absent; read-only."""
+"""Explain why BiQuote XAUUSD H4 breakout signals are absent; read-only. No orders."""
 from collections import Counter
 from datetime import datetime, timezone
 import json
