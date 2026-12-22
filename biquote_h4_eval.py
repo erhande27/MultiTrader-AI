@@ -10,8 +10,8 @@ from config import CONFIG, for_market
 from biquote_collect_h4 import DEFAULT_PATH, MIN_REQUIRED, normalize_closed_bars
 
 WINDOWS = 3
-OOS_BARS_PER_WINDOW = 20
-MIN_EVALUATION_BARS = MIN_REQUIRED + WINDOWS * OOS_BARS_PER_WINDOW
+MIN_OOS_BARS_PER_WINDOW = 20
+MIN_EVALUATION_BARS = MIN_REQUIRED + WINDOWS * MIN_OOS_BARS_PER_WINDOW
 SYMBOL = "XAUUSD"
 
 
@@ -24,8 +24,6 @@ def candles_from_document(document):
     raw = document.get("bars")
     if not isinstance(raw, list):
         raise ValueError("History document has no bars list")
-    # Exclude known weekend forward-fill placeholders before checking the
-    # remaining history for open candles and duplicate timestamps.
     eligible_raw = []
     for bar in raw:
         stamp = datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00"))
@@ -62,27 +60,33 @@ def walk_forward(candles):
     if len(candles) < MIN_REQUIRED:
         return {"status": "NOT_READY", "bars": len(candles),
                 "required_history": MIN_REQUIRED, "additional_bars": MIN_REQUIRED - len(candles)}
-    if len(candles) < MIN_EVALUATION_BARS:
+    oos_total = len(candles) - MIN_REQUIRED
+    if oos_total < WINDOWS * MIN_OOS_BARS_PER_WINDOW:
         return {"status": "INSUFFICIENT_OUT_OF_SAMPLE", "bars": len(candles),
                 "required_history": MIN_REQUIRED,
-                "required_oos_bars": WINDOWS * OOS_BARS_PER_WINDOW,
-                "additional_bars": MIN_EVALUATION_BARS - len(candles)}
+                "required_oos_bars": WINDOWS * MIN_OOS_BARS_PER_WINDOW,
+                "additional_bars": WINDOWS * MIN_OOS_BARS_PER_WINDOW - oos_total}
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                   timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
                   atr_stop=2.5, reward_ratio=2.0)
+    # Divide every available out-of-sample candle across the three windows.
+    # No recent history is silently left unused.
+    base_size, remainder = divmod(oos_total, WINDOWS)
     windows = []
+    start = MIN_REQUIRED
     for number in range(WINDOWS):
-        start = MIN_REQUIRED + number * OOS_BARS_PER_WINDOW
-        end = start + OOS_BARS_PER_WINDOW
+        size = base_size + (1 if number < remainder else 0)
+        end = start + size
         result = backtester.run(SYMBOL, candles[:end], cfg=cfg, start=start, market="gold", full_team=True)
         windows.append({
             "window": number + 1,
-            "test_bars": OOS_BARS_PER_WINDOW,
+            "test_bars": size,
             "start": datetime.fromtimestamp(candles[start][0], timezone.utc).isoformat(),
             "end": datetime.fromtimestamp(candles[end - 1][0], timezone.utc).isoformat(),
             **result,
         })
+        start = end
     positive = sum(item["son_bakiye"] > cfg.starting_capital for item in windows)
     return {
         "status": "EVALUATED_PAPER_ONLY",
@@ -91,7 +95,8 @@ def walk_forward(candles):
         "price_basis": "mid (BiQuote + Dukascopy bid/ask midpoint)",
         "total_bars": len(candles),
         "warmup_bars": MIN_REQUIRED,
-        "oos_bars_per_window": OOS_BARS_PER_WINDOW,
+        "oos_bars_total": oos_total,
+        "oos_bars_per_window": [item["test_bars"] for item in windows],
         "starting_capital_usd_per_window": cfg.starting_capital,
         "fee_rate": cfg.fee_rate,
         "slippage_rate": cfg.slippage,
@@ -113,7 +118,7 @@ def main(path=DEFAULT_PATH):
     if report["status"] == "NOT_READY":
         print("Strategy gate remains CLOSED; no demo order.")
     elif report["status"] == "INSUFFICIENT_OUT_OF_SAMPLE":
-        print("220-bar gate is met, but 3 x 20 out-of-sample bars are not available; no performance claim.")
+        print("At least 3 x 20 out-of-sample bars are required; no performance claim.")
     return report
 
 

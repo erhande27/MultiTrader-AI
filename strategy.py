@@ -33,7 +33,7 @@ def atr(candles, period=14):
 
 NAMES = ("ema", "trend", "breakout")
 WINDOW = 400
-BREAKOUT_LOOKBACK = 50
+BREAKOUT_LOOKBACK = 25
 MAX_BREAKOUT_EXTENSION_ATR = 0.75
 
 
@@ -48,8 +48,8 @@ def analyze(candles, name="ema"):
     close, volatility = closes[-1], atr(window)
     action = "HOLD"
     if name == "breakout":
-        # Symmetric regime filter: longs only above a rising long-term regime,
-        # shorts only below a falling one. Never short a bullish regime.
+        # Symmetric regime filter: no short inside a bullish regime,
+        # and no long inside a bearish regime.
         ema200 = ema(closes, 200)
         ema50 = ema(closes, 50)
         strength = rsi(closes)
@@ -61,11 +61,12 @@ def analyze(candles, name="ema"):
             down_extension = (breakout_low - close) / volatility
             bullish_regime = close > ema200 and ema50 > ema200
             bearish_regime = close < ema200 and ema50 < ema200
-            if (bullish_regime and 50 < strength < 70
+            # RSI must confirm direction but avoid extreme exhaustion.
+            if (bullish_regime and 50 < strength < 80
                     and close > breakout_high
                     and 0 < up_extension <= MAX_BREAKOUT_EXTENSION_ATR):
                 action = "BUY"
-            elif (bearish_regime and 30 < strength < 50
+            elif (bearish_regime and 20 < strength < 50
                     and close < breakout_low
                     and 0 < down_extension <= MAX_BREAKOUT_EXTENSION_ATR):
                 action = "SELL"
