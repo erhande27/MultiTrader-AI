@@ -39,20 +39,22 @@ def adverse_fill(price, side, is_entry):
     return price * (1 + direction * adverse)
 
 
-def minimum_lot_stop_risk(entry, stop_distance):
-    """Estimated USD loss at the stop, including both-side fees and slippage."""
-    exit_reference = entry - stop_distance
-    entry_fill = adverse_fill(entry, 1, True)
-    exit_fill = adverse_fill(exit_reference, 1, False)
+def minimum_lot_stop_risk(entry, stop_distance, side=1):
+    """Estimated USD stop loss for BUY (+1) or SELL (-1), including costs."""
+    if side not in (-1, 1):
+        raise ValueError("side must be +1 (BUY) or -1 (SELL)")
+    exit_reference = entry - side * stop_distance
+    entry_fill = adverse_fill(entry, side, True)
+    exit_fill = adverse_fill(exit_reference, side, False)
     gross = abs(entry_fill - exit_fill) * MIN_VOLUME * CONTRACT_SIZE
     fees = (abs(entry_fill) + abs(exit_fill)) * MIN_VOLUME * CONTRACT_SIZE * FEE_RATE_EACH_SIDE
     return gross + fees
 
 
-def size_volume(equity, free_margin, entry, stop_distance):
+def size_volume(equity, free_margin, entry, stop_distance, side=1):
     """Return (lots, reason, minimum-lot risk, planned risk)."""
     budget = equity * RISK_FRACTION
-    min_risk = minimum_lot_stop_risk(entry, stop_distance)
+    min_risk = minimum_lot_stop_risk(entry, stop_distance, side)
     risk_per_lot = min_risk / MIN_VOLUME
     risk_lots = floor_volume(budget / risk_per_lot)
     margin_per_lot = CONTRACT_SIZE * entry / LEVERAGE
@@ -94,7 +96,7 @@ def simulate_direction(candles, direction):
         used_margin = 0.0
         free_margin = max(0.0, equity - used_margin)
         volume, sizing_status, min_risk, planned_risk = size_volume(
-            equity, free_margin, entry, distance
+            equity, free_margin, entry, distance, side=side
         )
         if volume < MIN_VOLUME:
             skipped_min_lot += 1
