@@ -12,7 +12,7 @@ on:
       - "strategy.py"
   pull_request:
     branches:
-      - main
+      - feature/biquote-h4-auto-demo
   workflow_dispatch:
 
 permissions:
