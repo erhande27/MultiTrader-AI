@@ -10,6 +10,8 @@ from dataclasses import replace
 import broker
 import ema15
 import joker
+import market_data
+import paper
 import simulate
 import risk_manager
 import strategy
@@ -331,6 +333,11 @@ def main():
     text = report(data)
     if data:
         text += "\n\n" + simulate.report(hourly)
+    try:
+        bist = {s: market_data.fetch_daily(m, s) for m, s in paper.CFG.symbols}
+        text += "\n\n" + simulate.report_daily(bist)
+    except Exception as error:  # bu ek rapor digerlerini asla bozmasin
+        text += f"\n\nGUNLUK BIST OLCUMU: hesaplanamadi ({error})"
     try:
         fast = {symbol: ema15.fetch(symbol) for symbol in ema15.SYMBOLS}
         text += "\n\n" + ema15.report(fast)

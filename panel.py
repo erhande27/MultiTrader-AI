@@ -23,7 +23,8 @@ def row(name, state):
     wins = f"{100 * sum(t['pnl'] > 0 for t in trades) / len(trades):.0f}%" if trades else "-"
     change = 100 * (total / CONFIG.starting_capital - 1)
     status = "KILITLI" if state["halted"] else "calisiyor"
-    return f"| {name} | {total:.2f} $ | {change:+.2f}% | {len(state['positions'])} | {len(trades)} | {wins} | {status} |"
+    unit = "TL" if name == "Al-sat" else "$"
+    return f"| {name} | {total:.2f} {unit} | {change:+.2f}% | {len(state['positions'])} | {len(trades)} | {wins} | {status} |"
 
 
 def render(items, now=None):
@@ -39,7 +40,7 @@ def render(items, now=None):
     lines += ["", "## Son 10 islem"]
     done = sorted(((t["closed"], name, t) for name, state in items for t in state["trades"]),
                   key=lambda x: x[0], reverse=True)[:10]
-    lines += [f"- {name}: {t['symbol']} {t['pnl']:+.2f} $ ({t['reason']})" for _, name, t in done] or ["- yok"]
+    lines += [f"- {name}: {t['symbol']} {t['pnl']:+.2f} {'TL' if name == 'Al-sat' else '$'} ({t['reason']})" for _, name, t in done] or ["- yok"]
     lines += ["", "## Calistir"] + [f"- [{label}]({REPO}{file})" for label, file in BUTTONS]
     return "\n".join(lines) + "\n"
 

@@ -64,11 +64,19 @@ def open_hull(state, data, wanted, now, cfg):
         _, closed, signal, raw_candles, raw_closed = data[symbol]
         if signal["action"] not in ("BUY", "SELL") or symbol in state["positions"]:
             continue
-        candle_time = closed[-1][0]
-        # yalnizca yeni kapanan sinyal mumu; ayni mumdan ikinci giris yok
-        if now - (candle_time + cfg.timeframe_seconds) >= cfg.timeframe_seconds:
+        if cfg.long_only and signal["action"] != "BUY":
             continue
-        if state["last_entry"].get(symbol) == candle_time or candle_time < state["cooldown"].get(symbol, 0):
+        candle_time = closed[-1][0]
+        closed_at = candle_time + cfg.timeframe_seconds
+        if cfg.timeframe_seconds == 86400:
+            # gunluk: sinyalden sonraki ILK seansta gir (hafta sonu/tatil araya girebilir)
+            after = [c[0] for c in raw_candles if c[0] >= closed_at]
+            if not after or after[-1] - after[0] >= 43200:
+                continue
+        elif now - closed_at >= cfg.timeframe_seconds:  # yalnizca yeni kapanan sinyal mumu
+            continue
+        # ayni mumdan ikinci giris yok; cikistan once kapanmis mumla geri giris yok
+        if state["last_entry"].get(symbol) == candle_time or closed_at <= state["cooldown"].get(symbol, 0):
             continue
         side = "long" if signal["action"] == "BUY" else "short"
         market_cfg = for_market(cfg, wanted[symbol])
@@ -85,7 +93,8 @@ def open_hull(state, data, wanted, now, cfg):
                  symbol, p["entry"], p["stop"], p["target"])
 
 
-def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
+def run_once(state, fetch, now=None, cfg=CONFIG, veto=None, daily=None):
+    """daily: verilirse sinyal mumlari buradan (gunluk strateji); fiyat ve stop takibi saatlik kalir."""
     now = now or time.time()
     data = {}
     wanted = dict((s, m) for m, s in cfg.symbols)
@@ -100,7 +109,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             log.info("%s: veri yok veya eski (piyasa kapali olabilir)", symbol)
             continue
         raw_closed = market_data.closed_candles(raw_candles, now, 3600)
-        candles = market_data.resample(raw_closed, cfg.timeframe_seconds)
+        candles = daily(market, symbol) if daily else market_data.resample(raw_closed, cfg.timeframe_seconds)
         closed = [c for c in candles if c[0] + cfg.timeframe_seconds <= now]
         signal = strategy.analyze(closed, cfg.strategy) if closed else {"action": "HOLD", "score": 0}
         # Ust zaman diliminde henuz tamamlanmis mum bulunmasa bile acik
@@ -113,7 +122,7 @@ def run_once(state, fetch, now=None, cfg=CONFIG, veto=None):
             continue
         candles, closed, signal, raw_candles, raw_closed = data[symbol]
         p = state["positions"][symbol]
-        if wanted.get(symbol) == "stock":
+        if wanted.get(symbol) in ("stock", "bist"):
             adjust_for_corporate_action(p, raw_closed)
         # Acik pozisyon risk takibi daima ham saatlik mumlarla yapilir;
         # boylece 4 saatlik strateji mumu kapanmadan stop tetiklenebilir.

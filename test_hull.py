@@ -9,7 +9,8 @@ import market_data
 import paper
 
 NOW = 1_750_000_000 // 14400 * 14400 + 60
-CFG = replace(paper.CFG, symbols=(("gold", "X"),), stop_file="yok-boyle-dosya")
+CFG = replace(paper.CFG, symbols=(("gold", "X"),), stop_file="yok-boyle-dosya",
+              timeframe_seconds=14400, long_only=False)
 
 
 def hourly(count=1200):
@@ -75,6 +76,28 @@ class Tests(unittest.TestCase):
         run(state, later, "SELL", now=NOW + 8 * 3600)
         self.assertEqual(state["positions"]["X"]["side"], "long")
         self.assertEqual(state["trades"], [])
+
+    def test_long_only_ignores_sell(self):
+        state = broker.new_state(CFG)
+        signal = {"action": "SELL", "atr": 2.0, "score": 1.0, "hma": 100.0}
+        with patch("bot.strategy.analyze", return_value=signal):
+            bot.run_once(state, lambda m, s: hourly(), NOW, replace(CFG, long_only=True))
+        self.assertEqual(state["positions"], {})
+
+    def test_daily_enters_only_in_first_session_after_signal(self):
+        cfg = replace(CFG, timeframe_seconds=86400, long_only=True)
+        friday = NOW - NOW % 86400 - 3 * 86400
+        daily = [(friday - (99 - i) * 86400, 100.0, 101.0, 99.0, 100.0) for i in range(100)]
+        monday = friday + 3 * 86400 + 36000
+        signal = {"action": "BUY", "atr": 2.0, "score": 1.0, "hma": 100.0}
+        # cuma kapandi ama yeni seans yok / pazartesi ilk seans / ikinci seans (gec)
+        for hours, now, expected in (([friday + 36000], friday + 90000, 0), ([monday], monday + 3600, 1),
+                                     ([monday - 86400, monday], monday + 3600, 0)):
+            state = broker.new_state(cfg)
+            rows = [(t, 100.0, 101.0, 99.0, 100.0) for t in hours]
+            with patch("bot.strategy.analyze", return_value=signal):
+                bot.run_once(state, lambda m, s: rows, now, cfg, daily=lambda m, s: daily)
+            self.assertEqual(len(state["positions"]), expected, hours)
 
 
 if __name__ == "__main__":

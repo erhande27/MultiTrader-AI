@@ -19,10 +19,11 @@ import news
 import paper
 import strategy
 import tracker
-from config import for_market
+from config import CONFIG, for_market
 
 # Haber ekibi onceki stratejisinde kalir (haber suzgeci yalnizca long icin yazildi).
 CFG = replace(paper.CFG, strategy="breakout", atr_stop=2.5, reward_ratio=2.0,
+              timeframe_seconds=14400, long_only=False, symbols=CONFIG.symbols,
               state_file="newsteam_state.json")
 
 GENERAL_FEEDS = (

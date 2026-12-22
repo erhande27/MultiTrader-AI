@@ -20,6 +20,7 @@ class Config:
 
     atr_stop: float = 2.5               # stop = giris - 2.5 x ATR
     reward_ratio: float = 2.0           # kar al = riskin 2 kati
+    long_only: bool = False             # True: short acilmaz
 
     state_file: str = "state.json"
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz
@@ -34,6 +35,7 @@ COSTS = {
     "yahoo": (0.001, 0.0005),     # Yahoo'dan gelen kripto
     "stock": (0.0001, 0.0005),
     "forex": (0.00002, 0.0001),
+    "bist": (0.001, 0.0005),
     # Varsayimsal altin maliyetleri; araci kurum spread/komisyonu degildir.
     "gold": (0.0005, 0.0005),
 }

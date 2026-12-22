@@ -40,6 +40,17 @@ def fetch(market, symbol, limit=1000):
         return []
 
 
+def fetch_daily(market, symbol):
+    """Borsanin kendi gunluk mumlari (Yahoo). Hata olursa bos liste."""
+    try:
+        import yfinance as yf
+        data = yf.Ticker(symbol).history(period="5y", interval="1d", auto_adjust=True)
+        return clean([(i.timestamp(), r.Open, r.High, r.Low, r.Close) for i, r in data.iterrows()])
+    except Exception as error:
+        log.error("%s gunluk verisi alinamadi: %s", symbol, error)
+        return []
+
+
 def resample(candles, seconds):
     """1 saatlik mumlari daha uzun mumlara birlestirir.
 

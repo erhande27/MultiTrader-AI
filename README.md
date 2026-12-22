@@ -21,7 +21,10 @@ Tum varliklar tek 1.000 USD sanal hesapta, ortak nakit ve pozisyon/risk sinirlar
 Secilen ayari `config.py` icine elle yazin. Maliyetler `config.py` COSTS icinde varsayimdir. Gecmis test sonucu gelecek kar garantisi degildir.
 
 ## Al-sat botu stratejisi: HullMA(23) + RSI(14)
-- AL: 4 saatlik mum HullMA(23) ustunde VE RSI(14) 14'luk ortalamasini yukari keser
+**Canli ayar:** XU030 + 18 BIST30 hissesi, GUNLUK mum, yalnizca LONG, sanal TL hesap.
+Asagidaki SHORT kurali kodda duruyor ama kapali (`long_only`).
+
+- AL: gunluk mum HullMA(23) ustunde VE RSI(14) 14'luk ortalamasini yukari keser
 - SHORT: mum HullMA(23) altinda kapanir VE RSI ortalamasini asagi keser
 - Stop: HullMA -/+ 1.5 x ATR(14); hedef: riskin 3 kati; cikis yalnizca stop veya hedef
 - Ek suzgec (haber, SNIPER, FORVET) yok; risk sinirlari ve STOP dosyasi gecerli

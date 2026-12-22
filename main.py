@@ -37,7 +37,7 @@ def main(command):
     elif command in ("once", "loop"):
         while True:
             state = broker.load(CONFIG.state_file)
-            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 1000), cfg=paper.CFG))
+            print(bot.run_once(state, lambda m, s: market_data.fetch(m, s, 1000), cfg=paper.CFG, daily=market_data.fetch_daily))
             broker.save(state, CONFIG.state_file)
             if command == "once":
                 break

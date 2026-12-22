@@ -19,7 +19,11 @@ import market_data
 import tracker
 from config import CONFIG
 
-CFG = replace(CONFIG, strategy="hull", timeframe_seconds=14400,
+# XU030 + BIST30 hisseleri, gunluk, yalnizca long. Hesap birimi TL (sanal).
+STOCKS = ("AKBNK", "ASELS", "BIMAS", "EKGYO", "EREGL", "FROTO", "GARAN", "ISCTR", "KCHOL", "PETKM",
+          "SAHOL", "SASA", "SISE", "TCELL", "THYAO", "TOASO", "TUPRS", "YKBNK")
+SYMBOLS = tuple(("bist", f"{name}.IS") for name in ("XU030",) + STOCKS)
+CFG = replace(CONFIG, strategy="hull", timeframe_seconds=86400, long_only=True, symbols=SYMBOLS,
               atr_stop=hull.ATR_MULT, reward_ratio=hull.REWARD, state_file="paper_state.json")
 
 
@@ -39,12 +43,12 @@ def make_veto(rejected, cfg, check=news.check):
     return veto
 
 
-def step(state, fetch, now=None, cfg=CFG, veto=None):
+def step(state, fetch, now=None, cfg=CFG, veto=None, daily=None):
     """Bir tur calistirir; (ozet, yeni alis/satis satirlari) doner."""
     before = set((s, p["opened"]) for s, p in state["positions"].items())
     count = len(state["trades"])
-    result = bot.run_once(state, fetch, now, cfg, veto)
-    events = [f"{'SHORT KAPAT' if t.get('side') == 'short' else 'SATIS'} {t['symbol']} fiyat {t['exit']:.5g} K/Z {t['pnl']:+.2f} $ ({t['reason']})"
+    result = bot.run_once(state, fetch, now, cfg, veto, daily)
+    events = [f"{'SHORT KAPAT' if t.get('side') == 'short' else 'SATIS'} {t['symbol']} fiyat {t['exit']:.5g} K/Z {t['pnl']:+.2f} TL ({t['reason']})"
               for t in state["trades"][count:]]
     events += [f"{'SHORT AC' if broker.is_short(p) else 'ALIS'} {s} fiyat {p['entry']:.5g} stop {p['stop']:.5g} hedef {p['target']:.5g}"
                for s, p in state["positions"].items() if (s, p["opened"]) not in before]
@@ -52,7 +56,7 @@ def step(state, fetch, now=None, cfg=CFG, veto=None):
 
 
 def summary(result):
-    return (f"Sanal bakiye: {result['bakiye']:.2f} $\n"
+    return (f"Sanal bakiye: {result['bakiye']:.2f} TL\n"
             f"Acik: {', '.join(result['acik']) or 'yok'}\n"
             f"Kapanan islem: {result['islem_sayisi']}")
 
@@ -62,13 +66,13 @@ def main():
     received, latest = [], {}
 
     def fetch(market, symbol):
-        candles = market_data.fetch(market, symbol, 1000)
+        candles = market_data.fetch(market, symbol, 500)
         received.append(bool(candles))
         latest[symbol] = candles[-1][0] if candles else None
         return candles
 
     state = broker.load(CFG.state_file, CFG)
-    result, events = step(state, fetch)
+    result, events = step(state, fetch, daily=market_data.fetch_daily)
     if not any(received):
         raise SystemExit("Hicbir sembol icin veri alinamadi")
     events += alerts.warnings(state, latest, CFG.symbols, time.time())
