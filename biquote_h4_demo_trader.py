@@ -38,6 +38,18 @@ def notify(msg):
 def floor_step(v,step):
     d=Decimal(str(step)); return float((Decimal(str(v))/d).to_integral_value(rounding=ROUND_DOWN)*d)
 
+def normalize_positions(payload):
+    """BiQuote may return the open positions as a bare list or wrapped object."""
+    if isinstance(payload, list):
+        positions = payload
+    elif isinstance(payload, dict):
+        positions = payload.get("positions", [])
+    else:
+        raise RuntimeError(f"Unexpected positions response type: {type(payload).__name__}")
+    if not isinstance(positions, list):
+        raise RuntimeError(f"Unexpected positions collection type: {type(positions).__name__}")
+    return [position for position in positions if isinstance(position, dict)]
+
 def main():
     if not KEY: raise SystemExit("BIQUOTE_DEMO_KEY missing; no orders sent.")
     n=collect(DEFAULT_PATH)
@@ -59,7 +71,7 @@ def main():
     leverage=float(acct.get("leverage",0) or 0)
     if not all(math.isfinite(v) and v > 0 for v in (equity, leverage)) or not math.isfinite(free) or free <= 0:
         raise SystemExit("Account equity/free margin/leverage invalid; no order.")
-    p0=api("GET","/api/demo/positions"); positions=p0.get("positions",p0 if isinstance(p0,list) else [])
+    p0=api("GET","/api/demo/positions"); positions=normalize_positions(p0)
     own=[p for p in positions if p.get("symbol")=="XAUUSD"]
     if len(own)>1: raise SystemExit("Multiple XAUUSD positions found; safety halt.")
     print(f"DEMO ONLY | H4 bars={n} | signal={action} | ATR={sig['atr']:.4f} | bid={bid} ask={ask}")
