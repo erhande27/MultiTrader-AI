@@ -243,9 +243,9 @@ def run(path=None):
 if __name__ == "__main__":
     report = run(sys.argv[1] if len(sys.argv) > 1 else None)
     report["strategy_gate"] = {
-        "passed": bool(report.get("BUY", {}).get("gate_passed")) or bool(report.get("SELL", {}).get("gate_passed")),
-        "decision": "CONTINUE_DEMO_ONLY" if (report.get("BUY", {}).get("gate_passed") or report.get("SELL", {}).get("gate_passed")) else "BLOCK_ALL_ORDERS",
-        "reason": "At least one direction must execute valid minimum-lot trades and finish net positive after costs. No order is sent by this script.",
+        "passed": bool(report.get("BUY", {}).get("gate_passed")) and bool(report.get("SELL", {}).get("gate_passed")),
+        "decision": "CONTINUE_DEMO_ONLY" if (report.get("BUY", {}).get("gate_passed") and report.get("SELL", {}).get("gate_passed")) else "BLOCK_ALL_ORDERS",
+        "reason": "Both BUY and SELL must independently execute valid minimum-lot trades and finish net positive after costs. No order is sent by this script.",
     }
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     print(rendered)
