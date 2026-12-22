@@ -75,6 +75,7 @@ def simulate_direction(candles, direction):
     max_dd = 0.0
     trades = []
     skipped_min_lot = 0
+    skipped_details = []
     i = WARMUP
 
     while i < len(candles) - 1:
@@ -97,6 +98,16 @@ def simulate_direction(candles, direction):
         )
         if volume < MIN_VOLUME:
             skipped_min_lot += 1
+            skipped_details.append({
+                "signal_time": datetime.fromtimestamp(candles[i - 1][0], timezone.utc).isoformat(),
+                "entry_time": datetime.fromtimestamp(bar[0], timezone.utc).isoformat(),
+                "entry_price": round(entry, 4),
+                "atr": round(signal["atr"], 4),
+                "stop_distance": round(distance, 4),
+                "minimum_lot_stop_risk_usd": round(min_risk, 2),
+                "risk_budget_usd": round(equity * RISK_FRACTION, 2),
+                "reason": sizing_status,
+            })
             i += 1
             continue
 
@@ -153,14 +164,27 @@ def simulate_direction(candles, direction):
     wins = sum(t["net_pnl_usd"] > 0 for t in trades)
     gross_profit = sum(t["net_pnl_usd"] for t in trades if t["net_pnl_usd"] > 0)
     gross_loss = -sum(t["net_pnl_usd"] for t in trades if t["net_pnl_usd"] < 0)
+    skipped_risks = [item["minimum_lot_stop_risk_usd"] for item in skipped_details]
+    net_pnl = round(equity - STARTING_EQUITY, 2)
+    gate_passed = bool(trades) and net_pnl > 0
     return {
         "direction": direction,
+        "status": ("PASS" if gate_passed else
+                   "NOT_EXECUTABLE_MINIMUM_LOT" if not trades and skipped_min_lot else
+                   "NO_VALID_TRADES"),
+        "gate_passed": gate_passed,
         "trades": len(trades),
         "skipped_below_minimum": skipped_min_lot,
+        "skipped_minimum_lot_risk_usd": {
+            "minimum": round(min(skipped_risks), 2) if skipped_risks else None,
+            "average": round(sum(skipped_risks) / len(skipped_risks), 2) if skipped_risks else None,
+            "maximum": round(max(skipped_risks), 2) if skipped_risks else None,
+        },
+        "skipped_details": skipped_details,
         "wins": wins,
         "losses": len(trades) - wins,
         "win_rate_pct": round(100 * wins / len(trades), 1) if trades else 0.0,
-        "net_pnl_usd": round(equity - STARTING_EQUITY, 2),
+        "net_pnl_usd": net_pnl,
         "ending_equity_usd": round(equity, 2),
         "profit_factor": round(gross_profit / gross_loss, 2) if gross_loss else None,
         "max_drawdown_pct": round(max_dd * 100, 2),
@@ -178,7 +202,8 @@ def run(path=None):
             "orders_sent": False,
         }
     return {
-        "status": "BROKER_COMPATIBLE_PAPER_ONLY",
+        "status": "MINIMUM_LOT_PAPER_DIAGNOSTIC",
+        "gate_passed": False,
         "symbol": "XAUUSD",
         "timeframe": "H4",
         "bars": len(candles),
@@ -188,8 +213,10 @@ def run(path=None):
         "broker_constraints": {
             "minimum_volume_lots": MIN_VOLUME,
             "volume_step_lots": VOLUME_STEP,
-            "contract_size_oz_per_lot": CONTRACT_SIZE,
-            "demo_leverage": LEVERAGE,
+            "contract_size_oz_per_lot_assumed": CONTRACT_SIZE,
+            "contract_size_verified_with_broker": False,
+            "demo_leverage_assumed": LEVERAGE,
+            "leverage_verified_with_broker": False,
             "starting_equity_usd": STARTING_EQUITY,
             "risk_per_trade_pct": RISK_FRACTION * 100,
             "max_margin_pct_of_free_margin": MAX_MARGIN_FRACTION * 100,
@@ -206,6 +233,8 @@ def run(path=None):
             "one_position_at_a_time": True,
             "swap_and_variable_spread": "not modelled; must be added if broker schedule/history is supplied",
         },
+        "broker_specification_status": "PARTIALLY_UNVERIFIED",
+        "broker_specification_note": "Minimum lot and volume step were taken from the user-reported BiQuote constraints. Contract size, margin formula, spread, commission, and swap schedules still require broker confirmation. This is a diagnostic, not a fully verified broker execution model.",
         "BUY": simulate_direction(candles, "BUY"),
         "SELL": simulate_direction(candles, "SELL"),
     }
@@ -213,6 +242,11 @@ def run(path=None):
 
 if __name__ == "__main__":
     report = run(sys.argv[1] if len(sys.argv) > 1 else None)
+    report["strategy_gate"] = {
+        "passed": bool(report.get("BUY", {}).get("gate_passed")) or bool(report.get("SELL", {}).get("gate_passed")),
+        "decision": "CONTINUE_DEMO_ONLY" if (report.get("BUY", {}).get("gate_passed") or report.get("SELL", {}).get("gate_passed")) else "BLOCK_ALL_ORDERS",
+        "reason": "At least one direction must execute valid minimum-lot trades and finish net positive after costs. No order is sent by this script.",
+    }
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     print(rendered)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
