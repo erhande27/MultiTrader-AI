@@ -1,0 +1,36 @@
+name: BiQuote Broker-Compatible Backtest
+
+on:
+  push:
+    branches:
+      - feature/biquote-broker-compatible-backtest
+    paths:
+      - "biquote_h4_broker_compat_backtest.py"
+      - "test_biquote_broker_compat_backtest.py"
+      - ".github/workflows/biquote-broker-compat-backtest.yml"
+      - "data/biquote_xauusd_h4.json"
+      - "strategy.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  broker-compatible-paper-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/biquote-broker-compatible-backtest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q .
+      - name: Unit tests
+        run: python -m unittest discover -v
+      - name: Run minimum-lot broker-compatible paper backtest
+        run: python biquote_h4_broker_compat_backtest.py
