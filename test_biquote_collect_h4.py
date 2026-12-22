@@ -94,7 +94,7 @@ class CollectorTests(unittest.TestCase):
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 3)
             self.assertEqual(saved["price_basis"], "mid")
-            self.assertEqual(saved["target_history_bars"], 280)
+            self.assertEqual(saved["target_history_bars"], collector.TARGET_HISTORY_BARS)
             previous_updated_at = saved["updated_at"]
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",

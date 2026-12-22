@@ -6,7 +6,9 @@ import strategy
 def rising_history():
     rows = []
     for i in range(240):
-        close = 100.0 + i * 0.001
+        # Gentle bullish drift with alternating pullbacks: RSI stays below
+        # the exhaustion ceiling while EMA50 remains above EMA200.
+        close = 100.0 + i * 0.006 + (0.05 if i % 2 else 0.0)
         rows.append((i * 3600, close, close + 0.1, close - 0.1, close))
     return rows
 
