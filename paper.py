@@ -24,6 +24,7 @@ STOCKS = ("AKBNK", "ASELS", "BIMAS", "EKGYO", "EREGL", "FROTO", "GARAN", "ISCTR"
           "SAHOL", "SASA", "SISE", "TCELL", "THYAO", "TOASO", "TUPRS", "YKBNK")
 SYMBOLS = tuple(("bist", f"{name}.IS") for name in ("XU030",) + STOCKS)
 CFG = replace(CONFIG, strategy="hull", timeframe_seconds=86400, long_only=True, symbols=SYMBOLS,
+              index_symbol="XU030.IS", index_ema=50,
               atr_stop=hull.ATR_MULT, reward_ratio=hull.REWARD, state_file="paper_state.json")
 
 

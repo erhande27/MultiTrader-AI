@@ -17,7 +17,8 @@ from config import CONFIG
 STEP = 2 * 3600
 HISTORY = 2000  # her turda botun gordugu saatlik mum sayisi
 TEST = 0.6
-HOURLY_CFG = replace(paper.CFG, timeframe_seconds=14400, long_only=False, symbols=CONFIG.symbols)
+HOURLY_CFG = replace(paper.CFG, timeframe_seconds=14400, long_only=False, symbols=CONFIG.symbols,
+                     index_symbol="")
 
 
 def run(hourly, start, end, cfg=HOURLY_CFG, step=STEP):

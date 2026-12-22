@@ -10,7 +10,7 @@ import paper
 
 NOW = 1_750_000_000 // 14400 * 14400 + 60
 CFG = replace(paper.CFG, symbols=(("gold", "X"),), stop_file="yok-boyle-dosya",
-              timeframe_seconds=14400, long_only=False)
+              timeframe_seconds=14400, long_only=False, index_symbol="")
 
 
 def hourly(count=1200):
@@ -110,6 +110,21 @@ class Tests(unittest.TestCase):
         # gun bitmeden veya veri ogleden kesildiyse eklenmez
         self.assertEqual(market_data.complete_daily(daily, hourly, day + 18 * 3600), daily)
         self.assertEqual(market_data.complete_daily(daily, hourly[:1], midnight + 3600), daily)
+
+    def test_index_filter(self):
+        cfg = replace(CFG, symbols=(("gold", "X"), ("gold", "IDX")), index_symbol="IDX")
+        signal = {"action": "BUY", "atr": 2.0, "score": 1.0, "hma": 100.0}
+        for step, expected in ((0.05, True), (-0.05, False)):
+            index = [(t, p, p + 1, p - 1, p) for p, (t, *_) in
+                     ((100 + step * i, row) for i, row in enumerate(hourly()))]
+            state = broker.new_state(cfg)
+            with patch("bot.strategy.analyze", return_value=signal):
+                bot.run_once(state, lambda m, s: index if s == "IDX" else hourly(), NOW, cfg)
+            self.assertEqual("X" in state["positions"], expected)
+        state = broker.new_state(cfg)  # endeks verisi yok: alim yok
+        with patch("bot.strategy.analyze", return_value=signal):
+            bot.run_once(state, lambda m, s: [] if s == "IDX" else hourly(), NOW, cfg)
+        self.assertEqual(state["positions"], {})
 
 
 if __name__ == "__main__":

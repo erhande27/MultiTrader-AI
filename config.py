@@ -21,6 +21,8 @@ class Config:
     atr_stop: float = 2.5               # stop = giris - 2.5 x ATR
     reward_ratio: float = 2.0           # kar al = riskin 2 kati
     long_only: bool = False             # True: short acilmaz
+    index_symbol: str = ""              # doluysa: endeks EMA ustunde degilse alim yok
+    index_ema: int = 50
 
     state_file: str = "state.json"
     stop_file: str = "STOP"             # bu dosya varsa yeni alim yapilmaz

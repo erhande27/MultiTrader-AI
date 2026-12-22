@@ -57,8 +57,28 @@ def entry_candle_hit(p, candle):
     return None
 
 
+def index_allows(data, cfg):
+    """Endeksin son kapanisi EMA'nin ustundeyse o mumun zamanini, degilse None doner.
+    Endeks verisi yoksa alim yapilmaz."""
+    closed = data[cfg.index_symbol][1] if cfg.index_symbol in data else []
+    if len(closed) < 200:
+        log.warning("Endeks filtresi: %s verisi yok veya yetersiz, alim yok", cfg.index_symbol)
+        return None
+    closes = [c[4] for c in closed[-strategy.WINDOW:]]
+    average = strategy.ema(closes, cfg.index_ema)
+    open_ = closes[-1] > average
+    log.info("Endeks filtresi: %s %.2f, EMA%d %.2f, alim %s", cfg.index_symbol, closes[-1],
+             cfg.index_ema, average, "ACIK" if open_ else "KAPALI")
+    return closed[-1][0] if open_ else None
+
+
 def open_hull(state, data, wanted, now, cfg):
     """Saf HullMA+RSI girisleri: ek suzgec yok, yalnizca para yonetimi sinirlari."""
+    index_time = None
+    if cfg.index_symbol:
+        index_time = index_allows(data, cfg)
+        if index_time is None:
+            return
     ordered = sorted(data, key=lambda s: data[s][2]["score"], reverse=True)
     for symbol in ordered:
         _, closed, signal, raw_candles, raw_closed = data[symbol]
@@ -67,6 +87,8 @@ def open_hull(state, data, wanted, now, cfg):
         if cfg.long_only and signal["action"] != "BUY":
             continue
         candle_time = closed[-1][0]
+        if index_time is not None and index_time < candle_time:
+            continue  # endeks verisi hisse sinyalinden eski: teyitsiz alim yok
         closed_at = candle_time + cfg.timeframe_seconds
         if cfg.timeframe_seconds == 86400:
             # gunluk: sinyalden sonraki ILK seansta gir (hafta sonu/tatil araya girebilir)

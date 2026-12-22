@@ -23,6 +23,7 @@ Secilen ayari `config.py` icine elle yazin. Maliyetler `config.py` COSTS icinde 
 ## Al-sat botu stratejisi: HullMA(23) + RSI(14)
 **Canli ayar:** XU030 + 18 BIST30 hissesi, GUNLUK mum, yalnizca LONG, sanal TL hesap.
 Asagidaki SHORT kurali kodda duruyor ama kapali (`long_only`).
+Endeks filtresi: XU030 gunluk kapanisi EMA50 ustunde degilse yeni alim yok.
 
 - AL: gunluk mum HullMA(23) ustunde VE RSI(14) 14'luk ortalamasini yukari keser
 - SHORT: mum HullMA(23) altinda kapanir VE RSI ortalamasini asagi keser
