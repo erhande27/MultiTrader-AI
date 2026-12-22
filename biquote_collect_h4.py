@@ -153,7 +153,7 @@ def collect(path=DEFAULT_PATH):
     print("First stored candle:", merged[0]["openTime"])
     print("Latest stored candle:", merged[-1]["openTime"])
     print("220-candle strategy gate:", "READY" if len(merged) >= MIN_REQUIRED else "NOT READY")
-    print("280-candle walk-forward data gate:", "READY" if len(merged) >= TARGET_HISTORY_BARS else "NOT READY")
+    print(f"{TARGET_HISTORY_BARS}-candle robustness data gate:", "READY" if len(merged) >= TARGET_HISTORY_BARS else "NOT READY")
     print("Additional unique candles needed:", max(0, TARGET_HISTORY_BARS - len(merged)))
     return len(merged)
 
