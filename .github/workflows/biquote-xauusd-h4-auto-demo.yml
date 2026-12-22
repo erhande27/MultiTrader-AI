@@ -1,6 +1,14 @@
 name: BiQuote XAUUSD H4 Auto Demo Trader
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/biquote-xauusd-h4-auto-demo.yml"
+      - "strategy.py"
+      - "biquote_h4_demo_trader.py"
+      - "biquote_h4_eval.py"
+      - "biquote_collect_h4.py"
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * 1-5"
