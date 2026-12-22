@@ -14,9 +14,9 @@ ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc"
 DEFAULT_PATH = Path("data/biquote_xauusd_h4.json")
 MIN_REQUIRED = 220
 OOS_BARS_REQUIRED = 3 * 20
-TARGET_HISTORY_BARS = MIN_REQUIRED + OOS_BARS_REQUIRED
+TARGET_HISTORY_BARS = 1000  # retain a broad sample for directional robustness checks
 CANDLE_SECONDS = 4 * 60 * 60
-BACKFILL_LOOKBACK_DAYS = 90
+BACKFILL_LOOKBACK_DAYS = 365
 
 
 def fetch_payload(start=None, end=None):
