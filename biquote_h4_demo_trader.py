@@ -1,4 +1,4 @@
-"""Strategy-driven BiQuote XAUUSD H4 demo trader. DEMO ONLY."""
+"""BiQuote XAUUSD H4 demo trader: HullMA(23)+RSI(14) (kurallar: hull.py). DEMO ONLY."""
 import json, math, os, time
 from decimal import Decimal, ROUND_DOWN
 from urllib.request import Request, urlopen
@@ -6,12 +6,14 @@ from urllib.error import HTTPError, URLError
 from datetime import datetime
 from biquote_collect_h4 import DEFAULT_PATH, collect
 from biquote_h4_eval import load_candles
-import strategy
+import hull
+from pathlib import Path
 
 BASE="https://biquote.io"
 KEY=os.getenv("BIQUOTE_DEMO_KEY","").strip()
 RISK=0.005
 MAX_MARGIN=0.20
+LAST_ENTRY=Path("data/biquote_hull_last.json")  # ayni sinyal mumundan ikinci emir yok
 
 def api(method,path,body=None,auth=True):
     h={"Accept":"application/json"}; data=None
@@ -57,7 +59,8 @@ def main():
     if len(candles)<220: raise SystemExit(f"STRATEGY GATE CLOSED: {len(candles)}/220 H4 bars; no orders.")
     last=candles[-1]; age=time.time()-(last[0]+14400)
     if age<0 or age>43200: raise SystemExit(f"Latest closed H4 candle stale ({age:.0f}s); no order.")
-    sig=strategy.analyze(candles,"breakout"); action=sig["action"]
+    sig=hull.analyze(candles); action=sig["action"]
+    if age>=14400: action="HOLD"  # yalnizca yeni kapanan sinyal mumu
     q=api("GET","/api/XAUUSD",auth=False)
     bid,ask=float(q["bid"]),float(q["ask"])
     ts=q.get("timestamp")
@@ -76,21 +79,18 @@ def main():
     if len(own)>1: raise SystemExit("Multiple XAUUSD positions found; safety halt.")
     print(f"DEMO ONLY | H4 bars={n} | signal={action} | ATR={sig['atr']:.4f} | bid={bid} ask={ask}")
     print(f"Balance={acct.get('balance')} Equity={equity:.2f} FreeMargin={free:.2f} Open={len(own)}")
-    # Opposite signal closes the current position; no blind duplicate entries.
-    for p in own:
-        side=str(p.get("side","")).lower()
-        if (action=="SELL" and side=="buy") or (action=="BUY" and side=="sell"):
-            c=api("POST",f"/api/demo/positions/{p['id']}/close",{})
-            deals=c.get("deals") or []; pnl=sum(float(d.get("profit",0) or 0) for d in deals)
-            msg=f"BiQuote DEMO CLOSE {side.upper()} XAUUSD id={p['id']} realized P/L={pnl:+.2f} USD"
-            print(msg); notify(msg); own.remove(p)
+    # Cikis yalnizca borsadaki stopLoss/takeProfit ile; ters sinyal pozisyon kapatmaz.
     if action not in ("BUY","SELL"): print("HOLD: no order."); return
     if own: print("Position already open; duplicate blocked."); return
+    if LAST_ENTRY.exists() and json.loads(LAST_ENTRY.read_text()).get("candle")==last[0]:
+        print("This signal candle was already traded; no order."); return
     atr=float(sig["atr"])
     if not math.isfinite(atr) or atr<=0: raise SystemExit("ATR invalid; no order.")
     entry=ask if action=="BUY" else bid
-    dist=2.5*atr; stop=entry-dist if action=="BUY" else entry+dist
-    target=entry+2*dist if action=="BUY" else entry-2*dist
+    stop=hull.stop_price(sig)
+    dist=entry-stop if action=="BUY" else stop-entry
+    if dist<=0: print("Price already beyond the HullMA stop; no order."); return
+    target=entry+hull.REWARD*dist if action=="BUY" else entry-hull.REWARD*dist
     i0=api("GET","/api/demo/instruments/XAUUSD",auth=False); inst=i0.get("instrument",i0)
     required=("minVolume","volumeStep","maxVolume","contractSize")
     if any(inst.get(k) is None for k in required): raise SystemExit("Instrument terms incomplete; no order.")
@@ -117,12 +117,13 @@ def main():
     if est>budget*1.001: raise SystemExit("Risk cap exceeded; no order.")
     body={"symbol":"XAUUSD","side":action.lower(),"volume":vol,
           "stopLoss":round(stop,2),"takeProfit":round(target,2),
-          "comment":"MultiTrader H4 breakout DEMO"}
+          "comment":"MultiTrader H4 HullMA-RSI DEMO"}
     result=api("POST","/api/demo/orders",body); pos=result.get("position")
     if not pos or pos.get("id") is None: raise SystemExit("No confirmed opened position in API response.")
     msg=(f"BiQuote DEMO OPEN {action} XAUUSD id={pos['id']} volume={vol} "
          f"entry={pos.get('openPrice')} SL={pos.get('stopLoss')} TP={pos.get('takeProfit')} "
-         f"planned risk~{est:.2f} USD | H4 breakout")
+         f"planned risk~{est:.2f} USD | H4 HullMA+RSI")
+    LAST_ENTRY.write_text(json.dumps({"candle":last[0]}))
     print(msg); notify(msg)
 
 if __name__=="__main__": main()
