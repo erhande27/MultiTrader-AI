@@ -61,6 +61,7 @@ def main():
     if age<0 or age>43200: raise SystemExit(f"Latest closed H4 candle stale ({age:.0f}s); no order.")
     sig=hull.analyze(candles); action=sig["action"]
     if age>=14400: action="HOLD"  # yalnizca yeni kapanan sinyal mumu
+    if action=="SELL": action="HOLD"  # short kapali (yalnizca long)
     q=api("GET","/api/XAUUSD",auth=False)
     bid,ask=float(q["bid"]),float(q["ask"])
     ts=q.get("timestamp")

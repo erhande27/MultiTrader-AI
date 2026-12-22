@@ -32,13 +32,17 @@ class Tests(unittest.TestCase):
         return orders
 
     def test_levels_once_per_candle(self):
-        for action, stop, target in (("BUY", 97, 109), ("SELL", 103, 91)):
+        for action, stop, target in (("BUY", 97, 109),):
             with tempfile.TemporaryDirectory() as d:
                 path = Path(d) / "last.json"
                 body = self.run_trader(action, path)[0][1]
                 self.assertAlmostEqual(body["stopLoss"], stop, delta=.02)
                 self.assertAlmostEqual(body["takeProfit"], target, delta=.02)
                 self.assertEqual(self.run_trader(action, path), [])
+
+    def test_no_short(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_trader("SELL", Path(d) / "l.json"), [])
 
     def test_opposite_signal_does_not_close(self):
         with tempfile.TemporaryDirectory() as d:
