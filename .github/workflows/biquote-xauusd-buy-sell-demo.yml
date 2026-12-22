@@ -195,7 +195,20 @@ jobs:
               time.sleep(wait_seconds)
 
               live = call("GET", "/api/demo/positions")
-              positions = live.get("positions", live if isinstance(live, list) else [])
+              if isinstance(live, list):
+                  positions = live
+              elif isinstance(live, dict):
+                  positions = live.get("positions", [])
+              else:
+                  raise RuntimeError(
+                      f"Unexpected positions response type: {type(live).__name__}; "
+                      "refusing to calculate results from an unknown response."
+                  )
+              if not isinstance(positions, list):
+                  raise RuntimeError(
+                      f"Unexpected positions collection type: {type(positions).__name__}"
+                  )
+              positions = [p for p in positions if isinstance(p, dict)]
               for side, pos in opened.items():
                   current = next((p for p in positions if str(p.get("id")) == str(pos["id"])), None)
                   if current:
