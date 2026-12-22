@@ -33,7 +33,8 @@ def atr(candles, period=14):
 
 NAMES = ("ema", "trend", "breakout")
 WINDOW = 400
-MAX_BREAKOUT_EXTENSION_ATR = 0.75  # reject late entries far above the breakout level
+BREAKOUT_LOOKBACK = 50
+MAX_BREAKOUT_EXTENSION_ATR = 0.75
 
 
 def analyze(candles, name="ema"):
@@ -47,16 +48,28 @@ def analyze(candles, name="ema"):
     close, volatility = closes[-1], atr(window)
     action = "HOLD"
     if name == "breakout":
-        long_trend = ema(closes, 200)
-        breakout_level = max(c[2] for c in window[-49:-1])
-        extension_atr = (close - breakout_level) / volatility if volatility > 0 else float("inf")
-        if close < min(c[3] for c in window[-25:-1]):
-            action = "SELL"
-        elif (close > long_trend and volatility > 0
-              and close > breakout_level
-              and extension_atr <= MAX_BREAKOUT_EXTENSION_ATR):
-            action = "BUY"
-        score = (close - long_trend) / volatility if volatility > 0 else 0.0
+        # Symmetric regime filter: longs only above a rising long-term regime,
+        # shorts only below a falling one. Never short a bullish regime.
+        ema200 = ema(closes, 200)
+        ema50 = ema(closes, 50)
+        strength = rsi(closes)
+        prior = window[-(BREAKOUT_LOOKBACK + 1):-1]
+        breakout_high = max(c[2] for c in prior)
+        breakout_low = min(c[3] for c in prior)
+        if volatility > 0:
+            up_extension = (close - breakout_high) / volatility
+            down_extension = (breakout_low - close) / volatility
+            bullish_regime = close > ema200 and ema50 > ema200
+            bearish_regime = close < ema200 and ema50 < ema200
+            if (bullish_regime and 50 < strength < 70
+                    and close > breakout_high
+                    and 0 < up_extension <= MAX_BREAKOUT_EXTENSION_ATR):
+                action = "BUY"
+            elif (bearish_regime and 30 < strength < 50
+                    and close < breakout_low
+                    and 0 < down_extension <= MAX_BREAKOUT_EXTENSION_ATR):
+                action = "SELL"
+        score = (close - ema200) / volatility if volatility > 0 else 0.0
     else:
         fast, slow, strength = ema(closes, 20), ema(closes, 50), rsi(closes)
         if fast > slow and close > fast and 50 < strength < 70 and volatility > 0:
