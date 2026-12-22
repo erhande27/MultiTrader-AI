@@ -33,6 +33,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Compile Python
         run: python -m compileall -q .
+      - name: Fetch exact BiQuote XAUUSD demo instrument specification (read-only)
+        run: python -c "import json,urllib.request; u='https://biquote.io/api/demo/instruments/XAUUSD?leverage=10'; d=json.load(urllib.request.urlopen(u,timeout=20)); open('biquote_instrument_spec.json','w').write(json.dumps(d,indent=2)); print(json.dumps(d,indent=2))"
       - name: Unit tests
         run: python -m unittest discover -v
       - name: Run minimum-lot broker-compatible paper backtest
