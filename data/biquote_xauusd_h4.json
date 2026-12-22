@@ -3,7 +3,7 @@
   "interval": "4h",
   "price_basis": "mid",
   "provider": "BiQuote + Dukascopy",
-  "updated_at": "2026-12-21T20:50:51Z",
+  "updated_at": "2026-12-22T01:18:15Z",
   "minimum_required_bars": 220,
   "target_history_bars": 280,
   "bars": [
@@ -3233,6 +3233,15 @@
       "close": 3617.971,
       "volume": 0,
       "tickVolume": 21235
+    },
+    {
+      "openTime": "2026-12-21T20:00:00Z",
+      "open": 3618.161,
+      "high": 3630.066,
+      "low": 3612.15,
+      "close": 3624.422,
+      "volume": 0,
+      "tickVolume": 12836
     }
   ]
 }
