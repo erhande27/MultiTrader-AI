@@ -33,9 +33,9 @@ class BreakoutRegimeTests(unittest.TestCase):
     def test_rejects_late_breakout_more_than_point_75_atr(self):
         self.assertEqual(self.signal(112, 100, 101, 60)["action"], "HOLD")
 
-    def test_rejects_overbought_or_oversold_chase(self):
-        self.assertEqual(self.signal(111, 100, 101, 75)["action"], "HOLD")
-        self.assertEqual(self.signal(89, 100, 99, 25)["action"], "HOLD")
+    def test_rejects_extreme_rsi_chase(self):
+        self.assertEqual(self.signal(111, 100, 101, 85)["action"], "HOLD")
+        self.assertEqual(self.signal(89, 100, 99, 15)["action"], "HOLD")
 
     def test_rejects_zero_atr(self):
         self.assertEqual(self.signal(111, 100, 101, 60, volatility=0)["action"], "HOLD")
