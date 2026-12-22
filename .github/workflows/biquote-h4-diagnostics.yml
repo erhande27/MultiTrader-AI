@@ -7,6 +7,7 @@ on:
       - "biquote_h4_signal_diagnostics.py"
       - "strategy.py"
       - "biquote_h4_eval.py"
+      - "test_entry_filters.py"
       - "data/biquote_xauusd_h4.json"
       - ".github/workflows/biquote-h4-diagnostics.yml"
   workflow_dispatch:
