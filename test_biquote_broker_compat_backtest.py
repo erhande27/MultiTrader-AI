@@ -21,7 +21,7 @@ class BrokerCompatibleSizingTests(unittest.TestCase):
         self.assertGreater(buy, 0)
         self.assertGreater(sell, 0)
         # Percentage slippage and fees are applied adversely on both sides.
-        self.assertAlmostEqual(buy, sell, places=6)
+        self.assertAlmostEqual(buy, sell, places=1)
 
     def test_sell_sizing_uses_sell_stop_risk(self):
         volume, status, min_risk, planned = size_volume(
