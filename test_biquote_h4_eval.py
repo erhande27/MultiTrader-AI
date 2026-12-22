@@ -54,6 +54,14 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluator.candles_from_document(doc)
 
+    def test_walk_forward_uses_all_available_out_of_sample_bars(self):
+        candles = evaluator.candles_from_document(self.make_document(382))
+        with patch.object(backtester, "run", return_value={"son_bakiye": 1000.0}) as mocked:
+            report = evaluator.walk_forward(candles)
+        self.assertEqual(report["oos_bars_total"], 162)
+        self.assertEqual(report["oos_bars_per_window"], [54, 54, 54])
+        self.assertEqual([call.kwargs["start"] for call in mocked.call_args_list], [220, 274, 328])
+
     def test_walk_forward_uses_agreed_25_atr_stop(self):
         candles = evaluator.candles_from_document(self.make_document(280))
         with patch.object(backtester, "run", return_value={"son_bakiye": 1001.0} ) as mocked:
