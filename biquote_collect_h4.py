@@ -104,6 +104,7 @@ def collect(path=DEFAULT_PATH):
     # Continue accumulating only the BiQuote feed; its own third-party source
     # rights still require review before any backtest eligibility is granted.
 
+    previous_document = {}
     previous_updated_at = None
     if path.exists():
         previous_document = json.loads(path.read_text(encoding="utf-8"))
@@ -125,6 +126,7 @@ def collect(path=DEFAULT_PATH):
         ),
         "minimum_required_bars": MIN_REQUIRED,
         "target_history_bars": TARGET_HISTORY_BARS,
+        "source_authorizations": previous_document.get("source_authorizations", {}),
         "bars": merged,
     }
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
