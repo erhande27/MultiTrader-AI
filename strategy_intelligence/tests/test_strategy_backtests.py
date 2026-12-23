@@ -24,6 +24,7 @@ def payload(family):
         "timeframe": "1h", "direction": "both", "market_context": {
             "instrument_type": "spot", "quote_currency": "USD", "tick_size": 0.01,
             "contract_multiplier": 1, "quote_to_account_rate": 1,
+            "quantity_step": 0.01, "minimum_quantity": 0.01,
         },
         "bars": make_bars(), "lookback": 20, "atr_period": 14,
         "stop_atr": 2.0, "reward_risk": 2.0, "fee_bps": 5.0,
