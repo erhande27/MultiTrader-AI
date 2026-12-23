@@ -13,6 +13,8 @@ def test_catalog_does_not_claim_any_market_simulation_complete():
 def test_catalog_marks_crypto_as_partial_and_other_markets_unsupported_or_reference_only():
     result = market_data_catalog()["market_status"]
     assert result["crypto"]["status"] == "partial_spot_only_not_backtest_eligible"
+    assert result["crypto"]["supported_market_types"] == ["spot"]
+    assert result["crypto"]["unsupported_market_types"] == ["perpetual", "dated_future"]
     assert result["forex"]["status"] == "reference_rates_only"
     assert result["gold"]["status"] == "manual_review_source_rights_and_provider_lineage"
     assert result["gold"]["backtest_eligible"] is False
