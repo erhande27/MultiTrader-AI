@@ -55,3 +55,13 @@ def test_youtube_adapter_respects_result_limit():
     adapter = YouTubeDataApiAdapter(api_key="test-key", client=FakeClient(payload))
     results = adapter.collect(CollectionQuery(market="forex", terms=("forex",), limit=2))
     assert len(results) == 2
+
+
+def test_collection_endpoint_is_disabled_without_server_key(monkeypatch):
+    from fastapi import HTTPException
+    from app.main import collect_youtube
+    from app.schemas import YouTubeCollectionRequest
+    monkeypatch.delenv("GTSI_YOUTUBE_API_KEY", raising=False)
+    with pytest.raises(HTTPException) as error:
+        collect_youtube(YouTubeCollectionRequest(market="gold", terms=["gold trading"]))
+    assert error.value.status_code == 503
