@@ -52,6 +52,8 @@ def validate_equity_dividend_context(context):
         previous = event_date
         if event.get("source") != provider or event.get("currency") != quote_currency:
             return False
+        if context.get("symbol") and event.get("symbol") != context.get("symbol"):
+            return False
         if not _positive(event.get("amount_per_share")):
             return False
     return True
@@ -153,6 +155,7 @@ def normalize_equity_corporate_actions(events, provider, symbol, authorization,
         "dividend_events": [
             {
                 "ex_date": event.get("effective_date"),
+                "symbol": event.get("symbol"),
                 "amount_per_share": event.get("amount_per_share"),
                 "currency": event.get("currency"),
                 "source": event.get("source"),
