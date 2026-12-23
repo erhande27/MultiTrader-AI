@@ -3,10 +3,4906 @@
   "interval": "4h",
   "price_basis": "mid",
   "provider": "BiQuote + Dukascopy",
-  "updated_at": "2026-12-23T05:02:15Z",
+  "updated_at": "2026-12-23T04:51:26Z",
   "minimum_required_bars": 220,
-  "target_history_bars": 280,
+  "target_history_bars": 1000,
   "bars": [
+    {
+      "openTime": "2026-05-11T12:00:00Z",
+      "open": 4674.935,
+      "high": 4748.715,
+      "low": 4667.535,
+      "close": 4732.255,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-11T16:00:00Z",
+      "open": 4732.4235,
+      "high": 4736.3115,
+      "low": 4708.025,
+      "close": 4733.605,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-11T20:00:00Z",
+      "open": 4733.63,
+      "high": 4769.7485,
+      "low": 4730.025,
+      "close": 4767.46,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T00:00:00Z",
+      "open": 4767.445,
+      "high": 4773.645,
+      "low": 4718.245,
+      "close": 4720.28,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T04:00:00Z",
+      "open": 4720.25,
+      "high": 4730.47,
+      "low": 4687.26,
+      "close": 4699.905,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T08:00:00Z",
+      "open": 4699.96,
+      "high": 4709.285,
+      "low": 4685.215,
+      "close": 4706.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T12:00:00Z",
+      "open": 4706.76,
+      "high": 4711.71,
+      "low": 4638.53,
+      "close": 4666.265,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T16:00:00Z",
+      "open": 4666.24,
+      "high": 4715.7815,
+      "low": 4664.31,
+      "close": 4715.705,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-12T20:00:00Z",
+      "open": 4715.665,
+      "high": 4724.095,
+      "low": 4706.9755,
+      "close": 4717.045,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T00:00:00Z",
+      "open": 4717.25,
+      "high": 4726.9565,
+      "low": 4687.5615,
+      "close": 4696.065,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T04:00:00Z",
+      "open": 4696.07,
+      "high": 4715.535,
+      "low": 4693.63,
+      "close": 4702.865,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T08:00:00Z",
+      "open": 4702.785,
+      "high": 4710.67,
+      "low": 4686.055,
+      "close": 4697.485,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T12:00:00Z",
+      "open": 4697.265,
+      "high": 4701.565,
+      "low": 4669.64,
+      "close": 4695.625,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T16:00:00Z",
+      "open": 4695.63,
+      "high": 4709.9,
+      "low": 4677.685,
+      "close": 4688.335,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-13T20:00:00Z",
+      "open": 4688.27,
+      "high": 4702.205,
+      "low": 4686.125,
+      "close": 4696.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T00:00:00Z",
+      "open": 4696.725,
+      "high": 4707.21,
+      "low": 4674.115,
+      "close": 4675.11,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T04:00:00Z",
+      "open": 4675.155,
+      "high": 4718.8415,
+      "low": 4668.595,
+      "close": 4693.365,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T08:00:00Z",
+      "open": 4693.255,
+      "high": 4706.735,
+      "low": 4688.58,
+      "close": 4694.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T12:00:00Z",
+      "open": 4693.8865,
+      "high": 4710.1865,
+      "low": 4666.47,
+      "close": 4685.9735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T16:00:00Z",
+      "open": 4685.8715,
+      "high": 4687.0715,
+      "low": 4653.115,
+      "close": 4654.275,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-14T20:00:00Z",
+      "open": 4654.27,
+      "high": 4665.49,
+      "low": 4644.445,
+      "close": 4652.31,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T00:00:00Z",
+      "open": 4652.27,
+      "high": 4658.475,
+      "low": 4607.38,
+      "close": 4615.53,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T04:00:00Z",
+      "open": 4615.565,
+      "high": 4621.75,
+      "low": 4556.535,
+      "close": 4570.945,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T08:00:00Z",
+      "open": 4570.86,
+      "high": 4572.75,
+      "low": 4532.005,
+      "close": 4552.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T12:00:00Z",
+      "open": 4552.09,
+      "high": 4566.78,
+      "low": 4511.7,
+      "close": 4540.055,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T16:00:00Z",
+      "open": 4540.06,
+      "high": 4564.59,
+      "low": 4529.55,
+      "close": 4545.88,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-15T20:00:00Z",
+      "open": 4545.935,
+      "high": 4546.435,
+      "low": 4533.23,
+      "close": 4539.77,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-17T20:00:00Z",
+      "open": 4539.77,
+      "high": 4555.03,
+      "low": 4528.325,
+      "close": 4537.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T00:00:00Z",
+      "open": 4537.175,
+      "high": 4548.235,
+      "low": 4480.41,
+      "close": 4541.29,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T04:00:00Z",
+      "open": 4541.23,
+      "high": 4559.955,
+      "low": 4529.805,
+      "close": 4546.43,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T08:00:00Z",
+      "open": 4546.415,
+      "high": 4567.1015,
+      "low": 4530.12,
+      "close": 4550.75,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T12:00:00Z",
+      "open": 4550.875,
+      "high": 4584.285,
+      "low": 4531.88,
+      "close": 4543.67,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T16:00:00Z",
+      "open": 4543.665,
+      "high": 4565.065,
+      "low": 4534.055,
+      "close": 4558.54,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-18T20:00:00Z",
+      "open": 4559.085,
+      "high": 4589.1585,
+      "low": 4557.925,
+      "close": 4581.9585,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T00:00:00Z",
+      "open": 4582.1535,
+      "high": 4589.635,
+      "low": 4543.66,
+      "close": 4545.28,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T04:00:00Z",
+      "open": 4545.335,
+      "high": 4559.41,
+      "low": 4531.075,
+      "close": 4557.245,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T08:00:00Z",
+      "open": 4557.5135,
+      "high": 4559.335,
+      "low": 4525.61,
+      "close": 4530.815,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T12:00:00Z",
+      "open": 4530.685,
+      "high": 4547.2835,
+      "low": 4464.9935,
+      "close": 4508.53,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T16:00:00Z",
+      "open": 4508.555,
+      "high": 4512.565,
+      "low": 4481.3,
+      "close": 4483.525,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-19T20:00:00Z",
+      "open": 4483.51,
+      "high": 4496.445,
+      "low": 4477.32,
+      "close": 4489.39,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T00:00:00Z",
+      "open": 4489.41,
+      "high": 4509.085,
+      "low": 4453.545,
+      "close": 4463.78,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T04:00:00Z",
+      "open": 4463.805,
+      "high": 4486.045,
+      "low": 4456.735,
+      "close": 4478.69,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T08:00:00Z",
+      "open": 4478.665,
+      "high": 4501.195,
+      "low": 4472.75,
+      "close": 4499.265,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T12:00:00Z",
+      "open": 4499.2,
+      "high": 4552.95,
+      "low": 4467.1565,
+      "close": 4529.2015,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T16:00:00Z",
+      "open": 4529.2265,
+      "high": 4550.29,
+      "low": 4524.215,
+      "close": 4545.845,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-20T20:00:00Z",
+      "open": 4545.79,
+      "high": 4550.5935,
+      "low": 4534.605,
+      "close": 4546.535,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T00:00:00Z",
+      "open": 4546.5215,
+      "high": 4570.965,
+      "low": 4527.43,
+      "close": 4528.365,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T04:00:00Z",
+      "open": 4528.3,
+      "high": 4540.77,
+      "low": 4511.9615,
+      "close": 4519.7015,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T08:00:00Z",
+      "open": 4519.715,
+      "high": 4542.86,
+      "low": 4504.995,
+      "close": 4514.18,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T12:00:00Z",
+      "open": 4514.17,
+      "high": 4521.25,
+      "low": 4488.6,
+      "close": 4511.985,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T16:00:00Z",
+      "open": 4512.0,
+      "high": 4559.31,
+      "low": 4512.0,
+      "close": 4543.235,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-21T20:00:00Z",
+      "open": 4543.215,
+      "high": 4546.4785,
+      "low": 4532.465,
+      "close": 4535.555,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T00:00:00Z",
+      "open": 4535.59,
+      "high": 4541.27,
+      "low": 4518.54,
+      "close": 4529.605,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T04:00:00Z",
+      "open": 4529.715,
+      "high": 4534.425,
+      "low": 4507.2665,
+      "close": 4521.8715,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T08:00:00Z",
+      "open": 4522.365,
+      "high": 4536.885,
+      "low": 4510.23,
+      "close": 4520.765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T12:00:00Z",
+      "open": 4520.62,
+      "high": 4536.28,
+      "low": 4491.945,
+      "close": 4520.19,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T16:00:00Z",
+      "open": 4520.075,
+      "high": 4528.0315,
+      "low": 4504.4065,
+      "close": 4508.3565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-22T20:00:00Z",
+      "open": 4508.38,
+      "high": 4510.74,
+      "low": 4504.1865,
+      "close": 4509.64,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-24T20:00:00Z",
+      "open": 4509.64,
+      "high": 4580.34,
+      "low": 4509.64,
+      "close": 4567.08,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T00:00:00Z",
+      "open": 4567.105,
+      "high": 4579.635,
+      "low": 4556.6025,
+      "close": 4559.7215,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T04:00:00Z",
+      "open": 4559.7765,
+      "high": 4566.2735,
+      "low": 4550.61,
+      "close": 4564.815,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T08:00:00Z",
+      "open": 4564.825,
+      "high": 4577.15,
+      "low": 4553.44,
+      "close": 4569.505,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T12:00:00Z",
+      "open": 4569.4615,
+      "high": 4574.9065,
+      "low": 4553.0115,
+      "close": 4571.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T16:00:00Z",
+      "open": 4571.03,
+      "high": 4578.0985,
+      "low": 4563.36,
+      "close": 4569.98,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-25T20:00:00Z",
+      "open": 4569.98,
+      "high": 4580.5485,
+      "low": 4555.18,
+      "close": 4559.77,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T00:00:00Z",
+      "open": 4559.905,
+      "high": 4560.1235,
+      "low": 4527.74,
+      "close": 4542.5035,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T04:00:00Z",
+      "open": 4542.525,
+      "high": 4543.37,
+      "low": 4521.73,
+      "close": 4538.365,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T08:00:00Z",
+      "open": 4538.375,
+      "high": 4540.64,
+      "low": 4503.81,
+      "close": 4507.3935,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T12:00:00Z",
+      "open": 4507.245,
+      "high": 4531.45,
+      "low": 4500.725,
+      "close": 4506.55,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T16:00:00Z",
+      "open": 4506.5885,
+      "high": 4511.3815,
+      "low": 4482.58,
+      "close": 4509.055,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-26T20:00:00Z",
+      "open": 4509.015,
+      "high": 4538.82,
+      "low": 4495.4915,
+      "close": 4519.645,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T00:00:00Z",
+      "open": 4519.5715,
+      "high": 4525.99,
+      "low": 4496.74,
+      "close": 4497.17,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T04:00:00Z",
+      "open": 4497.195,
+      "high": 4517.385,
+      "low": 4475.885,
+      "close": 4482.105,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T08:00:00Z",
+      "open": 4482.165,
+      "high": 4498.9,
+      "low": 4425.045,
+      "close": 4428.795,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T12:00:00Z",
+      "open": 4428.77,
+      "high": 4466.695,
+      "low": 4401.5985,
+      "close": 4436.625,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T16:00:00Z",
+      "open": 4436.59,
+      "high": 4458.395,
+      "low": 4434.255,
+      "close": 4450.915,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-27T20:00:00Z",
+      "open": 4450.965,
+      "high": 4467.25,
+      "low": 4443.945,
+      "close": 4447.3285,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T00:00:00Z",
+      "open": 4447.3185,
+      "high": 4458.8285,
+      "low": 4368.51,
+      "close": 4374.93,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T04:00:00Z",
+      "open": 4374.92,
+      "high": 4396.39,
+      "low": 4366.4515,
+      "close": 4387.635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T08:00:00Z",
+      "open": 4387.5965,
+      "high": 4404.14,
+      "low": 4375.1665,
+      "close": 4388.115,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T12:00:00Z",
+      "open": 4388.2035,
+      "high": 4485.275,
+      "low": 4379.655,
+      "close": 4482.39,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T16:00:00Z",
+      "open": 4482.4235,
+      "high": 4516.6565,
+      "low": 4477.7,
+      "close": 4498.1015,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-28T20:00:00Z",
+      "open": 4497.9765,
+      "high": 4500.8,
+      "low": 4489.215,
+      "close": 4495.2635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T00:00:00Z",
+      "open": 4495.2935,
+      "high": 4520.82,
+      "low": 4492.195,
+      "close": 4501.455,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T04:00:00Z",
+      "open": 4501.435,
+      "high": 4526.37,
+      "low": 4501.255,
+      "close": 4524.84,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T08:00:00Z",
+      "open": 4524.645,
+      "high": 4543.345,
+      "low": 4509.96,
+      "close": 4538.5,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T12:00:00Z",
+      "open": 4538.585,
+      "high": 4595.715,
+      "low": 4512.79,
+      "close": 4571.215,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T16:00:00Z",
+      "open": 4571.23,
+      "high": 4573.555,
+      "low": 4542.76,
+      "close": 4545.545,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-29T20:00:00Z",
+      "open": 4545.405,
+      "high": 4550.715,
+      "low": 4537.7885,
+      "close": 4538.35,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-05-31T20:00:00Z",
+      "open": 4538.35,
+      "high": 4545.845,
+      "low": 4518.25,
+      "close": 4539.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T00:00:00Z",
+      "open": 4539.66,
+      "high": 4546.06,
+      "low": 4509.97,
+      "close": 4516.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T04:00:00Z",
+      "open": 4516.475,
+      "high": 4525.455,
+      "low": 4492.505,
+      "close": 4503.275,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T08:00:00Z",
+      "open": 4503.25,
+      "high": 4513.05,
+      "low": 4489.27,
+      "close": 4505.88,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T12:00:00Z",
+      "open": 4505.925,
+      "high": 4510.61,
+      "low": 4447.87,
+      "close": 4474.25,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T16:00:00Z",
+      "open": 4474.185,
+      "high": 4495.58,
+      "low": 4463.05,
+      "close": 4481.24,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-01T20:00:00Z",
+      "open": 4481.245,
+      "high": 4488.7785,
+      "low": 4479.425,
+      "close": 4484.63,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T00:00:00Z",
+      "open": 4484.7935,
+      "high": 4499.6885,
+      "low": 4462.9615,
+      "close": 4499.4685,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T04:00:00Z",
+      "open": 4499.475,
+      "high": 4541.71,
+      "low": 4497.995,
+      "close": 4535.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T08:00:00Z",
+      "open": 4535.0965,
+      "high": 4539.1665,
+      "low": 4521.4,
+      "close": 4527.66,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T12:00:00Z",
+      "open": 4528.06,
+      "high": 4534.23,
+      "low": 4490.33,
+      "close": 4502.18,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T16:00:00Z",
+      "open": 4502.28,
+      "high": 4503.055,
+      "low": 4478.775,
+      "close": 4488.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-02T20:00:00Z",
+      "open": 4488.215,
+      "high": 4493.25,
+      "low": 4462.25,
+      "close": 4474.485,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T00:00:00Z",
+      "open": 4474.455,
+      "high": 4496.81,
+      "low": 4463.2415,
+      "close": 4484.595,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T04:00:00Z",
+      "open": 4484.58,
+      "high": 4488.39,
+      "low": 4452.87,
+      "close": 4453.395,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T08:00:00Z",
+      "open": 4453.49,
+      "high": 4468.16,
+      "low": 4439.035,
+      "close": 4462.435,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T12:00:00Z",
+      "open": 4462.505,
+      "high": 4467.28,
+      "low": 4426.4935,
+      "close": 4442.305,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T16:00:00Z",
+      "open": 4442.255,
+      "high": 4452.3235,
+      "low": 4433.89,
+      "close": 4443.99,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-03T20:00:00Z",
+      "open": 4443.9665,
+      "high": 4464.875,
+      "low": 4424.0495,
+      "close": 4457.48,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T00:00:00Z",
+      "open": 4457.5585,
+      "high": 4477.355,
+      "low": 4443.34,
+      "close": 4463.875,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T04:00:00Z",
+      "open": 4463.915,
+      "high": 4484.155,
+      "low": 4459.55,
+      "close": 4461.795,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T08:00:00Z",
+      "open": 4461.595,
+      "high": 4514.83,
+      "low": 4458.71,
+      "close": 4511.525,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T12:00:00Z",
+      "open": 4511.52,
+      "high": 4515.51,
+      "low": 4457.38,
+      "close": 4477.535,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T16:00:00Z",
+      "open": 4477.52,
+      "high": 4485.285,
+      "low": 4472.865,
+      "close": 4480.99,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-04T20:00:00Z",
+      "open": 4480.96,
+      "high": 4481.7935,
+      "low": 4460.69,
+      "close": 4461.74,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T00:00:00Z",
+      "open": 4461.77,
+      "high": 4470.09,
+      "low": 4435.255,
+      "close": 4442.47,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T04:00:00Z",
+      "open": 4442.485,
+      "high": 4467.485,
+      "low": 4428.585,
+      "close": 4461.02,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T08:00:00Z",
+      "open": 4460.89,
+      "high": 4475.355,
+      "low": 4458.585,
+      "close": 4470.275,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T12:00:00Z",
+      "open": 4470.275,
+      "high": 4475.945,
+      "low": 4334.025,
+      "close": 4335.49,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T16:00:00Z",
+      "open": 4335.485,
+      "high": 4347.41,
+      "low": 4313.93,
+      "close": 4318.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-05T20:00:00Z",
+      "open": 4318.58,
+      "high": 4331.445,
+      "low": 4311.8215,
+      "close": 4329.505,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-07T20:00:00Z",
+      "open": 4329.505,
+      "high": 4347.195,
+      "low": 4310.1865,
+      "close": 4344.1,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T00:00:00Z",
+      "open": 4344.18,
+      "high": 4353.3835,
+      "low": 4300.0515,
+      "close": 4317.055,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T04:00:00Z",
+      "open": 4317.19,
+      "high": 4321.925,
+      "low": 4268.515,
+      "close": 4294.63,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T08:00:00Z",
+      "open": 4294.415,
+      "high": 4333.41,
+      "low": 4273.005,
+      "close": 4331.44,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T12:00:00Z",
+      "open": 4331.1965,
+      "high": 4346.92,
+      "low": 4315.0085,
+      "close": 4341.85,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T16:00:00Z",
+      "open": 4341.86,
+      "high": 4346.475,
+      "low": 4323.3565,
+      "close": 4326.79,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-08T20:00:00Z",
+      "open": 4326.77,
+      "high": 4334.0285,
+      "low": 4313.0,
+      "close": 4317.955,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T00:00:00Z",
+      "open": 4317.915,
+      "high": 4342.44,
+      "low": 4315.0665,
+      "close": 4336.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T04:00:00Z",
+      "open": 4336.33,
+      "high": 4351.46,
+      "low": 4322.33,
+      "close": 4326.69,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T08:00:00Z",
+      "open": 4326.75,
+      "high": 4343.94,
+      "low": 4321.14,
+      "close": 4339.915,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T12:00:00Z",
+      "open": 4339.925,
+      "high": 4363.54,
+      "low": 4263.2035,
+      "close": 4272.44,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T16:00:00Z",
+      "open": 4272.485,
+      "high": 4281.245,
+      "low": 4236.725,
+      "close": 4258.6665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-09T20:00:00Z",
+      "open": 4258.93,
+      "high": 4262.255,
+      "low": 4210.46,
+      "close": 4222.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T00:00:00Z",
+      "open": 4222.155,
+      "high": 4228.445,
+      "low": 4172.7815,
+      "close": 4184.975,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T04:00:00Z",
+      "open": 4184.98,
+      "high": 4221.8565,
+      "low": 4172.27,
+      "close": 4186.17,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T08:00:00Z",
+      "open": 4186.155,
+      "high": 4187.53,
+      "low": 4145.935,
+      "close": 4147.765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T12:00:00Z",
+      "open": 4147.8,
+      "high": 4186.435,
+      "low": 4106.94,
+      "close": 4129.02,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T16:00:00Z",
+      "open": 4128.9735,
+      "high": 4135.425,
+      "low": 4081.655,
+      "close": 4082.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-10T20:00:00Z",
+      "open": 4082.71,
+      "high": 4083.26,
+      "low": 4023.93,
+      "close": 4047.205,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T00:00:00Z",
+      "open": 4047.45,
+      "high": 4118.225,
+      "low": 4036.1315,
+      "close": 4072.885,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T04:00:00Z",
+      "open": 4072.93,
+      "high": 4110.66,
+      "low": 4070.16,
+      "close": 4105.045,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T08:00:00Z",
+      "open": 4105.1,
+      "high": 4112.75,
+      "low": 4077.585,
+      "close": 4080.37,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T12:00:00Z",
+      "open": 4080.27,
+      "high": 4095.6835,
+      "low": 4052.815,
+      "close": 4088.86,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T16:00:00Z",
+      "open": 4088.995,
+      "high": 4220.155,
+      "low": 4071.83,
+      "close": 4208.7765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-11T20:00:00Z",
+      "open": 4208.8115,
+      "high": 4246.75,
+      "low": 4205.39,
+      "close": 4219.975,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T00:00:00Z",
+      "open": 4219.8815,
+      "high": 4230.555,
+      "low": 4171.4365,
+      "close": 4197.165,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T04:00:00Z",
+      "open": 4197.215,
+      "high": 4201.115,
+      "low": 4170.205,
+      "close": 4194.52,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T08:00:00Z",
+      "open": 4194.66,
+      "high": 4228.0,
+      "low": 4192.005,
+      "close": 4207.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T12:00:00Z",
+      "open": 4207.155,
+      "high": 4235.5965,
+      "low": 4177.25,
+      "close": 4211.985,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T16:00:00Z",
+      "open": 4211.99,
+      "high": 4235.5115,
+      "low": 4201.92,
+      "close": 4210.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-12T20:00:00Z",
+      "open": 4210.695,
+      "high": 4220.4315,
+      "low": 4209.445,
+      "close": 4219.78,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-14T20:00:00Z",
+      "open": 4219.78,
+      "high": 4308.9,
+      "low": 4219.78,
+      "close": 4294.205,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T00:00:00Z",
+      "open": 4294.19,
+      "high": 4335.7085,
+      "low": 4285.53,
+      "close": 4324.97,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T04:00:00Z",
+      "open": 4325.02,
+      "high": 4333.125,
+      "low": 4300.93,
+      "close": 4323.345,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T08:00:00Z",
+      "open": 4323.285,
+      "high": 4347.5735,
+      "low": 4321.905,
+      "close": 4335.295,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T12:00:00Z",
+      "open": 4335.3,
+      "high": 4369.7135,
+      "low": 4324.705,
+      "close": 4356.3735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T16:00:00Z",
+      "open": 4356.4035,
+      "high": 4358.8485,
+      "low": 4316.67,
+      "close": 4320.83,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-15T20:00:00Z",
+      "open": 4320.855,
+      "high": 4322.451,
+      "low": 4306.095,
+      "close": 4315.745,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T00:00:00Z",
+      "open": 4315.725,
+      "high": 4333.185,
+      "low": 4307.0285,
+      "close": 4330.62,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T04:00:00Z",
+      "open": 4330.55,
+      "high": 4335.72,
+      "low": 4313.49,
+      "close": 4335.175,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T08:00:00Z",
+      "open": 4335.19,
+      "high": 4349.59,
+      "low": 4332.87,
+      "close": 4340.97,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T12:00:00Z",
+      "open": 4340.945,
+      "high": 4355.13,
+      "low": 4313.295,
+      "close": 4335.31,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T16:00:00Z",
+      "open": 4335.3,
+      "high": 4347.06,
+      "low": 4325.39,
+      "close": 4334.2335,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-16T20:00:00Z",
+      "open": 4334.2685,
+      "high": 4338.56,
+      "low": 4329.085,
+      "close": 4331.075,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T00:00:00Z",
+      "open": 4331.105,
+      "high": 4349.76,
+      "low": 4328.745,
+      "close": 4332.295,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T04:00:00Z",
+      "open": 4332.215,
+      "high": 4334.38,
+      "low": 4317.63,
+      "close": 4325.255,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T08:00:00Z",
+      "open": 4325.27,
+      "high": 4335.71,
+      "low": 4317.225,
+      "close": 4323.245,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T12:00:00Z",
+      "open": 4323.27,
+      "high": 4364.975,
+      "low": 4319.8635,
+      "close": 4363.77,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T16:00:00Z",
+      "open": 4363.75,
+      "high": 4382.385,
+      "low": 4219.2,
+      "close": 4235.965,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-17T20:00:00Z",
+      "open": 4235.9,
+      "high": 4284.07,
+      "low": 4235.16,
+      "close": 4278.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T00:00:00Z",
+      "open": 4278.03,
+      "high": 4330.15,
+      "low": 4276.6,
+      "close": 4319.86,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T04:00:00Z",
+      "open": 4319.755,
+      "high": 4325.2,
+      "low": 4287.505,
+      "close": 4288.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T08:00:00Z",
+      "open": 4288.785,
+      "high": 4292.915,
+      "low": 4239.8415,
+      "close": 4242.085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T12:00:00Z",
+      "open": 4242.035,
+      "high": 4276.82,
+      "low": 4223.165,
+      "close": 4226.7065,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T16:00:00Z",
+      "open": 4226.6965,
+      "high": 4233.485,
+      "low": 4201.455,
+      "close": 4216.96,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-18T20:00:00Z",
+      "open": 4217.175,
+      "high": 4219.645,
+      "low": 4187.085,
+      "close": 4188.455,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T00:00:00Z",
+      "open": 4188.2965,
+      "high": 4198.32,
+      "low": 4146.482,
+      "close": 4153.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T04:00:00Z",
+      "open": 4153.61,
+      "high": 4163.235,
+      "low": 4121.7165,
+      "close": 4157.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T08:00:00Z",
+      "open": 4158.03,
+      "high": 4178.7,
+      "low": 4141.975,
+      "close": 4152.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T12:00:00Z",
+      "open": 4152.675,
+      "high": 4183.085,
+      "low": 4142.75,
+      "close": 4151.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T16:00:00Z",
+      "open": 4151.125,
+      "high": 4157.985,
+      "low": 4144.3865,
+      "close": 4154.65,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-19T20:00:00Z",
+      "open": 4154.65,
+      "high": 4154.65,
+      "low": 4154.65,
+      "close": 4154.65,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-21T20:00:00Z",
+      "open": 4154.65,
+      "high": 4164.835,
+      "low": 4136.495,
+      "close": 4140.33,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T00:00:00Z",
+      "open": 4140.36,
+      "high": 4221.1165,
+      "low": 4140.095,
+      "close": 4171.59,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T04:00:00Z",
+      "open": 4171.635,
+      "high": 4207.5,
+      "low": 4170.74,
+      "close": 4190.475,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T08:00:00Z",
+      "open": 4190.39,
+      "high": 4215.385,
+      "low": 4188.675,
+      "close": 4207.505,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T12:00:00Z",
+      "open": 4207.56,
+      "high": 4211.9,
+      "low": 4169.865,
+      "close": 4182.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T16:00:00Z",
+      "open": 4183.06,
+      "high": 4193.5065,
+      "low": 4174.445,
+      "close": 4190.74,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-22T20:00:00Z",
+      "open": 4190.87,
+      "high": 4195.475,
+      "low": 4186.89,
+      "close": 4187.815,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T00:00:00Z",
+      "open": 4187.66,
+      "high": 4198.83,
+      "low": 4130.8165,
+      "close": 4144.265,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T04:00:00Z",
+      "open": 4144.4,
+      "high": 4147.14,
+      "low": 4096.75,
+      "close": 4098.835,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T08:00:00Z",
+      "open": 4098.715,
+      "high": 4133.395,
+      "low": 4090.915,
+      "close": 4123.345,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T12:00:00Z",
+      "open": 4123.4,
+      "high": 4145.18,
+      "low": 4105.3965,
+      "close": 4138.885,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T16:00:00Z",
+      "open": 4138.875,
+      "high": 4143.945,
+      "low": 4111.78,
+      "close": 4111.82,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-23T20:00:00Z",
+      "open": 4111.945,
+      "high": 4115.22,
+      "low": 4080.88,
+      "close": 4099.415,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T00:00:00Z",
+      "open": 4099.335,
+      "high": 4112.345,
+      "low": 4050.48,
+      "close": 4062.765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T04:00:00Z",
+      "open": 4062.85,
+      "high": 4097.71,
+      "low": 4055.135,
+      "close": 4074.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T08:00:00Z",
+      "open": 4074.945,
+      "high": 4088.045,
+      "low": 4037.59,
+      "close": 4046.765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T12:00:00Z",
+      "open": 4046.79,
+      "high": 4048.96,
+      "low": 3964.69,
+      "close": 4002.65,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T16:00:00Z",
+      "open": 4002.71,
+      "high": 4022.38,
+      "low": 3959.0,
+      "close": 3988.06,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-24T20:00:00Z",
+      "open": 3987.9965,
+      "high": 4018.73,
+      "low": 3984.7935,
+      "close": 4012.55,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T00:00:00Z",
+      "open": 4012.525,
+      "high": 4016.62,
+      "low": 3962.535,
+      "close": 3995.58,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T04:00:00Z",
+      "open": 3995.53,
+      "high": 4000.06,
+      "low": 3971.52,
+      "close": 3988.02,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T08:00:00Z",
+      "open": 3987.91,
+      "high": 4002.18,
+      "low": 3973.78,
+      "close": 3980.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T12:00:00Z",
+      "open": 3980.14,
+      "high": 4042.7315,
+      "low": 3979.01,
+      "close": 4041.1365,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T16:00:00Z",
+      "open": 4041.315,
+      "high": 4044.2015,
+      "low": 4021.975,
+      "close": 4026.905,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-25T20:00:00Z",
+      "open": 4026.805,
+      "high": 4036.585,
+      "low": 4012.725,
+      "close": 4014.605,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T00:00:00Z",
+      "open": 4014.555,
+      "high": 4029.69,
+      "low": 3983.02,
+      "close": 4004.43,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T04:00:00Z",
+      "open": 4004.475,
+      "high": 4039.96,
+      "low": 3998.85,
+      "close": 4030.705,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T08:00:00Z",
+      "open": 4030.605,
+      "high": 4055.8165,
+      "low": 4025.935,
+      "close": 4046.05,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T12:00:00Z",
+      "open": 4046.1735,
+      "high": 4096.17,
+      "low": 4035.7515,
+      "close": 4090.59,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T16:00:00Z",
+      "open": 4090.605,
+      "high": 4093.5115,
+      "low": 4064.6485,
+      "close": 4071.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-26T20:00:00Z",
+      "open": 4071.82,
+      "high": 4091.3265,
+      "low": 4064.71,
+      "close": 4089.42,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-28T20:00:00Z",
+      "open": 4089.42,
+      "high": 4089.42,
+      "low": 4051.935,
+      "close": 4062.925,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T00:00:00Z",
+      "open": 4062.895,
+      "high": 4075.83,
+      "low": 4048.39,
+      "close": 4068.99,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T04:00:00Z",
+      "open": 4068.955,
+      "high": 4069.08,
+      "low": 4039.39,
+      "close": 4061.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T08:00:00Z",
+      "open": 4061.4765,
+      "high": 4066.76,
+      "low": 4024.4165,
+      "close": 4039.325,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T12:00:00Z",
+      "open": 4039.47,
+      "high": 4052.56,
+      "low": 4000.1415,
+      "close": 4027.1085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T16:00:00Z",
+      "open": 4027.1785,
+      "high": 4032.24,
+      "low": 4005.4,
+      "close": 4015.905,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-29T20:00:00Z",
+      "open": 4015.89,
+      "high": 4022.46,
+      "low": 4009.6015,
+      "close": 4014.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T00:00:00Z",
+      "open": 4014.955,
+      "high": 4015.285,
+      "low": 3942.0565,
+      "close": 3969.825,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T04:00:00Z",
+      "open": 3969.865,
+      "high": 4034.875,
+      "low": 3968.315,
+      "close": 4032.2265,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T08:00:00Z",
+      "open": 4032.1915,
+      "high": 4037.7065,
+      "low": 4012.4185,
+      "close": 4034.11,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T12:00:00Z",
+      "open": 4034.085,
+      "high": 4063.565,
+      "low": 4008.795,
+      "close": 4029.365,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T16:00:00Z",
+      "open": 4029.345,
+      "high": 4033.975,
+      "low": 4014.725,
+      "close": 4016.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-06-30T20:00:00Z",
+      "open": 4016.11,
+      "high": 4021.16,
+      "low": 4005.275,
+      "close": 4005.835,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T00:00:00Z",
+      "open": 4006.1,
+      "high": 4009.825,
+      "low": 3970.3,
+      "close": 3980.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T04:00:00Z",
+      "open": 3981.01,
+      "high": 3982.865,
+      "low": 3960.19,
+      "close": 3976.2,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T08:00:00Z",
+      "open": 3976.155,
+      "high": 4035.6,
+      "low": 3969.475,
+      "close": 4030.39,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T12:00:00Z",
+      "open": 4030.47,
+      "high": 4115.87,
+      "low": 4012.925,
+      "close": 4081.185,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T16:00:00Z",
+      "open": 4081.12,
+      "high": 4088.45,
+      "low": 4034.52,
+      "close": 4038.91,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-01T20:00:00Z",
+      "open": 4038.75,
+      "high": 4045.24,
+      "low": 4028.58,
+      "close": 4035.355,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T00:00:00Z",
+      "open": 4035.325,
+      "high": 4074.28,
+      "low": 4030.865,
+      "close": 4070.095,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T04:00:00Z",
+      "open": 4070.065,
+      "high": 4079.9,
+      "low": 4053.28,
+      "close": 4064.655,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T08:00:00Z",
+      "open": 4064.325,
+      "high": 4080.08,
+      "low": 4057.5,
+      "close": 4065.235,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T12:00:00Z",
+      "open": 4065.285,
+      "high": 4144.08,
+      "low": 4061.33,
+      "close": 4128.615,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T16:00:00Z",
+      "open": 4128.63,
+      "high": 4130.435,
+      "low": 4100.375,
+      "close": 4121.435,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-02T20:00:00Z",
+      "open": 4121.395,
+      "high": 4132.76,
+      "low": 4116.52,
+      "close": 4126.335,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T00:00:00Z",
+      "open": 4126.16,
+      "high": 4195.71,
+      "low": 4123.005,
+      "close": 4176.085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T04:00:00Z",
+      "open": 4176.065,
+      "high": 4182.905,
+      "low": 4160.59,
+      "close": 4177.68,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T08:00:00Z",
+      "open": 4177.525,
+      "high": 4186.765,
+      "low": 4168.495,
+      "close": 4181.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T12:00:00Z",
+      "open": 4181.28,
+      "high": 4183.39,
+      "low": 4155.41,
+      "close": 4164.925,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T16:00:00Z",
+      "open": 4164.915,
+      "high": 4176.485,
+      "low": 4162.915,
+      "close": 4175.635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-03T20:00:00Z",
+      "open": 4175.635,
+      "high": 4175.635,
+      "low": 4175.635,
+      "close": 4175.635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-05T20:00:00Z",
+      "open": 4175.635,
+      "high": 4202.09,
+      "low": 4173.075,
+      "close": 4183.26,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T00:00:00Z",
+      "open": 4184.165,
+      "high": 4203.255,
+      "low": 4161.085,
+      "close": 4165.355,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T04:00:00Z",
+      "open": 4165.34,
+      "high": 4166.75,
+      "low": 4144.88,
+      "close": 4164.595,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T08:00:00Z",
+      "open": 4164.955,
+      "high": 4166.13,
+      "low": 4136.62,
+      "close": 4155.33,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T12:00:00Z",
+      "open": 4155.27,
+      "high": 4158.515,
+      "low": 4128.445,
+      "close": 4148.41,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T16:00:00Z",
+      "open": 4148.4,
+      "high": 4167.63,
+      "low": 4140.345,
+      "close": 4163.905,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-06T20:00:00Z",
+      "open": 4163.805,
+      "high": 4168.53,
+      "low": 4156.96,
+      "close": 4157.325,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T00:00:00Z",
+      "open": 4157.285,
+      "high": 4162.805,
+      "low": 4124.525,
+      "close": 4131.215,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T04:00:00Z",
+      "open": 4131.285,
+      "high": 4141.37,
+      "low": 4116.82,
+      "close": 4124.84,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T08:00:00Z",
+      "open": 4124.775,
+      "high": 4158.29,
+      "low": 4120.0,
+      "close": 4156.865,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T12:00:00Z",
+      "open": 4157.24,
+      "high": 4180.605,
+      "low": 4135.895,
+      "close": 4139.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T16:00:00Z",
+      "open": 4139.075,
+      "high": 4148.415,
+      "low": 4092.195,
+      "close": 4114.215,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-07T20:00:00Z",
+      "open": 4114.105,
+      "high": 4115.945,
+      "low": 4093.995,
+      "close": 4098.43,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T00:00:00Z",
+      "open": 4098.65,
+      "high": 4131.315,
+      "low": 4096.47,
+      "close": 4123.675,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T04:00:00Z",
+      "open": 4123.645,
+      "high": 4134.005,
+      "low": 4114.875,
+      "close": 4121.13,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T08:00:00Z",
+      "open": 4121.29,
+      "high": 4121.42,
+      "low": 4040.655,
+      "close": 4062.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T12:00:00Z",
+      "open": 4062.03,
+      "high": 4086.565,
+      "low": 4021.885,
+      "close": 4034.16,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T16:00:00Z",
+      "open": 4034.225,
+      "high": 4091.605,
+      "low": 4033.27,
+      "close": 4079.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-08T20:00:00Z",
+      "open": 4080.04,
+      "high": 4083.66,
+      "low": 4071.1,
+      "close": 4076.335,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T00:00:00Z",
+      "open": 4076.145,
+      "high": 4090.185,
+      "low": 4054.295,
+      "close": 4064.13,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T04:00:00Z",
+      "open": 4064.145,
+      "high": 4111.24,
+      "low": 4056.43,
+      "close": 4108.015,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T08:00:00Z",
+      "open": 4107.965,
+      "high": 4117.88,
+      "low": 4093.845,
+      "close": 4108.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T12:00:00Z",
+      "open": 4108.77,
+      "high": 4136.105,
+      "low": 4105.245,
+      "close": 4127.005,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T16:00:00Z",
+      "open": 4126.865,
+      "high": 4138.525,
+      "low": 4119.075,
+      "close": 4122.745,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-09T20:00:00Z",
+      "open": 4122.675,
+      "high": 4128.03,
+      "low": 4120.475,
+      "close": 4123.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T00:00:00Z",
+      "open": 4123.465,
+      "high": 4134.965,
+      "low": 4108.88,
+      "close": 4120.355,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T04:00:00Z",
+      "open": 4120.37,
+      "high": 4121.305,
+      "low": 4104.31,
+      "close": 4109.065,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T08:00:00Z",
+      "open": 4108.99,
+      "high": 4112.75,
+      "low": 4094.5,
+      "close": 4102.4,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T12:00:00Z",
+      "open": 4102.43,
+      "high": 4117.725,
+      "low": 4072.95,
+      "close": 4113.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T16:00:00Z",
+      "open": 4113.215,
+      "high": 4115.715,
+      "low": 4097.865,
+      "close": 4108.615,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-10T20:00:00Z",
+      "open": 4108.295,
+      "high": 4121.535,
+      "low": 4108.295,
+      "close": 4121.42,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-12T20:00:00Z",
+      "open": 4121.42,
+      "high": 4121.42,
+      "low": 4068.35,
+      "close": 4084.565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T00:00:00Z",
+      "open": 4084.585,
+      "high": 4091.215,
+      "low": 4052.95,
+      "close": 4060.545,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T04:00:00Z",
+      "open": 4060.525,
+      "high": 4073.315,
+      "low": 4043.945,
+      "close": 4064.975,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T08:00:00Z",
+      "open": 4064.945,
+      "high": 4080.865,
+      "low": 4046.59,
+      "close": 4056.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T12:00:00Z",
+      "open": 4056.715,
+      "high": 4067.8,
+      "low": 4000.345,
+      "close": 4016.085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T16:00:00Z",
+      "open": 4016.095,
+      "high": 4018.08,
+      "low": 3986.015,
+      "close": 4002.06,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-13T20:00:00Z",
+      "open": 4002.1,
+      "high": 4007.62,
+      "low": 3992.745,
+      "close": 4001.185,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T00:00:00Z",
+      "open": 4001.215,
+      "high": 4019.26,
+      "low": 3983.715,
+      "close": 4016.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T04:00:00Z",
+      "open": 4016.9,
+      "high": 4034.42,
+      "low": 4013.555,
+      "close": 4020.845,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T08:00:00Z",
+      "open": 4020.765,
+      "high": 4031.895,
+      "low": 4013.745,
+      "close": 4031.285,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T12:00:00Z",
+      "open": 4031.225,
+      "high": 4103.915,
+      "low": 4023.27,
+      "close": 4066.295,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T16:00:00Z",
+      "open": 4066.315,
+      "high": 4066.965,
+      "low": 4042.97,
+      "close": 4055.91,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-14T20:00:00Z",
+      "open": 4055.885,
+      "high": 4057.455,
+      "low": 4045.45,
+      "close": 4052.98,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T00:00:00Z",
+      "open": 4053.085,
+      "high": 4062.27,
+      "low": 4028.215,
+      "close": 4031.5,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T04:00:00Z",
+      "open": 4031.475,
+      "high": 4036.9,
+      "low": 4019.76,
+      "close": 4024.59,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T08:00:00Z",
+      "open": 4024.67,
+      "high": 4040.28,
+      "low": 4017.48,
+      "close": 4038.41,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T12:00:00Z",
+      "open": 4038.52,
+      "high": 4074.13,
+      "low": 4035.84,
+      "close": 4046.96,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T16:00:00Z",
+      "open": 4046.955,
+      "high": 4081.285,
+      "low": 4026.825,
+      "close": 4057.14,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-15T20:00:00Z",
+      "open": 4057.125,
+      "high": 4067.22,
+      "low": 4055.21,
+      "close": 4058.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T00:00:00Z",
+      "open": 4058.22,
+      "high": 4061.455,
+      "low": 4024.025,
+      "close": 4036.41,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T04:00:00Z",
+      "open": 4036.46,
+      "high": 4038.11,
+      "low": 4023.08,
+      "close": 4030.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T08:00:00Z",
+      "open": 4030.78,
+      "high": 4042.5,
+      "low": 4021.33,
+      "close": 4038.61,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T12:00:00Z",
+      "open": 4038.63,
+      "high": 4043.35,
+      "low": 3973.665,
+      "close": 4007.04,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T16:00:00Z",
+      "open": 4007.035,
+      "high": 4007.625,
+      "low": 3969.4,
+      "close": 3980.005,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-16T20:00:00Z",
+      "open": 3980.145,
+      "high": 3986.765,
+      "low": 3971.97,
+      "close": 3986.235,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T00:00:00Z",
+      "open": 3986.27,
+      "high": 4008.825,
+      "low": 3970.825,
+      "close": 3991.49,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T04:00:00Z",
+      "open": 3991.515,
+      "high": 4007.235,
+      "low": 3975.475,
+      "close": 3992.875,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T08:00:00Z",
+      "open": 3992.895,
+      "high": 4002.49,
+      "low": 3987.89,
+      "close": 3994.115,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T12:00:00Z",
+      "open": 3994.135,
+      "high": 4021.495,
+      "low": 3959.825,
+      "close": 4019.185,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T16:00:00Z",
+      "open": 4019.265,
+      "high": 4024.005,
+      "low": 4002.435,
+      "close": 4015.455,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-17T20:00:00Z",
+      "open": 4015.515,
+      "high": 4019.71,
+      "low": 4008.725,
+      "close": 4017.55,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-19T20:00:00Z",
+      "open": 4017.55,
+      "high": 4017.55,
+      "low": 3989.595,
+      "close": 3995.565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T00:00:00Z",
+      "open": 3995.425,
+      "high": 4029.17,
+      "low": 3982.37,
+      "close": 4024.19,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T04:00:00Z",
+      "open": 4024.205,
+      "high": 4026.885,
+      "low": 4002.175,
+      "close": 4017.255,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T08:00:00Z",
+      "open": 4017.355,
+      "high": 4040.805,
+      "low": 4014.95,
+      "close": 4025.34,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T12:00:00Z",
+      "open": 4025.01,
+      "high": 4025.3,
+      "low": 3998.33,
+      "close": 4011.91,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T16:00:00Z",
+      "open": 4011.885,
+      "high": 4018.43,
+      "low": 4001.755,
+      "close": 4007.105,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-20T20:00:00Z",
+      "open": 4007.03,
+      "high": 4010.97,
+      "low": 3999.685,
+      "close": 4010.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T00:00:00Z",
+      "open": 4010.025,
+      "high": 4051.685,
+      "low": 4003.885,
+      "close": 4047.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T04:00:00Z",
+      "open": 4047.06,
+      "high": 4084.21,
+      "low": 4043.795,
+      "close": 4071.32,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T08:00:00Z",
+      "open": 4071.145,
+      "high": 4072.565,
+      "low": 4054.5,
+      "close": 4056.04,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T12:00:00Z",
+      "open": 4056.13,
+      "high": 4083.615,
+      "low": 4044.46,
+      "close": 4074.29,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T16:00:00Z",
+      "open": 4074.285,
+      "high": 4087.05,
+      "low": 4066.79,
+      "close": 4084.785,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-21T20:00:00Z",
+      "open": 4084.625,
+      "high": 4086.615,
+      "low": 4076.735,
+      "close": 4080.785,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T00:00:00Z",
+      "open": 4080.895,
+      "high": 4141.8,
+      "low": 4076.73,
+      "close": 4130.975,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T04:00:00Z",
+      "open": 4130.945,
+      "high": 4135.375,
+      "low": 4109.285,
+      "close": 4110.735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T08:00:00Z",
+      "open": 4110.67,
+      "high": 4123.27,
+      "low": 4110.665,
+      "close": 4122.64,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T12:00:00Z",
+      "open": 4122.715,
+      "high": 4166.025,
+      "low": 4107.3495,
+      "close": 4159.405,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T16:00:00Z",
+      "open": 4159.41,
+      "high": 4159.6,
+      "low": 4129.04,
+      "close": 4131.955,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-22T20:00:00Z",
+      "open": 4131.815,
+      "high": 4138.775,
+      "low": 4116.0095,
+      "close": 4133.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T00:00:00Z",
+      "open": 4133.6,
+      "high": 4141.29,
+      "low": 4112.17,
+      "close": 4124.72,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T04:00:00Z",
+      "open": 4124.695,
+      "high": 4130.74,
+      "low": 4090.24,
+      "close": 4095.605,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T08:00:00Z",
+      "open": 4095.48,
+      "high": 4099.58,
+      "low": 4073.095,
+      "close": 4085.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T12:00:00Z",
+      "open": 4085.585,
+      "high": 4086.085,
+      "low": 4039.975,
+      "close": 4048.815,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T16:00:00Z",
+      "open": 4048.845,
+      "high": 4054.755,
+      "low": 4040.49,
+      "close": 4049.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-23T20:00:00Z",
+      "open": 4049.985,
+      "high": 4051.265,
+      "low": 4046.675,
+      "close": 4047.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T00:00:00Z",
+      "open": 4047.12,
+      "high": 4051.18,
+      "low": 4023.115,
+      "close": 4029.43,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T04:00:00Z",
+      "open": 4029.025,
+      "high": 4053.825,
+      "low": 4022.045,
+      "close": 4048.47,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T08:00:00Z",
+      "open": 4048.78,
+      "high": 4064.0,
+      "low": 4045.24,
+      "close": 4057.835,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T12:00:00Z",
+      "open": 4057.9,
+      "high": 4082.24,
+      "low": 4044.755,
+      "close": 4077.445,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T16:00:00Z",
+      "open": 4077.43,
+      "high": 4078.31,
+      "low": 4049.26,
+      "close": 4053.785,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-24T20:00:00Z",
+      "open": 4053.675,
+      "high": 4056.35,
+      "low": 4050.595,
+      "close": 4052.46,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-26T20:00:00Z",
+      "open": 4052.46,
+      "high": 4097.62,
+      "low": 4052.46,
+      "close": 4094.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T00:00:00Z",
+      "open": 4094.49,
+      "high": 4116.56,
+      "low": 4085.065,
+      "close": 4091.035,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T04:00:00Z",
+      "open": 4091.14,
+      "high": 4106.14,
+      "low": 4084.52,
+      "close": 4088.895,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T08:00:00Z",
+      "open": 4089.095,
+      "high": 4104.18,
+      "low": 4086.615,
+      "close": 4094.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T12:00:00Z",
+      "open": 4094.09,
+      "high": 4097.68,
+      "low": 4065.38,
+      "close": 4078.595,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T16:00:00Z",
+      "open": 4078.615,
+      "high": 4094.025,
+      "low": 4070.62,
+      "close": 4083.4,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-27T20:00:00Z",
+      "open": 4083.47,
+      "high": 4084.14,
+      "low": 4070.005,
+      "close": 4073.49,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T00:00:00Z",
+      "open": 4073.37,
+      "high": 4074.27,
+      "low": 4040.6,
+      "close": 4049.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T04:00:00Z",
+      "open": 4049.385,
+      "high": 4052.625,
+      "low": 4034.81,
+      "close": 4047.38,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T08:00:00Z",
+      "open": 4047.18,
+      "high": 4055.33,
+      "low": 4017.02,
+      "close": 4028.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T12:00:00Z",
+      "open": 4028.0,
+      "high": 4047.24,
+      "low": 4011.665,
+      "close": 4046.32,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T16:00:00Z",
+      "open": 4046.27,
+      "high": 4046.665,
+      "low": 4021.72,
+      "close": 4026.555,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-28T20:00:00Z",
+      "open": 4026.44,
+      "high": 4031.635,
+      "low": 4014.174,
+      "close": 4025.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T00:00:00Z",
+      "open": 4025.155,
+      "high": 4038.17,
+      "low": 4010.415,
+      "close": 4023.63,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T04:00:00Z",
+      "open": 4023.645,
+      "high": 4047.92,
+      "low": 4020.53,
+      "close": 4043.86,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T08:00:00Z",
+      "open": 4043.7,
+      "high": 4044.52,
+      "low": 4024.985,
+      "close": 4032.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T12:00:00Z",
+      "open": 4032.89,
+      "high": 4033.545,
+      "low": 3995.94,
+      "close": 4009.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T16:00:00Z",
+      "open": 4010.075,
+      "high": 4116.465,
+      "low": 4007.745,
+      "close": 4044.92,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-29T20:00:00Z",
+      "open": 4044.695,
+      "high": 4100.58,
+      "low": 4042.8,
+      "close": 4084.64,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T00:00:00Z",
+      "open": 4085.135,
+      "high": 4093.1,
+      "low": 4050.66,
+      "close": 4058.965,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T04:00:00Z",
+      "open": 4058.845,
+      "high": 4060.225,
+      "low": 4028.55,
+      "close": 4039.07,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T08:00:00Z",
+      "open": 4038.99,
+      "high": 4083.28,
+      "low": 4036.855,
+      "close": 4077.845,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T12:00:00Z",
+      "open": 4077.77,
+      "high": 4120.4825,
+      "low": 4065.23,
+      "close": 4108.275,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T16:00:00Z",
+      "open": 4108.25,
+      "high": 4119.365,
+      "low": 4098.46,
+      "close": 4112.085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-30T20:00:00Z",
+      "open": 4112.15,
+      "high": 4117.49,
+      "low": 4099.165,
+      "close": 4105.99,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T00:00:00Z",
+      "open": 4106.245,
+      "high": 4107.14,
+      "low": 4071.855,
+      "close": 4075.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T04:00:00Z",
+      "open": 4075.2,
+      "high": 4087.53,
+      "low": 4067.71,
+      "close": 4067.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T08:00:00Z",
+      "open": 4067.935,
+      "high": 4068.0645,
+      "low": 4050.4,
+      "close": 4053.735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T12:00:00Z",
+      "open": 4054.19,
+      "high": 4059.485,
+      "low": 4020.885,
+      "close": 4045.635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T16:00:00Z",
+      "open": 4045.65,
+      "high": 4055.795,
+      "low": 4041.21,
+      "close": 4051.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-07-31T20:00:00Z",
+      "open": 4051.01,
+      "high": 4053.36,
+      "low": 4039.32,
+      "close": 4046.57,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-02T20:00:00Z",
+      "open": 4064.135,
+      "high": 4083.11,
+      "low": 4061.285,
+      "close": 4075.15,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T00:00:00Z",
+      "open": 4075.04,
+      "high": 4079.535,
+      "low": 4047.385,
+      "close": 4065.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T04:00:00Z",
+      "open": 4065.205,
+      "high": 4072.035,
+      "low": 4052.2,
+      "close": 4061.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T08:00:00Z",
+      "open": 4061.12,
+      "high": 4063.16,
+      "low": 4045.505,
+      "close": 4062.57,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T12:00:00Z",
+      "open": 4062.645,
+      "high": 4064.695,
+      "low": 4019.165,
+      "close": 4036.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T16:00:00Z",
+      "open": 4036.155,
+      "high": 4055.935,
+      "low": 4029.745,
+      "close": 4052.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-03T20:00:00Z",
+      "open": 4052.09,
+      "high": 4058.295,
+      "low": 4048.83,
+      "close": 4054.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T00:00:00Z",
+      "open": 4053.94,
+      "high": 4069.43,
+      "low": 4042.73,
+      "close": 4052.675,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T04:00:00Z",
+      "open": 4052.7,
+      "high": 4067.885,
+      "low": 4051.2,
+      "close": 4065.565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T08:00:00Z",
+      "open": 4065.615,
+      "high": 4084.455,
+      "low": 4045.665,
+      "close": 4075.095,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T12:00:00Z",
+      "open": 4075.175,
+      "high": 4094.375,
+      "low": 4061.0,
+      "close": 4087.395,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T16:00:00Z",
+      "open": 4087.46,
+      "high": 4106.7435,
+      "low": 4075.31,
+      "close": 4078.51,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-04T20:00:00Z",
+      "open": 4078.545,
+      "high": 4086.1,
+      "low": 4065.245,
+      "close": 4072.6,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T00:00:00Z",
+      "open": 4072.71,
+      "high": 4136.6,
+      "low": 4070.545,
+      "close": 4128.275,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T04:00:00Z",
+      "open": 4128.26,
+      "high": 4179.68,
+      "low": 4128.26,
+      "close": 4170.965,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T08:00:00Z",
+      "open": 4170.89,
+      "high": 4192.695,
+      "low": 4150.315,
+      "close": 4188.81,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T12:00:00Z",
+      "open": 4188.8,
+      "high": 4265.23,
+      "low": 4183.22,
+      "close": 4232.84,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T16:00:00Z",
+      "open": 4232.875,
+      "high": 4267.905,
+      "low": 4224.815,
+      "close": 4247.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-05T20:00:00Z",
+      "open": 4246.97,
+      "high": 4282.16,
+      "low": 4243.16,
+      "close": 4278.35,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T00:00:00Z",
+      "open": 4278.375,
+      "high": 4304.165,
+      "low": 4260.325,
+      "close": 4265.725,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T04:00:00Z",
+      "open": 4265.535,
+      "high": 4268.675,
+      "low": 4247.31,
+      "close": 4262.77,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T08:00:00Z",
+      "open": 4262.875,
+      "high": 4284.83,
+      "low": 4254.18,
+      "close": 4263.46,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T12:00:00Z",
+      "open": 4263.44,
+      "high": 4275.45,
+      "low": 4229.6945,
+      "close": 4233.795,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T16:00:00Z",
+      "open": 4233.82,
+      "high": 4251.41,
+      "low": 4223.495,
+      "close": 4248.97,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-06T20:00:00Z",
+      "open": 4248.94,
+      "high": 4253.335,
+      "low": 4234.795,
+      "close": 4252.3,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T00:00:00Z",
+      "open": 4252.4,
+      "high": 4266.405,
+      "low": 4229.755,
+      "close": 4266.21,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T04:00:00Z",
+      "open": 4266.35,
+      "high": 4298.87,
+      "low": 4260.76,
+      "close": 4290.205,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T08:00:00Z",
+      "open": 4290.215,
+      "high": 4327.925,
+      "low": 4289.13,
+      "close": 4321.255,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T12:00:00Z",
+      "open": 4321.24,
+      "high": 4371.975,
+      "low": 4301.57,
+      "close": 4341.065,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T16:00:00Z",
+      "open": 4341.07,
+      "high": 4350.415,
+      "low": 4327.81,
+      "close": 4344.125,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-07T20:00:00Z",
+      "open": 4344.115,
+      "high": 4348.78,
+      "low": 4336.045,
+      "close": 4343.08,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-09T20:00:00Z",
+      "open": 4343.08,
+      "high": 4354.575,
+      "low": 4332.3145,
+      "close": 4332.845,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T00:00:00Z",
+      "open": 4332.77,
+      "high": 4347.335,
+      "low": 4313.46,
+      "close": 4326.795,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T04:00:00Z",
+      "open": 4326.945,
+      "high": 4362.205,
+      "low": 4323.045,
+      "close": 4355.395,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T08:00:00Z",
+      "open": 4355.405,
+      "high": 4356.69,
+      "low": 4328.94,
+      "close": 4335.13,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T12:00:00Z",
+      "open": 4335.0,
+      "high": 4359.675,
+      "low": 4316.63,
+      "close": 4358.515,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T16:00:00Z",
+      "open": 4358.56,
+      "high": 4395.245,
+      "low": 4349.27,
+      "close": 4388.435,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-10T20:00:00Z",
+      "open": 4388.505,
+      "high": 4403.021,
+      "low": 4385.945,
+      "close": 4402.435,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T00:00:00Z",
+      "open": 4402.56,
+      "high": 4435.255,
+      "low": 4393.825,
+      "close": 4416.915,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T04:00:00Z",
+      "open": 4416.815,
+      "high": 4420.51,
+      "low": 4356.635,
+      "close": 4357.635,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T08:00:00Z",
+      "open": 4357.62,
+      "high": 4393.145,
+      "low": 4357.03,
+      "close": 4387.865,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T12:00:00Z",
+      "open": 4387.85,
+      "high": 4404.225,
+      "low": 4369.12,
+      "close": 4383.945,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T16:00:00Z",
+      "open": 4383.935,
+      "high": 4385.895,
+      "low": 4360.39,
+      "close": 4371.02,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-11T20:00:00Z",
+      "open": 4370.915,
+      "high": 4378.885,
+      "low": 4362.945,
+      "close": 4371.54,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T00:00:00Z",
+      "open": 4371.635,
+      "high": 4415.87,
+      "low": 4366.455,
+      "close": 4402.26,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T04:00:00Z",
+      "open": 4402.175,
+      "high": 4410.12,
+      "low": 4384.05,
+      "close": 4406.325,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T08:00:00Z",
+      "open": 4406.29,
+      "high": 4424.405,
+      "low": 4401.845,
+      "close": 4412.945,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T12:00:00Z",
+      "open": 4412.825,
+      "high": 4441.665,
+      "low": 4382.105,
+      "close": 4421.205,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T16:00:00Z",
+      "open": 4421.245,
+      "high": 4426.695,
+      "low": 4396.26,
+      "close": 4414.075,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-12T20:00:00Z",
+      "open": 4414.045,
+      "high": 4414.92,
+      "low": 4398.44,
+      "close": 4414.48,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T00:00:00Z",
+      "open": 4414.37,
+      "high": 4449.835,
+      "low": 4398.83,
+      "close": 4400.475,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T04:00:00Z",
+      "open": 4400.325,
+      "high": 4407.48,
+      "low": 4369.015,
+      "close": 4370.05,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T08:00:00Z",
+      "open": 4369.925,
+      "high": 4396.695,
+      "low": 4364.2,
+      "close": 4387.73,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T12:00:00Z",
+      "open": 4387.825,
+      "high": 4402.285,
+      "low": 4355.29,
+      "close": 4365.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T16:00:00Z",
+      "open": 4365.225,
+      "high": 4373.495,
+      "low": 4343.75,
+      "close": 4350.315,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-13T20:00:00Z",
+      "open": 4350.29,
+      "high": 4364.425,
+      "low": 4347.125,
+      "close": 4356.42,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T00:00:00Z",
+      "open": 4356.24,
+      "high": 4362.195,
+      "low": 4310.77,
+      "close": 4323.705,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T04:00:00Z",
+      "open": 4323.735,
+      "high": 4345.35,
+      "low": 4311.24,
+      "close": 4343.775,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T08:00:00Z",
+      "open": 4343.81,
+      "high": 4369.48,
+      "low": 4341.995,
+      "close": 4369.295,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T12:00:00Z",
+      "open": 4369.28,
+      "high": 4397.055,
+      "low": 4365.945,
+      "close": 4391.79,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T16:00:00Z",
+      "open": 4391.78,
+      "high": 4396.79,
+      "low": 4370.93,
+      "close": 4376.2,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-14T20:00:00Z",
+      "open": 4376.105,
+      "high": 4378.72,
+      "low": 4371.535,
+      "close": 4377.54,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-16T20:00:00Z",
+      "open": 4377.54,
+      "high": 4386.755,
+      "low": 4367.26,
+      "close": 4370.5,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T00:00:00Z",
+      "open": 4370.635,
+      "high": 4416.63,
+      "low": 4367.99,
+      "close": 4396.995,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T04:00:00Z",
+      "open": 4397.09,
+      "high": 4411.515,
+      "low": 4387.095,
+      "close": 4405.305,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T08:00:00Z",
+      "open": 4404.73,
+      "high": 4405.92,
+      "low": 4391.92,
+      "close": 4396.845,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T12:00:00Z",
+      "open": 4396.75,
+      "high": 4427.91,
+      "low": 4377.205,
+      "close": 4427.66,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T16:00:00Z",
+      "open": 4427.655,
+      "high": 4428.95,
+      "low": 4398.115,
+      "close": 4420.02,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-17T20:00:00Z",
+      "open": 4419.89,
+      "high": 4426.085,
+      "low": 4409.695,
+      "close": 4425.98,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T00:00:00Z",
+      "open": 4425.875,
+      "high": 4436.275,
+      "low": 4390.575,
+      "close": 4391.95,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T04:00:00Z",
+      "open": 4391.85,
+      "high": 4403.825,
+      "low": 4386.02,
+      "close": 4395.72,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T08:00:00Z",
+      "open": 4395.89,
+      "high": 4399.635,
+      "low": 4386.995,
+      "close": 4396.085,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T12:00:00Z",
+      "open": 4396.26,
+      "high": 4406.61,
+      "low": 4351.77,
+      "close": 4364.955,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T16:00:00Z",
+      "open": 4364.9,
+      "high": 4371.815,
+      "low": 4338.545,
+      "close": 4345.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-18T20:00:00Z",
+      "open": 4345.795,
+      "high": 4346.605,
+      "low": 4327.115,
+      "close": 4333.165,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T00:00:00Z",
+      "open": 4333.3,
+      "high": 4362.065,
+      "low": 4324.395,
+      "close": 4355.005,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T04:00:00Z",
+      "open": 4355.205,
+      "high": 4363.285,
+      "low": 4335.185,
+      "close": 4354.895,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T08:00:00Z",
+      "open": 4354.795,
+      "high": 4374.22,
+      "low": 4351.15,
+      "close": 4364.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T12:00:00Z",
+      "open": 4364.675,
+      "high": 4498.585,
+      "low": 4362.105,
+      "close": 4493.885,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T16:00:00Z",
+      "open": 4493.88,
+      "high": 4512.395,
+      "low": 4472.075,
+      "close": 4511.39,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-19T20:00:00Z",
+      "open": 4511.305,
+      "high": 4528.22,
+      "low": 4505.155,
+      "close": 4511.52,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T00:00:00Z",
+      "open": 4511.365,
+      "high": 4521.31,
+      "low": 4484.41,
+      "close": 4498.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T04:00:00Z",
+      "open": 4498.83,
+      "high": 4499.205,
+      "low": 4477.885,
+      "close": 4491.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T08:00:00Z",
+      "open": 4491.14,
+      "high": 4498.78,
+      "low": 4465.515,
+      "close": 4467.155,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T12:00:00Z",
+      "open": 4467.32,
+      "high": 4541.215,
+      "low": 4450.69,
+      "close": 4521.73,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T16:00:00Z",
+      "open": 4521.76,
+      "high": 4532.16,
+      "low": 4502.855,
+      "close": 4528.74,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-20T20:00:00Z",
+      "open": 4528.64,
+      "high": 4533.025,
+      "low": 4515.555,
+      "close": 4526.535,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T00:00:00Z",
+      "open": 4526.425,
+      "high": 4543.935,
+      "low": 4508.88,
+      "close": 4535.56,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T04:00:00Z",
+      "open": 4535.76,
+      "high": 4568.24,
+      "low": 4529.445,
+      "close": 4564.485,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T08:00:00Z",
+      "open": 4564.59,
+      "high": 4604.785,
+      "low": 4559.17,
+      "close": 4597.05,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T12:00:00Z",
+      "open": 4597.18,
+      "high": 4615.48,
+      "low": 4563.52,
+      "close": 4614.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T16:00:00Z",
+      "open": 4614.805,
+      "high": 4632.26,
+      "low": 4609.235,
+      "close": 4617.18,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-21T20:00:00Z",
+      "open": 4617.17,
+      "high": 4617.905,
+      "low": 4602.7315,
+      "close": 4604.31,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-23T20:00:00Z",
+      "open": 4604.31,
+      "high": 4624.735,
+      "low": 4604.06,
+      "close": 4624.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T00:00:00Z",
+      "open": 4624.005,
+      "high": 4657.145,
+      "low": 4594.425,
+      "close": 4641.63,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T04:00:00Z",
+      "open": 4641.81,
+      "high": 4660.055,
+      "low": 4629.905,
+      "close": 4641.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T08:00:00Z",
+      "open": 4642.02,
+      "high": 4670.39,
+      "low": 4628.935,
+      "close": 4657.935,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T12:00:00Z",
+      "open": 4657.685,
+      "high": 4680.995,
+      "low": 4639.925,
+      "close": 4649.315,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T16:00:00Z",
+      "open": 4649.305,
+      "high": 4662.275,
+      "low": 4625.245,
+      "close": 4651.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-24T20:00:00Z",
+      "open": 4651.82,
+      "high": 4683.195,
+      "low": 4647.14,
+      "close": 4679.955,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T00:00:00Z",
+      "open": 4680.285,
+      "high": 4697.055,
+      "low": 4617.68,
+      "close": 4633.9,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T04:00:00Z",
+      "open": 4633.955,
+      "high": 4653.51,
+      "low": 4623.975,
+      "close": 4630.27,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T08:00:00Z",
+      "open": 4630.22,
+      "high": 4647.515,
+      "low": 4620.23,
+      "close": 4642.5,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T12:00:00Z",
+      "open": 4642.73,
+      "high": 4659.45,
+      "low": 4605.14,
+      "close": 4652.735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T16:00:00Z",
+      "open": 4652.92,
+      "high": 4668.125,
+      "low": 4634.215,
+      "close": 4666.91,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-25T20:00:00Z",
+      "open": 4666.89,
+      "high": 4674.235,
+      "low": 4653.155,
+      "close": 4655.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T00:00:00Z",
+      "open": 4654.975,
+      "high": 4670.93,
+      "low": 4629.615,
+      "close": 4642.765,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T04:00:00Z",
+      "open": 4642.875,
+      "high": 4649.675,
+      "low": 4624.55,
+      "close": 4629.115,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T08:00:00Z",
+      "open": 4629.015,
+      "high": 4631.085,
+      "low": 4613.41,
+      "close": 4624.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T12:00:00Z",
+      "open": 4624.73,
+      "high": 4633.56,
+      "low": 4583.055,
+      "close": 4596.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T16:00:00Z",
+      "open": 4596.095,
+      "high": 4604.635,
+      "low": 4585.61,
+      "close": 4594.54,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-26T20:00:00Z",
+      "open": 4594.535,
+      "high": 4625.175,
+      "low": 4584.25,
+      "close": 4623.58,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T00:00:00Z",
+      "open": 4623.455,
+      "high": 4643.02,
+      "low": 4600.57,
+      "close": 4625.495,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T04:00:00Z",
+      "open": 4625.615,
+      "high": 4627.51,
+      "low": 4593.535,
+      "close": 4600.31,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T08:00:00Z",
+      "open": 4600.29,
+      "high": 4606.96,
+      "low": 4569.185,
+      "close": 4598.355,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T12:00:00Z",
+      "open": 4598.475,
+      "high": 4611.425,
+      "low": 4564.645,
+      "close": 4610.565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T16:00:00Z",
+      "open": 4610.56,
+      "high": 4618.245,
+      "low": 4600.98,
+      "close": 4609.44,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-27T20:00:00Z",
+      "open": 4609.23,
+      "high": 4611.47,
+      "low": 4594.11,
+      "close": 4594.525,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T00:00:00Z",
+      "open": 4594.645,
+      "high": 4602.78,
+      "low": 4575.015,
+      "close": 4579.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T04:00:00Z",
+      "open": 4579.785,
+      "high": 4614.48,
+      "low": 4571.46,
+      "close": 4611.9,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T08:00:00Z",
+      "open": 4611.625,
+      "high": 4614.665,
+      "low": 4591.375,
+      "close": 4593.465,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T12:00:00Z",
+      "open": 4593.435,
+      "high": 4631.94,
+      "low": 4524.255,
+      "close": 4524.55,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T16:00:00Z",
+      "open": 4524.595,
+      "high": 4529.675,
+      "low": 4445.555,
+      "close": 4458.49,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-28T20:00:00Z",
+      "open": 4458.59,
+      "high": 4463.03,
+      "low": 4451.515,
+      "close": 4452.54,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-30T20:00:00Z",
+      "open": 4452.54,
+      "high": 4466.93,
+      "low": 4432.44,
+      "close": 4458.55,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T00:00:00Z",
+      "open": 4458.685,
+      "high": 4472.155,
+      "low": 4396.45,
+      "close": 4422.805,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T04:00:00Z",
+      "open": 4422.715,
+      "high": 4448.385,
+      "low": 4412.98,
+      "close": 4443.29,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T08:00:00Z",
+      "open": 4443.16,
+      "high": 4464.13,
+      "low": 4433.885,
+      "close": 4455.385,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T12:00:00Z",
+      "open": 4455.475,
+      "high": 4461.05,
+      "low": 4415.755,
+      "close": 4426.305,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T16:00:00Z",
+      "open": 4426.315,
+      "high": 4453.845,
+      "low": 4423.845,
+      "close": 4453.625,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-08-31T20:00:00Z",
+      "open": 4453.515,
+      "high": 4455.95,
+      "low": 4441.675,
+      "close": 4452.235,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T00:00:00Z",
+      "open": 4452.53,
+      "high": 4461.605,
+      "low": 4427.645,
+      "close": 4436.975,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T04:00:00Z",
+      "open": 4436.95,
+      "high": 4446.2,
+      "low": 4412.045,
+      "close": 4420.105,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T08:00:00Z",
+      "open": 4420.165,
+      "high": 4420.165,
+      "low": 4364.295,
+      "close": 4374.535,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T12:00:00Z",
+      "open": 4374.54,
+      "high": 4376.215,
+      "low": 4326.28,
+      "close": 4372.885,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T16:00:00Z",
+      "open": 4372.905,
+      "high": 4374.73,
+      "low": 4322.895,
+      "close": 4327.38,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-01T20:00:00Z",
+      "open": 4327.315,
+      "high": 4336.045,
+      "low": 4323.11,
+      "close": 4324.7,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T00:00:00Z",
+      "open": 4324.58,
+      "high": 4334.66,
+      "low": 4282.45,
+      "close": 4303.29,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T04:00:00Z",
+      "open": 4303.51,
+      "high": 4331.395,
+      "low": 4301.45,
+      "close": 4323.195,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T08:00:00Z",
+      "open": 4323.32,
+      "high": 4333.125,
+      "low": 4301.63,
+      "close": 4332.415,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T12:00:00Z",
+      "open": 4332.5,
+      "high": 4397.815,
+      "low": 4327.41,
+      "close": 4373.16,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T16:00:00Z",
+      "open": 4372.98,
+      "high": 4391.425,
+      "low": 4364.455,
+      "close": 4391.135,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-02T20:00:00Z",
+      "open": 4391.02,
+      "high": 4393.7,
+      "low": 4381.12,
+      "close": 4385.835,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T00:00:00Z",
+      "open": 4385.645,
+      "high": 4432.7,
+      "low": 4382.52,
+      "close": 4431.665,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T04:00:00Z",
+      "open": 4431.46,
+      "high": 4440.505,
+      "low": 4418.59,
+      "close": 4428.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T08:00:00Z",
+      "open": 4428.685,
+      "high": 4445.835,
+      "low": 4419.17,
+      "close": 4444.255,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T12:00:00Z",
+      "open": 4444.105,
+      "high": 4510.955,
+      "low": 4437.845,
+      "close": 4493.335,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T16:00:00Z",
+      "open": 4493.365,
+      "high": 4495.79,
+      "low": 4472.68,
+      "close": 4475.13,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-03T20:00:00Z",
+      "open": 4475.28,
+      "high": 4480.37,
+      "low": 4470.49,
+      "close": 4480.185,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T00:00:00Z",
+      "open": 4480.27,
+      "high": 4487.38,
+      "low": 4467.04,
+      "close": 4467.2,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T04:00:00Z",
+      "open": 4467.145,
+      "high": 4490.845,
+      "low": 4460.125,
+      "close": 4483.485,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T08:00:00Z",
+      "open": 4483.385,
+      "high": 4486.59,
+      "low": 4463.94,
+      "close": 4467.1,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T12:00:00Z",
+      "open": 4467.19,
+      "high": 4476.72,
+      "low": 4365.725,
+      "close": 4436.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T16:00:00Z",
+      "open": 4436.745,
+      "high": 4443.595,
+      "low": 4412.18,
+      "close": 4434.94,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-04T20:00:00Z",
+      "open": 4434.795,
+      "high": 4435.39,
+      "low": 4428.63,
+      "close": 4430.885,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-06T20:00:00Z",
+      "open": 4430.885,
+      "high": 4435.3,
+      "low": 4417.87,
+      "close": 4423.41,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T00:00:00Z",
+      "open": 4423.31,
+      "high": 4429.605,
+      "low": 4389.71,
+      "close": 4404.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T04:00:00Z",
+      "open": 4404.095,
+      "high": 4413.39,
+      "low": 4385.25,
+      "close": 4406.425,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T08:00:00Z",
+      "open": 4406.42,
+      "high": 4424.02,
+      "low": 4381.175,
+      "close": 4385.27,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T12:00:00Z",
+      "open": 4385.36,
+      "high": 4419.765,
+      "low": 4385.36,
+      "close": 4414.56,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T16:00:00Z",
+      "open": 4414.595,
+      "high": 4417.355,
+      "low": 4402.58,
+      "close": 4405.95,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-07T20:00:00Z",
+      "open": 4405.95,
+      "high": 4428.1,
+      "low": 4405.565,
+      "close": 4422.915,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T00:00:00Z",
+      "open": 4423.025,
+      "high": 4440.885,
+      "low": 4415.17,
+      "close": 4437.895,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T04:00:00Z",
+      "open": 4438.52,
+      "high": 4443.1,
+      "low": 4390.195,
+      "close": 4392.49,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T08:00:00Z",
+      "open": 4392.56,
+      "high": 4408.055,
+      "low": 4387.955,
+      "close": 4406.535,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T12:00:00Z",
+      "open": 4406.8,
+      "high": 4413.41,
+      "low": 4385.475,
+      "close": 4394.85,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T16:00:00Z",
+      "open": 4394.825,
+      "high": 4403.97,
+      "low": 4356.845,
+      "close": 4359.46,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-08T20:00:00Z",
+      "open": 4359.475,
+      "high": 4364.535,
+      "low": 4345.635,
+      "close": 4350.025,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T00:00:00Z",
+      "open": 4350.215,
+      "high": 4384.715,
+      "low": 4341.33,
+      "close": 4375.18,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T04:00:00Z",
+      "open": 4375.4,
+      "high": 4412.885,
+      "low": 4370.76,
+      "close": 4409.09,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T08:00:00Z",
+      "open": 4409.205,
+      "high": 4415.305,
+      "low": 4386.355,
+      "close": 4407.44,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T12:00:00Z",
+      "open": 4407.52,
+      "high": 4434.105,
+      "low": 4374.995,
+      "close": 4398.57,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T16:00:00Z",
+      "open": 4398.6185,
+      "high": 4421.6855,
+      "low": 4391.6615,
+      "close": 4399.252,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-09T20:00:00Z",
+      "open": 4399.259,
+      "high": 4406.545,
+      "low": 4393.22,
+      "close": 4394.2985,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T00:00:00Z",
+      "open": 4394.21,
+      "high": 4421.1235,
+      "low": 4389.6215,
+      "close": 4409.248,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T04:00:00Z",
+      "open": 4409.2,
+      "high": 4435.6,
+      "low": 4404.1635,
+      "close": 4411.9,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T08:00:00Z",
+      "open": 4411.838,
+      "high": 4412.956,
+      "low": 4374.585,
+      "close": 4374.585,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T12:00:00Z",
+      "open": 4374.64,
+      "high": 4377.975,
+      "low": 4324.1835,
+      "close": 4365.9035,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T16:00:00Z",
+      "open": 4365.9185,
+      "high": 4370.12,
+      "low": 4313.6915,
+      "close": 4324.395,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-10T20:00:00Z",
+      "open": 4324.41,
+      "high": 4325.0935,
+      "low": 4311.257,
+      "close": 4315.3045,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T00:00:00Z",
+      "open": 4315.2445,
+      "high": 4340.6535,
+      "low": 4300.848,
+      "close": 4304.1,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T04:00:00Z",
+      "open": 4304.08,
+      "high": 4361.1435,
+      "low": 4302.162,
+      "close": 4345.005,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T08:00:00Z",
+      "open": 4345.06,
+      "high": 4357.575,
+      "low": 4330.175,
+      "close": 4333.44,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T12:00:00Z",
+      "open": 4333.4635,
+      "high": 4402.5915,
+      "low": 4292.4055,
+      "close": 4367.1,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T16:00:00Z",
+      "open": 4367.07,
+      "high": 4372.87,
+      "low": 4342.8035,
+      "close": 4348.662,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-11T20:00:00Z",
+      "open": 4348.7035,
+      "high": 4351.59,
+      "low": 4345.68,
+      "close": 4348.485,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-13T20:00:00Z",
+      "open": 4348.485,
+      "high": 4348.485,
+      "low": 4323.1635,
+      "close": 4332.9355,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T00:00:00Z",
+      "open": 4332.9255,
+      "high": 4355.5395,
+      "low": 4326.337,
+      "close": 4330.565,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T04:00:00Z",
+      "open": 4330.515,
+      "high": 4338.815,
+      "low": 4307.995,
+      "close": 4311.0,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T08:00:00Z",
+      "open": 4311.1635,
+      "high": 4318.395,
+      "low": 4278.385,
+      "close": 4287.115,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T12:00:00Z",
+      "open": 4287.173,
+      "high": 4298.24,
+      "low": 4253.7495,
+      "close": 4288.338,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T16:00:00Z",
+      "open": 4288.368,
+      "high": 4317.9105,
+      "low": 4282.8135,
+      "close": 4283.56,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-14T20:00:00Z",
+      "open": 4283.6135,
+      "high": 4302.9835,
+      "low": 4282.3335,
+      "close": 4288.322,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T00:00:00Z",
+      "open": 4288.3335,
+      "high": 4317.495,
+      "low": 4283.3515,
+      "close": 4303.625,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T04:00:00Z",
+      "open": 4303.585,
+      "high": 4309.803,
+      "low": 4276.29,
+      "close": 4280.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T08:00:00Z",
+      "open": 4280.858,
+      "high": 4286.83,
+      "low": 4261.35,
+      "close": 4284.737,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T12:00:00Z",
+      "open": 4284.695,
+      "high": 4300.6265,
+      "low": 4271.47,
+      "close": 4289.435,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T16:00:00Z",
+      "open": 4289.43,
+      "high": 4310.815,
+      "low": 4285.62,
+      "close": 4297.965,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-15T20:00:00Z",
+      "open": 4298.085,
+      "high": 4299.185,
+      "low": 4281.275,
+      "close": 4283.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T00:00:00Z",
+      "open": 4283.81,
+      "high": 4341.125,
+      "low": 4275.56,
+      "close": 4327.15,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T04:00:00Z",
+      "open": 4327.16,
+      "high": 4339.255,
+      "low": 4320.695,
+      "close": 4329.43,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T08:00:00Z",
+      "open": 4329.415,
+      "high": 4353.88,
+      "low": 4322.955,
+      "close": 4341.735,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T12:00:00Z",
+      "open": 4341.675,
+      "high": 4361.805,
+      "low": 4324.025,
+      "close": 4352.83,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T16:00:00Z",
+      "open": 4352.875,
+      "high": 4367.965,
+      "low": 4235.26,
+      "close": 4272.53,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-16T20:00:00Z",
+      "open": 4272.59,
+      "high": 4276.225,
+      "low": 4257.065,
+      "close": 4271.805,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T00:00:00Z",
+      "open": 4271.69,
+      "high": 4318.42,
+      "low": 4266.42,
+      "close": 4296.24,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T04:00:00Z",
+      "open": 4296.18,
+      "high": 4335.51,
+      "low": 4285.49,
+      "close": 4327.235,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T08:00:00Z",
+      "open": 4327.11,
+      "high": 4353.35,
+      "low": 4305.11,
+      "close": 4349.7,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T12:00:00Z",
+      "open": 4349.81,
+      "high": 4381.54,
+      "low": 4343.64,
+      "close": 4370.195,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T16:00:00Z",
+      "open": 4370.175,
+      "high": 4372.79,
+      "low": 4342.82,
+      "close": 4346.06,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-17T20:00:00Z",
+      "open": 4346.4,
+      "high": 4349.665,
+      "low": 4338.89,
+      "close": 4346.53,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T00:00:00Z",
+      "open": 4346.41,
+      "high": 4365.62,
+      "low": 4334.465,
+      "close": 4359.29,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T04:00:00Z",
+      "open": 4359.38,
+      "high": 4399.665,
+      "low": 4352.665,
+      "close": 4393.445,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T08:00:00Z",
+      "open": 4393.415,
+      "high": 4398.555,
+      "low": 4372.66,
+      "close": 4381.52,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T12:00:00Z",
+      "open": 4381.665,
+      "high": 4382.96,
+      "low": 4342.74,
+      "close": 4356.69,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T16:00:00Z",
+      "open": 4356.735,
+      "high": 4397.36,
+      "low": 4354.77,
+      "close": 4376.785,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-18T20:00:00Z",
+      "open": 4376.705,
+      "high": 4383.795,
+      "low": 4375.6775,
+      "close": 4377.36,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-20T20:00:00Z",
+      "open": 4377.36,
+      "high": 4382.29,
+      "low": 4368.8,
+      "close": 4372.72,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T00:00:00Z",
+      "open": 4372.66,
+      "high": 4383.56,
+      "low": 4357.91,
+      "close": 4359.22,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T04:00:00Z",
+      "open": 4359.11,
+      "high": 4365.49,
+      "low": 4341.895,
+      "close": 4344.295,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T08:00:00Z",
+      "open": 4343.995,
+      "high": 4371.11,
+      "low": 4340.03,
+      "close": 4369.215,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T12:00:00Z",
+      "open": 4369.305,
+      "high": 4374.995,
+      "low": 4322.615,
+      "close": 4348.145,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T16:00:00Z",
+      "open": 4348.15,
+      "high": 4357.155,
+      "low": 4337.545,
+      "close": 4345.03,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-21T20:00:00Z",
+      "open": 4345.1,
+      "high": 4370.671,
+      "low": 4339.29,
+      "close": 4368.666,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T00:00:00Z",
+      "open": 4368.7435,
+      "high": 4376.0825,
+      "low": 4339.635,
+      "close": 4341.75,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T04:00:00Z",
+      "open": 4341.795,
+      "high": 4347.47,
+      "low": 4299.655,
+      "close": 4301.245,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T08:00:00Z",
+      "open": 4301.33,
+      "high": 4338.165,
+      "low": 4291.585,
+      "close": 4322.87,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T12:00:00Z",
+      "open": 4322.98,
+      "high": 4343.975,
+      "low": 4315.085,
+      "close": 4331.28,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T16:00:00Z",
+      "open": 4331.25,
+      "high": 4371.3,
+      "low": 4322.55,
+      "close": 4364.065,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-22T20:00:00Z",
+      "open": 4364.115,
+      "high": 4365.755,
+      "low": 4353.375,
+      "close": 4364.06,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T00:00:00Z",
+      "open": 4363.85,
+      "high": 4369.58,
+      "low": 4333.37,
+      "close": 4342.83,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T04:00:00Z",
+      "open": 4342.95,
+      "high": 4347.38,
+      "low": 4319.035,
+      "close": 4319.605,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T08:00:00Z",
+      "open": 4319.57,
+      "high": 4322.785,
+      "low": 4294.655,
+      "close": 4309.68,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T12:00:00Z",
+      "open": 4309.6,
+      "high": 4319.195,
+      "low": 4277.6,
+      "close": 4282.36,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T16:00:00Z",
+      "open": 4282.275,
+      "high": 4295.02,
+      "low": 4274.565,
+      "close": 4284.225,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-23T20:00:00Z",
+      "open": 4284.3,
+      "high": 4294.605,
+      "low": 4282.63,
+      "close": 4288.695,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T00:00:00Z",
+      "open": 4288.585,
+      "high": 4303.325,
+      "low": 4273.515,
+      "close": 4285.04,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T04:00:00Z",
+      "open": 4285.07,
+      "high": 4296.455,
+      "low": 4274.295,
+      "close": 4278.78,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T08:00:00Z",
+      "open": 4278.61,
+      "high": 4285.695,
+      "low": 4244.265,
+      "close": 4266.01,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T12:00:00Z",
+      "open": 4265.975,
+      "high": 4285.08,
+      "low": 4244.8,
+      "close": 4256.755,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T16:00:00Z",
+      "open": 4256.77,
+      "high": 4288.705,
+      "low": 4252.67,
+      "close": 4274.04,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-24T20:00:00Z",
+      "open": 4274.155,
+      "high": 4277.265,
+      "low": 4264.485,
+      "close": 4264.96,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-25T00:00:00Z",
+      "open": 4265.1,
+      "high": 4295.845,
+      "low": 4264.29,
+      "close": 4270.15,
+      "source": "Dukascopy bid/ask midpoint"
+    },
+    {
+      "openTime": "2026-09-25T04:00:00Z",
+      "open": 4270.04,
+      "high": 4281.92,
+      "low": 4256.34,
+      "close": 4279.8,
+      "source": "Dukascopy bid/ask midpoint"
+    },
     {
       "openTime": "2026-09-25T08:00:00Z",
       "open": 4279.715,
