@@ -70,6 +70,22 @@ def run_breakout(payload: dict) -> dict:
     losses = [t for t in closed if t["pnl"] < 0]
     gross_win = sum(t["pnl"] for t in wins)
     gross_loss = abs(sum(t["pnl"] for t in losses))
+
+    def summarize(group):
+        group_wins = [t for t in group if t["pnl"] > 0]
+        group_losses = [t for t in group if t["pnl"] < 0]
+        gw = sum(t["pnl"] for t in group_wins)
+        gl = abs(sum(t["pnl"] for t in group_losses))
+        return {
+            "closed_trades": len(group),
+            "win_rate": round(len(group_wins) / len(group), 4) if group else None,
+            "profit_factor": round(gw / gl, 4) if gl else (None if not gw else "infinite"),
+            "net_pnl": round(sum(t["pnl"] for t in group), 2),
+            "expectancy_r": round(sum(t["r"] for t in group) / len(group), 4) if group else None,
+        }
+
+    in_sample = summarize([t for t in closed if t["split"] == "in_sample"])
+    out_of_sample = summarize([t for t in closed if t["split"] == "out_of_sample"])
     metrics = {
         "total_trades": len(trades), "closed_trades": len(closed),
         "win_rate": round(len(wins)/len(closed), 4) if closed else None,
