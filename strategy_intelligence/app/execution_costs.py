@@ -43,7 +43,12 @@ def validate_execution_costs(config):
         return False
     if not str(config.get("source", "")).strip() or not str(config.get("as_of", "")).strip():
         return False
-    if _stamp(config.get("as_of")) is None:
+    as_of = _stamp(config.get("as_of"))
+    if as_of is None:
+        return False
+    max_age = config.get("max_age_seconds")
+    if (not isinstance(max_age, (int, float)) or isinstance(max_age, bool)
+            or not isfinite(max_age) or max_age <= 0):
         return False
     observations = config.get("observations")
     if observations is not None:
@@ -51,10 +56,6 @@ def validate_execution_costs(config):
             return False
         stamps = []
         as_of = _stamp(config.get("as_of"))
-        max_age = config.get("max_age_seconds")
-        if (not isinstance(max_age, (int, float)) or isinstance(max_age, bool)
-                or not isfinite(max_age) or max_age <= 0):
-            return False
         for observation in observations:
             stamp = _stamp(observation.get("timestamp")) if isinstance(observation, dict) else None
             if stamp is None or not _valid_cost_values(observation):
@@ -68,9 +69,18 @@ def validate_execution_costs(config):
     return _valid_cost_values(config)
 
 
-def _cost_observation(config, fill_time):
+def _cost_observation(config, fill_time, require_time=False):
     observations = config.get("observations")
     if observations is None:
+        if not require_time and fill_time is None:
+            return config
+        stamp = _stamp(fill_time)
+        as_of = _stamp(config.get("as_of"))
+        if stamp is None or as_of is None:
+            return None
+        age = (stamp - as_of).total_seconds()
+        if age < 0 or age > config.get("max_age_seconds", 0):
+            return None
         return config
     stamp = _stamp(fill_time)
     if stamp is None:
@@ -105,8 +115,8 @@ def calculate_execution_pnl(entry, exit_price, side, sizing, fee_bps, slippage_b
     if not validate_execution_costs(config):
         return _fallback(entry, exit_price, side, sizing, fee_bps, slippage_bps,
                          "Provider-sourced execution costs or provenance are incomplete.")
-    entry_costs = _cost_observation(config, entry_time)
-    exit_costs = _cost_observation(config, exit_time)
+    entry_costs = _cost_observation(config, entry_time, require_time=market is not None)
+    exit_costs = _cost_observation(config, exit_time, require_time=market is not None)
     if entry_costs is None or exit_costs is None:
         return _fallback(entry, exit_price, side, sizing, fee_bps, slippage_bps,
                          "No sufficiently recent provider cost observation covers entry and exit timestamps.")
