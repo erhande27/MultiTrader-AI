@@ -15,6 +15,10 @@ def rank_backtests(rows):
         metrics_value = row["metrics"]
         metrics = json.loads(metrics_value) if isinstance(metrics_value, str) else metrics_value
         evaluation = evaluate_metrics(metrics)
+        market_readiness = metrics.get("market_data_validation") or {"ready": False, "missing": ["market_context_not_recorded"]}
+        if not market_readiness.get("ready"):
+            evaluation["status"] = "manual_review"
+            evaluation["reasons"].append("Market-specific instrument and cost context is incomplete.")
         oos = metrics.get("out_of_sample") or {}
         ranked.append({
             "backtest_id": row["id"],
@@ -27,6 +31,8 @@ def rank_backtests(rows):
             "closed_trades": metrics.get("closed_trades", 0),
             "out_of_sample": oos,
             "max_drawdown_pct": metrics.get("max_drawdown_pct"),
+            "market_data_ready": bool(market_readiness.get("ready")),
+            "market_data_missing": market_readiness.get("missing", []),
             "reasons": evaluation["reasons"],
         })
 
