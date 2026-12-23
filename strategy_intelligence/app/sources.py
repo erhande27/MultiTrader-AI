@@ -3,7 +3,8 @@
 Adapters must be implemented against an approved API, licensed feed, or user-provided
 export. This module deliberately performs no network access and has no TikTok scraper.
 """
-from dataclasses import dataclass\nfrom itertools import islice
+from dataclasses import dataclass
+from itertools import islice
 from typing import Iterable, Protocol
 from .schemas import SourceIn
 
