@@ -29,13 +29,13 @@ def test_conflicting_directions_are_reported_as_both():
     assert extract("XAUUSD buy then sell")["direction"] == "both"
 
 
-def test_strategy_family_classification_marks_unsupported_families():
+def test_strategy_family_classification_marks_supported_prototypes():
     trend = extract("EURUSD 1h trend following strategy using EMA and MACD.")
     mean_reversion = extract("Bitcoin mean reversion with RSI.")
     assert "trend_following" in trend["strategy_families"]
-    assert trend["backtest_support"] == "not_yet_supported"
+    assert trend["backtest_support"] == "prototype_available"
     assert "mean_reversion" in mean_reversion["strategy_families"]
-    assert mean_reversion["backtest_support"] == "not_yet_supported"
+    assert mean_reversion["backtest_support"] == "prototype_available"
 
 def test_breakout_family_is_explicitly_supported_by_prototype():
     result = extract("XAUUSD 4h breakout using ATR stop loss.")
