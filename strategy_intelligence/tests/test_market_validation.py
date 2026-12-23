@@ -13,14 +13,14 @@ def test_futures_require_contract_specification_and_roll_method():
 def test_crypto_perpetual_requires_funding_series():
     result = assess_market_context("crypto", {
         "venue": "demo", "market_type": "perpetual", "quote_currency": "USDT",
-        "contract_multiplier": 1, "quote_to_account_rate": 1
+        "contract_multiplier": 1, "quote_to_account_rate": 1, "quantity_step": 0.001, "minimum_quantity": 0.001
     })
     assert "funding_rate_series" in result["missing"]
 
 def test_complete_fx_context_passes_readiness_check():
     result = assess_market_context("forex", {
         "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
-        "contract_multiplier": 100000, "quote_to_account_rate": 1
+        "contract_multiplier": 100000, "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01
     })
     assert result["ready"] is True
 
