@@ -1,5 +1,5 @@
 from app.execution_costs import calculate_execution_pnl, validate_execution_costs
-from app.position_sizing import build_sizing
+from app.position_sizing import build_sizing, calculate_trade_pnl
 
 def config():
     return {
@@ -17,10 +17,10 @@ def test_provider_execution_costs_are_applied_to_both_fills():
         "quantity_step": 1, "minimum_quantity": 1,
     })
     pnl, detail = calculate_execution_pnl(100, 102, 1, sizing, 5, 2, {"execution_costs": config()})
-    # Notional = 202; per-fill cost = 2 bps half-spread + 1 + 1.5 + 0.5 = 5 bps.
+    # Notional = 202; per-fill cost = 1 bp half-spread + 1 + 1.5 + 0.5 = 4 bps.
     assert round(detail["cost"], 4) == round(202 * sizing["quantity"] * 0.0004, 4)
     assert round(pnl, 4) == round(2 * sizing["quantity"] - detail["cost"], 4)
-    assert detail["model"] == "provider_supplied_two_sided"
+    assert detail["model"] == "provider_supplied_static_two_sided"
 
 def test_missing_provenance_falls_back_and_warns():
     assert not validate_execution_costs({**config(), "source": ""})
@@ -57,7 +57,8 @@ def test_historical_cost_schedule_uses_distinct_entry_and_exit_observations():
     assert round(detail["exit_cost"], 4) == 3.06
     assert round(detail["cost"], 4) == 4.56
     assert detail["model"] == "provider_supplied_historical_two_sided"
-    assert round(pnl, 4) == round(100 * sizing["quantity"] - 4.56, 4)
+    gross = calculate_trade_pnl(100, 102, 1, sizing, 0, 0)
+    assert round(pnl, 4) == round(gross - 4.56, 4)
 
 
 def test_historical_cost_schedule_rejects_stale_observation():
