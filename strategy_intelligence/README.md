@@ -233,3 +233,20 @@ When supplied in `market_context`, holding cashflows are included in backtest Pn
 - Gold: optional timestamped side-specific financing cash per quantity unit.
 
 All rates and cash amounts must come from the selected venue/data provider. The engine does not infer carry from OHLC candles. Invalid or missing event values are skipped with per-trade warnings; the market readiness validator requires non-empty event data when the selected context says those cashflows are required. These additions do not complete the broader venue simulation: `simulation_complete` remains false until spread, commission, market impact, margin, lifecycle and liquidity models are independently verified.
+
+
+### Provider-sourced execution costs (v1.1)
+Both backtest endpoints accept a `market_context.execution_costs` object with:
+```json
+{
+  "spread_bps": 1.2,
+  "commission_bps": 0.5,
+  "slippage_bps": 0.8,
+  "market_impact_bps": 0.2,
+  "source": "broker or venue fee schedule identifier",
+  "as_of": "2026-12-23T00:00:00Z"
+}
+```
+The simulator applies half-spread plus commission, slippage, and provider-supplied market-impact estimate on each fill. Per-trade responses disclose the applied model, cost, source, and timestamp. The values must come from the relevant instrument/venue and historical period; the system does not invent them from OHLCV. If provenance is absent, the legacy request-level fee/slippage assumptions are used with a warning and the market readiness gate remains blocked.
+
+This is a more explicit cost model, not proof of execution realism. The following still prevent `simulation_complete=true`: historical variable spread and fee schedules, volume participation/partial fills, order-book depth and queue position, margin and liquidation engine, short-borrow/locate rules, exchange expiry/settlement and roll fills, corporate-action completeness, and tick-level path reconstruction. These require licensed/provider data and venue rule specifications. Do not interpret any backtest as deployable or profitable while these gates remain open.
