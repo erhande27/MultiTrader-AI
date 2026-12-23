@@ -1,4 +1,4 @@
-name: BiQuote XAUUSD H4 Auto Demo Trader
+name: BiQuote XAUUSD M15 Auto Demo Trader
 
 on:
   push:
@@ -10,6 +10,8 @@ on:
       - "biquote_h4_eval.py"
       - "biquote_collect_h4.py"
   workflow_dispatch:
+  repository_dispatch:
+    types: [biquote-monitor]  # 5 dakikada bir gelen dis tetikleyici
   schedule:
     - cron: "*/15 * * * 1-5"
 
@@ -33,24 +35,20 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Evaluate full H4 out-of-sample history (paper-only)
-        run: python biquote_h4_eval.py
       - name: Run strategy-driven BiQuote DEMO trader
         env:
           BIQUOTE_DEMO_KEY: ${{ secrets.BIQUOTE_DEMO_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python biquote_h4_demo_trader.py
-      - name: Persist accumulated H4 candles
+      - name: Persist trader state
         if: always()
         run: |
+          test -f data/biquote_hull_last.json || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/biquote_xauusd_h4.json
-          if [ -f data/biquote_hull_last.json ]; then git add data/biquote_hull_last.json; fi
-          if git diff --cached --quiet; then
-            echo "No H4 history changes."
-          else
-            git commit -m "Persist BiQuote H4 demo trader history"
-            git push origin HEAD:feature/biquote-h4-auto-demo
-          fi
+          git add data/biquote_hull_last.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Persist BiQuote M15 demo trader state"
+          git pull --rebase origin feature/biquote-h4-auto-demo
+          git push origin HEAD:feature/biquote-h4-auto-demo
