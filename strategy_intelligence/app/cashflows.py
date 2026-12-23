@@ -5,6 +5,7 @@ dividend, or roll rates from OHLC candles.
 """
 from datetime import date, datetime
 from math import isfinite
+from .fx_broker_data import validate_fx_rollover_context
 
 def _parse(value):
     if isinstance(value, datetime):
@@ -87,8 +88,13 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
         elif policy != "adjusted_total_return":
             result["warnings"].append("dividend_policy must be cashflow or adjusted_total_return")
     elif market == "forex":
-        for event in context.get("rollover_events") or []:
-            add_unit_event(event, "timestamp")
+        rollover_events = context.get("rollover_events") or []
+        if rollover_events or context.get("rollover_required") is True:
+            if not validate_fx_rollover_context(context):
+                result["warnings"].append("broker-authorized dated FX rollover events are required; rollover cashflows skipped")
+                return result
+            for event in rollover_events:
+                add_unit_event(event, "timestamp")
     elif market == "futures":
         for event in context.get("roll_events") or []:
             add_unit_event(event, "timestamp")
