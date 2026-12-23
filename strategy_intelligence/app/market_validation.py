@@ -4,6 +4,7 @@ A ready context supplies the contract multiplier, quote-to-account conversion,
 and venue quantity increments required by the contract-aware sizing model.
 """
 import math
+from .execution_costs import validate_execution_costs
 PROFILES = {
     "gold": {
         "label": "Gold",
@@ -72,17 +73,8 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         required.append("financing_events")
     missing = []
     execution = context.get("execution_costs")
-    if isinstance(execution, dict):
-        for field in ("spread_bps", "commission_bps", "slippage_bps", "market_impact_bps"):
-            value = execution.get(field)
-            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
-                missing.append(f"execution_costs.{field}")
-        if not str(execution.get("source", "")).strip():
-            missing.append("execution_costs.source")
-        if not str(execution.get("as_of", "")).strip():
-            missing.append("execution_costs.as_of")
-    else:
-        missing.append("execution_costs")
+    if not validate_execution_costs(execution):
+        missing.append("execution_costs (valid provider provenance and static values or chronological historical observations)")
     numeric_positive = {
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity",
