@@ -88,3 +88,17 @@ No provider credentials or platform-specific connector is bundled. A production 
 
 ### Direction control
 The `POST /backtests/breakout` request accepts `direction: "long"`, `"short"`, or `"both"` (default: `"long"`). Two-sided mode holds at most one position at a time and selects the first qualifying signal in the configured order. Short-side simulation is still a simplified research model and must not be treated as a live execution specification.
+
+
+## Scheduled Telegram research reports
+Daily Telegram summaries are opt-in and disabled by default. When the app starts, the scheduler is created only if all three settings are present:
+- `GTSI_TELEGRAM_ENABLED=true`
+- `GTSI_TELEGRAM_BOT_TOKEN=[your bot token]`
+- `GTSI_TELEGRAM_CHAT_ID=[destination chat id]`
+
+Optional schedule settings:
+- `GTSI_REPORT_TIMEZONE=Europe/Istanbul`
+- `GTSI_REPORT_HOUR=9`
+- `GTSI_REPORT_MINUTE=0`
+
+Keep the bot token in the host's secret environment configuration; never commit it to GitHub or paste it into source files. The report contains aggregate research counts and the top three backtest evidence rows only. It does not send orders or trade signals. No report is sent until the enable flag and both credentials are configured. Automated source collection is not activated because no provider API/authorization credentials have been configured yet.
