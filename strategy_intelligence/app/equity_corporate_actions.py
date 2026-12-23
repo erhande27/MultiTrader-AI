@@ -52,7 +52,7 @@ def validate_equity_dividend_context(context):
         previous = event_date
         if event.get("source") != provider or event.get("currency") != quote_currency:
             return False
-        if not _positive(event.get("amount_per_share"), allow_zero=True):
+        if not _positive(event.get("amount_per_share")):
             return False
     return True
 
@@ -106,7 +106,7 @@ def validate_equity_corporate_action_context(context):
         if kind == "merger":
             if not isinstance(event.get("successor_symbol"), str) or not event["successor_symbol"].strip():
                 return False
-            if not (_positive(event.get("cash_consideration_per_share"), allow_zero=True)
+            if not (_positive(event.get("cash_consideration_per_share"))
                     or _positive(event.get("stock_exchange_ratio"))):
                 return False
         if kind == "spinoff":
@@ -123,6 +123,8 @@ def validate_equity_corporate_action_context(context):
                 return False
             amount = event.get("cash_consideration_per_share")
             if not _positive(amount, allow_zero=True):
+                return False
+            if outcome == "cash_settlement" and amount <= 0:
                 return False
             if outcome == "worthless" and amount != 0:
                 return False
