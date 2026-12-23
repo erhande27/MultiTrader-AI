@@ -78,7 +78,7 @@ def test_cash_dividends_require_source_currency_and_authorization():
         "symbol": "ABC", "amount_per_share": 0.5, "currency": "USD", "source": "TestData",
     })
     context["dividend_events"] = [{
-        "ex_date": "2026-07-01", "amount_per_share": 0.5,
+        "ex_date": "2026-07-01", "symbol": "ABC", "amount_per_share": 0.5,
         "currency": "USD", "source": "TestData",
     }]
     assert validate_equity_dividend_context(context) is True
