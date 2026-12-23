@@ -20,7 +20,9 @@ def test_crypto_perpetual_requires_funding_series():
 def test_complete_fx_context_passes_readiness_check():
     result = assess_market_context("forex", {
         "base_currency": "EUR", "account_currency": "USD", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
-        "contract_multiplier": 100000, "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01
+        "contract_multiplier": 100000, "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01,
+        "execution_costs": {"spread_bps": 1.2, "commission_bps": 0.5, "slippage_bps": 0.8,
+                            "market_impact_bps": 0.2, "source": "broker schedule", "as_of": "2026-12-23"}
     })
     assert result["ready"] is True
 
