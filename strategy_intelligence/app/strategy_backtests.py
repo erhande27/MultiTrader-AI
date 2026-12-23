@@ -64,6 +64,13 @@ def run_strategy_backtest(payload: dict) -> dict:
     elif family == "mean_reversion":
         rsi = _rsi(closes, payload["rsi_period"])
         warmup = max(payload["rsi_period"] + 1, payload["atr_period"] + 1)
+    elif family == "momentum":
+        momentum = [None] * len(closes)
+        period = payload["momentum_period"]
+        for index in range(period, len(closes)):
+            base = closes[index - period]
+            momentum[index] = ((closes[index] / base) - 1) * 100 if base else None
+        warmup = max(period + 1, payload["atr_period"] + 1)
     else:
         raise ValueError("Unsupported strategy family.")
 
@@ -100,13 +107,21 @@ def run_strategy_backtest(payload: dict) -> dict:
             long_signal = fast[i] is not None and fast[i - 1] is not None and fast[i] > slow[i] and fast[i - 1] <= slow[i - 1]
             short_signal = fast[i] is not None and fast[i - 1] is not None and fast[i] < slow[i] and fast[i - 1] >= slow[i - 1]
             exit_long, exit_short = short_signal, long_signal
-        else:
+        elif family == "mean_reversion":
             current_rsi = rsi[i]
             if current_rsi is not None:
                 long_signal = current_rsi <= payload["oversold"]
                 short_signal = current_rsi >= payload["overbought"]
                 exit_long = current_rsi >= 50
                 exit_short = current_rsi <= 50
+        else:
+            current_momentum = momentum[i]
+            if current_momentum is not None:
+                threshold = payload["momentum_threshold_pct"]
+                long_signal = current_momentum >= threshold
+                short_signal = current_momentum <= -threshold
+                exit_long = current_momentum <= 0
+                exit_short = current_momentum >= 0
 
         if pos:
             if pos["side"] == 1:
