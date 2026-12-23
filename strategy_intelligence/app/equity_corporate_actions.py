@@ -72,6 +72,10 @@ def validate_equity_corporate_action_context(context):
         return False
     if context.get("delisted_universe_covered") is not True:
         return False
+    if not isinstance(context.get("delisted_universe_reference"), str) or not context["delisted_universe_reference"].strip():
+        return False
+    if _date(context.get("universe_as_of")) is None:
+        return False
     if context.get("adjusted_for_splits") is not True:
         return False
     if context.get("split_adjustment_method") not in ("provider_adjusted", "event_adjusted"):
@@ -138,13 +142,16 @@ def validate_equity_corporate_action_context(context):
 def normalize_equity_corporate_actions(events, provider, symbol, authorization,
                                        coverage_complete, delisted_universe_covered,
                                        split_adjustment_method, split_adjustment_reference,
-                                       quote_currency, dividend_policy="adjusted_total_return"):
+                                       quote_currency, dividend_policy="adjusted_total_return",
+                                       delisted_universe_reference=None, universe_as_of=None):
     """Normalize dated actions; it does not adjust price bars or invent delisting outcomes."""
     context = {
         "corporate_action_provider": provider,
         "corporate_action_authorization": authorization,
         "corporate_action_coverage_complete": coverage_complete,
         "delisted_universe_covered": delisted_universe_covered,
+        "delisted_universe_reference": delisted_universe_reference,
+        "universe_as_of": universe_as_of,
         "adjusted_for_splits": True,
         "split_adjustment_method": split_adjustment_method,
         "split_adjustment_reference": split_adjustment_reference,
