@@ -168,3 +168,28 @@ def test_crypto_perpetual_requires_authorized_funding_mark_index_and_liquidation
     assert assess_market_context("crypto", context)["ready"] is True
     context["funding_authorization"] = {}
     assert assess_market_context("crypto", context)["ready"] is False
+
+
+
+def test_equity_readiness_requires_authorized_corporate_actions_and_delisted_coverage():
+    from app.equity_corporate_actions import normalize_equity_corporate_actions
+    corporate = normalize_equity_corporate_actions(
+        [{"event_type": "split", "effective_date": "2026-06-01", "symbol": "ABC",
+          "split_ratio": 2.0, "source": "TestData"}],
+        "TestData", "ABC",
+        {"status": "approved", "authorization_reference": "written-provider-permission"},
+        True, True, "event_adjusted", "split-pipeline-v1", "USD",
+    )
+    context = {
+        "exchange": "NASDAQ", "account_currency": "USD", "contract_multiplier": 1,
+        "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1,
+        "dividend_policy": "adjusted_total_return",
+        "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
+                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23"},
+        **corporate,
+    }
+    assert assess_market_context("equities", context)["ready"] is True
+    context["delisted_universe_covered"] = False
+    result = assess_market_context("equities", context)
+    assert result["ready"] is False
+    assert any("corporate_action_provenance" in item for item in result["missing"])
