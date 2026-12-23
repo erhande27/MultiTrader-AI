@@ -22,7 +22,7 @@ def payload(family):
     return {
         "strategy_family": family, "market": "gold", "symbol": "XAUUSD",
         "timeframe": "1h", "direction": "both", "market_context": {
-            "instrument_type": "spot", "quote_currency": "USD", "tick_size": 0.01,
+            "instrument_type": "spot", "quote_currency": "USD", "account_currency": "USD", "tick_size": 0.01,
             "contract_multiplier": 1, "quote_to_account_rate": 1,
             "quantity_step": 0.01, "minimum_quantity": 0.01,
         },
