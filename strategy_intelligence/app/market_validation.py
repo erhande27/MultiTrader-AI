@@ -87,7 +87,10 @@ SIMULATION_REQUIREMENTS = {
 }
 
 def validation_profiles():
-    return PROFILES
+    return {
+        market: {**profile, "simulation_requirements": SIMULATION_REQUIREMENTS[market]}
+        for market, profile in PROFILES.items()
+    }
 
 def assess_market_context(market: str, context: dict | None = None) -> dict:
     if market not in PROFILES:
