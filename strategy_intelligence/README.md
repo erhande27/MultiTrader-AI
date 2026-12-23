@@ -318,3 +318,8 @@ Official references:
 - Kraken OHLC endpoint and 720-candle limit: https://docs.kraken.com/api-reference/market-data/get-ohlc-data
 - Kraken API terms / prior permission note for non-personal commercial data use: https://docs-legacy.kraken.com/api/docs/guides/global-intro/
 - Kraken downloadable full OHLCVT history (coverage and caveats): https://support.kraken.com/in/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-volume-trades-data
+
+
+## No-key provider coverage endpoint
+
+`GET /market-data/catalog` reports the actual integrated no-key source coverage for all five market families. Current state: Frankfurter supplies reference rates only (not forex OHLCV); Kraken supplies opt-in Kraken spot OHLC only (not historical execution costs); gold, equities and futures have no integrated no-key OHLCV source in this module. The endpoint explicitly reports `global_simulation_complete=false`. This catalogue is the source-of-truth for the current connector coverage and does not infer coverage from generic asset availability.
