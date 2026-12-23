@@ -27,3 +27,19 @@ def test_backtest_returns_metrics_and_no_fake_win_rate():
 
 def test_unknown_market_is_not_guessed():
     assert extract("I use RSI and MACD for entries")["market"] == "unknown"
+
+
+def test_short_breakout_generates_short_side_trades():
+    bars = []
+    price = 200.0
+    for i in range(160):
+        price -= 1.0
+        bars.append({"timestamp": str(i), "open": price+0.1, "high": price+0.5,
+                     "low": price-0.5, "close": price, "volume": 100})
+    payload = {"bars": bars, "lookback": 10, "atr_period": 5, "stop_atr": 2.0,
+               "reward_risk": 2.0, "fee_bps": 1.0, "slippage_bps": 1.0,
+               "initial_equity": 10000.0, "risk_fraction": 0.005, "direction": "short"}
+    result = run_breakout(payload)
+    assert result["metrics"]["direction"] == "short"
+    assert result["metrics"]["total_trades"] > 0
+    assert all(t["side"] == "short" for t in result["trades"])
