@@ -356,3 +356,12 @@ Official references:
 - OANDA instrument financing schema: https://developer.oanda.com/rest-live-v20/primitives-df/
 - OANDA API licence (internal use / data restrictions): https://legal.oanda.com/?code=api_license_agreement_oap&language=en
 - OANDA financing methodology and historical rates: https://www.oanda.com/us-en/trading/financing-fees/
+
+
+## Crypto spot, perpetual and dated-futures separation (v1.0)
+
+Crypto market context now distinguishes exactly three market types: spot, perpetual and dated_future. The Kraken public OHLC adapter is explicitly labelled venue=Kraken and market_type=spot; it cannot be treated as a perpetual or dated-futures feed. The catalogue reports spot as the only integrated crypto market type and marks perpetual and dated futures unsupported.
+
+Perpetual funding cashflows now require venue/instrument identity, explicit source authorization, a funding interval, chronological funding events with both mark and index prices, and liquidation rules (margin mode, initial/maintenance margin, liquidation fee and maximum leverage). Missing or unauthorized evidence causes funding cashflows to be skipped and the market readiness gate to fail. Spot profiles reject derivative funding/liquidation fields. Dated futures require an expiry, settlement method and margin rules; continuous contracts additionally require roll events.
+
+No perpetual or dated-futures price/funding feed is connected. Kraken Spot remains opt-in, capped-history, and not backtest- or execution-cost-eligible; no derivatives data is inferred from spot OHLC. This separation prevents a spot price history from being misrepresented as a perpetual/futures simulation.
