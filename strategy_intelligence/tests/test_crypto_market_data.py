@@ -1,6 +1,6 @@
 import pytest
 
-from app.crypto_market_data import validate_crypto_funding_context, validate_crypto_market_context
+from app.crypto_market_data import normalize_crypto_funding_events, validate_crypto_funding_context, validate_crypto_market_context
 
 
 AUTH = {"status": "approved", "authorization_reference": "written-venue-permission"}
@@ -60,3 +60,19 @@ def test_dated_future_requires_expiry_settlement_and_margin_rules():
 
 def test_unknown_crypto_market_type_is_rejected():
     assert validate_crypto_market_context({"market_type": "futures"}) is False
+
+
+
+def test_normalize_crypto_funding_events_requires_authorized_provider_records():
+    context = perpetual_context()
+    normalized = normalize_crypto_funding_events(
+        context["funding_rate_series"], context["venue"], context["instrument"],
+        context["funding_interval_seconds"], context["funding_authorization"],
+        context["liquidation_rules"],
+    )
+    assert validate_crypto_market_context(normalized) is True
+    with pytest.raises(ValueError, match="authorized perpetual funding"):
+        normalize_crypto_funding_events(
+            context["funding_rate_series"], context["venue"], context["instrument"],
+            context["funding_interval_seconds"], {}, context["liquidation_rules"],
+        )
