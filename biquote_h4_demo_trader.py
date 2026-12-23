@@ -1,11 +1,10 @@
-"""BiQuote XAUUSD H4 demo trader: HullMA(23)+RSI(14) (kurallar: hull.py). DEMO ONLY."""
+"""BiQuote XAUUSD 15 DAKIKALIK demo trader, long ve short: HullMA(23)+RSI(14) (kurallar: hull.py).
+DEMO ONLY. Dosya adi eski is akisi baglantisi icin korunuyor."""
 import json, math, os, time
 from decimal import Decimal, ROUND_DOWN
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
-from datetime import datetime
-from biquote_collect_h4 import DEFAULT_PATH, collect
-from biquote_h4_eval import load_candles
+from datetime import datetime, timezone
 import hull
 from pathlib import Path
 
@@ -13,7 +12,9 @@ BASE="https://biquote.io"
 KEY=os.getenv("BIQUOTE_DEMO_KEY","").strip()
 RISK=0.005
 MAX_MARGIN=0.20
-LAST_ENTRY=Path("data/biquote_hull_last.json")  # ayni sinyal mumundan ikinci emir yok
+SECONDS=900
+DAILY_LOSS=0.02  # gun basindan %2 kayipta yeni emir yok
+STATE=Path("data/biquote_hull_last.json")  # son islem mumu ve gun basi varligi
 
 def api(method,path,body=None,auth=True):
     h={"Accept":"application/json"}; data=None
@@ -40,6 +41,20 @@ def notify(msg):
 def floor_step(v,step):
     d=Decimal(str(step)); return float((Decimal(str(v))/d).to_integral_value(rounding=ROUND_DOWN)*d)
 
+def candles_from(payload, now):
+    """Yalnizca kapanmis 15 dk mumlar, eskiden yeniye."""
+    rows={}
+    for bar in payload.get("bars", []):
+        t=datetime.fromisoformat(bar["openTime"].replace("Z","+00:00")).timestamp()
+        o,h,l,c=(float(bar[k]) for k in ("open","high","low","close"))
+        if bar.get("isOpen") is True or t+SECONDS>now or not (0<l<=min(o,c) and h>=max(o,c)): continue
+        if h==l: continue  # piyasa kapaliyken uretilen duz mumlar
+        rows[int(t)]=(int(t),o,h,l,c)
+    return [rows[t] for t in sorted(rows)]
+
+def fetch_candles():
+    return candles_from(api("GET","/api/XAUUSD/ohlc?interval=15m&limit=192",auth=False), time.time())
+
 def normalize_positions(payload):
     """BiQuote may return the open positions as a bare list or wrapped object."""
     if isinstance(payload, list):
@@ -54,22 +69,19 @@ def normalize_positions(payload):
 
 def main():
     if not KEY: raise SystemExit("BIQUOTE_DEMO_KEY missing; no orders sent.")
-    n=collect(DEFAULT_PATH)
-    candles=load_candles(DEFAULT_PATH)
-    if len(candles)<220: raise SystemExit(f"STRATEGY GATE CLOSED: {len(candles)}/220 H4 bars; no orders.")
-    last=candles[-1]; age=time.time()-(last[0]+14400)
-    if age<0 or age>43200: raise SystemExit(f"Latest closed H4 candle stale ({age:.0f}s); no order.")
+    candles=fetch_candles()
+    if len(candles)<100: print(f"Yetersiz 15 dk mum ({len(candles)}); emir yok."); return
+    last=candles[-1]; age=time.time()-(last[0]+SECONDS)
     sig=hull.analyze(candles); action=sig["action"]
-    if age>=14400: action="HOLD"  # yalnizca yeni kapanan sinyal mumu
-    if action=="SELL": action="HOLD"  # short kapali (yalnizca long)
+    if age>=SECONDS: action="HOLD"  # yalnizca yeni kapanan sinyal mumu (piyasa kapaliysa da)
     q=api("GET","/api/XAUUSD",auth=False)
     bid,ask=float(q["bid"]),float(q["ask"])
     ts=q.get("timestamp")
-    if q.get("stale") is True or ts is None or not (0<bid<ask): raise SystemExit("Quote invalid/stale; no order.")
+    if q.get("stale") is True or ts is None or not (0<bid<ask): print("Quote invalid/stale; no order."); return
     if isinstance(ts,str): ts=datetime.fromisoformat(ts.replace("Z","+00:00")).timestamp()
     else:
         ts=float(ts); ts=ts/1000 if ts>10_000_000_000 else ts
-    if abs(time.time()-ts)>180: raise SystemExit("Quote older than 180 seconds; no order.")
+    if abs(time.time()-ts)>180: print("Quote older than 180 seconds; no order."); return
     a0=api("GET","/api/demo/account"); acct=a0.get("account",a0)
     equity=float(acct["equity"]); free=float(acct.get("freeMargin",0))
     leverage=float(acct.get("leverage",0) or 0)
@@ -78,13 +90,18 @@ def main():
     p0=api("GET","/api/demo/positions"); positions=normalize_positions(p0)
     own=[p for p in positions if p.get("symbol")=="XAUUSD"]
     if len(own)>1: raise SystemExit("Multiple XAUUSD positions found; safety halt.")
-    print(f"DEMO ONLY | H4 bars={n} | signal={action} | ATR={sig['atr']:.4f} | bid={bid} ask={ask}")
+    print(f"DEMO ONLY | M15 bars={len(candles)} | signal={action} | ATR={sig['atr']:.4f} | bid={bid} ask={ask}")
     print(f"Balance={acct.get('balance')} Equity={equity:.2f} FreeMargin={free:.2f} Open={len(own)}")
     # Cikis yalnizca borsadaki stopLoss/takeProfit ile; ters sinyal pozisyon kapatmaz.
     if action not in ("BUY","SELL"): print("HOLD: no order."); return
     if own: print("Position already open; duplicate blocked."); return
-    if LAST_ENTRY.exists() and json.loads(LAST_ENTRY.read_text()).get("candle")==last[0]:
-        print("This signal candle was already traded; no order."); return
+    state=json.loads(STATE.read_text()) if STATE.exists() else {}
+    if state.get("candle")==last[0]: print("This signal candle was already traded; no order."); return
+    today=datetime.now(timezone.utc).date().isoformat()
+    if state.get("day")!=today:
+        state.update(day=today,day_equity=equity)
+        STATE.write_text(json.dumps(state))
+    if equity<=state["day_equity"]*(1-DAILY_LOSS): print("Daily loss limit reached; no new order."); return
     atr=float(sig["atr"])
     if not math.isfinite(atr) or atr<=0: raise SystemExit("ATR invalid; no order.")
     entry=ask if action=="BUY" else bid
@@ -118,13 +135,13 @@ def main():
     if est>budget*1.001: raise SystemExit("Risk cap exceeded; no order.")
     body={"symbol":"XAUUSD","side":action.lower(),"volume":vol,
           "stopLoss":round(stop,2),"takeProfit":round(target,2),
-          "comment":"MultiTrader H4 HullMA-RSI DEMO"}
+          "comment":"MultiTrader M15 HullMA-RSI DEMO"}
     result=api("POST","/api/demo/orders",body); pos=result.get("position")
     if not pos or pos.get("id") is None: raise SystemExit("No confirmed opened position in API response.")
     msg=(f"BiQuote DEMO OPEN {action} XAUUSD id={pos['id']} volume={vol} "
          f"entry={pos.get('openPrice')} SL={pos.get('stopLoss')} TP={pos.get('takeProfit')} "
-         f"planned risk~{est:.2f} USD | H4 HullMA+RSI")
-    LAST_ENTRY.write_text(json.dumps({"candle":last[0]}))
+         f"planned risk~{est:.2f} USD | M15 HullMA+RSI")
+    state["candle"]=last[0]; STATE.write_text(json.dumps(state))
     print(msg); notify(msg)
 
 if __name__=="__main__": main()
