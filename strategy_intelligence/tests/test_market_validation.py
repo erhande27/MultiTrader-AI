@@ -195,3 +195,29 @@ def test_equity_readiness_requires_authorized_corporate_actions_and_delisted_cov
     result = assess_market_context("equities", context)
     assert result["ready"] is False
     assert any("corporate_action_provenance" in item for item in result["missing"])
+
+
+
+def test_futures_single_contract_requires_authorized_lifecycle_and_margin_metadata():
+    from app.futures_contracts import normalize_futures_contract_context
+    contract = {
+        "root_symbol": "ES", "contract_symbol": "ESH27",
+        "contract_expiry": "2027-03-19", "first_notice_date": "2027-03-01",
+        "last_trade_date": "2027-03-19", "settlement_method": "cash",
+        "quote_currency": "USD", "tick_size": 0.25, "tick_value": 12.5,
+        "contract_multiplier": 50,
+        "margin_rules": {"initial_margin_rate": 0.1, "maintenance_margin_rate": 0.08},
+    }
+    context = normalize_futures_contract_context(
+        contract, "CME", "CME",
+        {"status": "approved", "authorization_reference": "exchange-spec-ref"},
+    )
+    context.update({
+        "account_currency": "USD", "quote_to_account_rate": 1,
+        "quantity_step": 1, "minimum_quantity": 1,
+        "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
+                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23"},
+    })
+    assert assess_market_context("futures", context)["ready"] is True
+    context["contract_spec_authorization"] = {}
+    assert assess_market_context("futures", context)["ready"] is False
