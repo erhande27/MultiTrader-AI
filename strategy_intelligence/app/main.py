@@ -211,7 +211,8 @@ def run_youtube_collection_now():
 @app.post("/backtests/strategy")
 def strategy_backtest(request: StrategyBacktestRequest):
     payload = request.model_dump()
-    result = run_strategy_backtest(payload)
+    result = run_breakout(payload) if request.strategy_family == "breakout" else run_strategy_backtest(payload)
+    result["metrics"]["strategy_family"] = request.strategy_family
     result["market_data_validation"] = assess_market_context(request.market, request.market_context)
     result["metrics"]["market_data_validation"] = result["market_data_validation"]
     result["evaluation"] = evaluate_metrics(result["metrics"])
