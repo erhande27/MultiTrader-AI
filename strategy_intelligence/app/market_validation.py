@@ -28,7 +28,10 @@ PROFILES = {
         "label": "Crypto",
         "required_context": ["venue", "market_type", "quote_currency", "account_currency", "contract_multiplier",
                              "quote_to_account_rate", "quantity_step", "minimum_quantity"],
-        "conditional_context": {\n            "market_type=perpetual": ["funding_rate_series", "funding_provider", "funding_authorization", "funding_interval_seconds", "liquidation_rules"],\n            "market_type=dated_future": ["expiry", "settlement_method", "margin_rules"],\n        },
+        "conditional_context": {
+            "market_type=perpetual": ["funding_rate_series", "funding_provider", "funding_authorization", "funding_interval_seconds", "liquidation_rules"],
+            "market_type=dated_future": ["expiry", "settlement_method", "margin_rules"],
+        },
         "known_risks": ["perpetual funding and venue-specific liquidation rules can dominate results",
                         "24/7 trading makes session assumptions venue-specific"],
     },
