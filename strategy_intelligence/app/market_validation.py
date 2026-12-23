@@ -1,10 +1,9 @@
 """Market-specific data readiness checks for research backtests.
 
-import math
-
 A ready context supplies the contract multiplier, quote-to-account conversion,
 and venue quantity increments required by the contract-aware sizing model.
 """
+import math
 PROFILES = {
     "gold": {
         "label": "Gold",
