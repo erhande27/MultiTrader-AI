@@ -19,6 +19,7 @@ from .sources import AdapterRegistry, CollectionQuery
 from .youtube_source import YouTubeDataApiAdapter
 from .collector import collect_youtube_daily
 from .reference_data import fetch_reference_rate
+from .kraken_data import fetch_kraken_ohlc
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="1.0.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -57,6 +58,23 @@ def reference_exchange_rate(base: str, quote: str, date: str | None = None):
         raise HTTPException(502, f"Reference-rate provider returned HTTP {exc.response.status_code}.")
     except httpx.HTTPError:
         raise HTTPException(502, "Could not reach the reference-rate provider.")
+
+@app.get("/market-data/kraken/ohlc")
+def kraken_public_ohlc(pair: str, interval: int = 60, since: int | None = None):
+    """Opt-in, keyless Kraken spot OHLC; never treated as execution-cost evidence."""
+    try:
+        return fetch_kraken_ohlc(pair, interval, since)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, f"Kraken public market-data endpoint returned HTTP {exc.response.status_code}.")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Could not reach Kraken public market-data endpoint.")
+
 
 @app.get("/discovery/catalog")
 def discovery_catalog(markets: str | None = None):
