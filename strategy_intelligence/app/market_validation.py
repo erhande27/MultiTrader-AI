@@ -55,7 +55,18 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         profile["conditional_context"].get(f"market_type={context.get('market_type')}", []),
     )
     required.extend(condition)
-    missing = [key for key in required if key not in context or context[key] in (None, "")]
+    numeric_positive = {"tick_size", "contract_multiplier", "pip_size", "lot_size"}
+    missing = []
+    for key in required:
+        value = context.get(key)
+        if key == "adjusted_for_splits":
+            if value is not True:
+                missing.append(key)
+        elif key in numeric_positive:
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+                missing.append(key)
+        elif value in (None, ""):
+            missing.append(key)
     return {
         "market": market,
         "ready": not missing,
