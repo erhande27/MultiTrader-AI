@@ -47,11 +47,20 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         ]
         all_oos_trades.extend(oos_trades)
         fold_metrics = _summarize(oos_trades)
+        fold_cost_coverage = bool(oos_trades) and all(
+            (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+            for trade in oos_trades
+        )
         fold_results.append({
             "fold": index + 1,
             "oos_start": bars[split_index]["timestamp"],
             "oos_end": bars[end_index - 1]["timestamp"],
             **fold_metrics,
+            "provider_cost_coverage_complete": fold_cost_coverage,
+            "execution_cost_fallback_trades": sum(
+                1 for trade in oos_trades
+                if (trade.get("execution_costs") or {}).get("model") == "legacy_bps_fallback"
+            ),
             "max_drawdown_pct_full_window": result["metrics"].get("max_drawdown_pct"),
             "open_end_positions_excluded": sum(1 for trade in result["trades"] if trade.get("open_at_end")),
         })
@@ -69,8 +78,19 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         "fold_count": folds,
         "fold_consistency_ratio": round(positive_folds / folds, 4),
         "validation_method": "expanding_window_non_overlapping_oos_fixed_parameters",
+        "provider_cost_coverage_complete": bool(all_oos_trades) and all(
+            (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+            for trade in all_oos_trades
+        ),
+        "execution_cost_fallback_trades": sum(
+            1 for trade in all_oos_trades
+            if (trade.get("execution_costs") or {}).get("model") == "legacy_bps_fallback"
+        ),
     }
     evaluation = evaluate_metrics(metrics)
+    if not metrics["provider_cost_coverage_complete"]:
+        evaluation["status"] = "manual_review"
+        evaluation["reasons"].append("One or more out-of-sample fills lack authorized, timestamp-covered provider execution-cost observations.")
     if positive_folds < max(1, (folds + 1) // 2):
         evaluation["status"] = "manual_review"
         evaluation["reasons"].append("Positive expectancy was not consistent across enough out-of-sample folds.")
