@@ -9,4 +9,6 @@ def test_store_source_persists_source_and_strategy(tmp_path, monkeypatch):
                     text="XAUUSD 4h buy breakout using RSI and ATR stop loss target 2R.")
     result = store_source(item)
     assert result["validation_status"] == "untested"
-    assert result["market"] == "gold"\n    assert "breakout" in result["strategy_families"]\n    assert result["backtest_support"] == "breakout_prototype"
+    assert result["market"] == "gold"
+    assert "breakout" in result["strategy_families"]
+    assert result["backtest_support"] == "breakout_prototype"
