@@ -88,6 +88,17 @@ def run_breakout(payload: dict) -> dict:
                     else:
                         skipped_below_minimum += 1
 
+        # Include open-position liquidation value in drawdown tracking at each bar close.
+        # A signal generated at bar i is not marked before its next-bar entry at i+1.
+        if pos and pos["entry_index"] <= i:
+            unrealized = calculate_trade_pnl(
+                pos["entry"], b["close"], pos["side"], pos,
+                payload["fee_bps"], payload["slippage_bps"],
+            )
+            marked_equity = equity + unrealized
+            peak = max(peak, marked_equity)
+            max_dd = max(max_dd, (peak - marked_equity) / peak if peak else 0)
+
     # Open positions are marked to last close but excluded from closed-trade statistics.
     if pos:
         close = bars[-1]["close"]
