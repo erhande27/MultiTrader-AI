@@ -47,7 +47,7 @@ async function refresh(){
   const [s,items,rank]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json())]);
   el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;
   const body=el('rows');body.replaceChildren();
-  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);return;}
+  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
   for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
   const ranked=el('rankingRows');ranked.replaceChildren();for(const x of rank.items||[]){const tr=document.createElement('tr');[x.rank,x.market,x.symbol,x.status,x.out_of_sample.profit_factor??'—',x.out_of_sample.closed_trades??0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});ranked.append(tr);}if(!ranked.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz backtest yok.';tr.append(td);ranked.append(tr);}
 }
