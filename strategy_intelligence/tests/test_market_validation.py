@@ -79,3 +79,9 @@ def test_each_market_exposes_specific_simulation_data_gaps():
     assert any("delisted" in item for item in assess_market_context("equities", {})["simulation_gaps"])
     assert any("funding" in item for item in assess_market_context("crypto", {})["simulation_gaps"])
     assert any("expiry" in item for item in assess_market_context("futures", {})["simulation_gaps"])
+
+
+def test_validation_profile_api_exposes_market_specific_requirements():
+    profiles = validation_profiles()
+    assert all(profiles[market]["simulation_requirements"] for market in profiles)
+    assert "point-in-time constituent universe including delisted securities" in profiles["equities"]["simulation_requirements"]
