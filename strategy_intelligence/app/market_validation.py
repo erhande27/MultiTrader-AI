@@ -5,7 +5,7 @@ and venue quantity increments required by the contract-aware sizing model.
 """
 import math
 from .execution_costs import validate_execution_costs
-from .fx_broker_data import validate_fx_rollover_context
+from .fx_broker_data import has_source_authorization, validate_fx_rollover_context
 PROFILES = {
     "gold": {
         "label": "Gold",
@@ -117,6 +117,8 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
     execution = context.get("execution_costs")
     if not validate_execution_costs(execution):
         missing.append("execution_costs (valid provider provenance and static values or chronological historical observations)")
+    if market == "forex" and not has_source_authorization((execution or {}).get("authorization")):
+        missing.append("execution_costs (explicit broker authorization evidence required)")
     numeric_positive = {
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity",
