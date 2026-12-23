@@ -99,7 +99,7 @@ class CollectorTests(unittest.TestCase):
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
                 "bars": [bar("2026-01-01T08:00:00Z")],
-            }), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
+            }):
                 self.assertEqual(collector.collect(path), 3)
             unchanged = json.loads(path.read_text())
             self.assertEqual(unchanged["updated_at"], previous_updated_at)
