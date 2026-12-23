@@ -39,3 +39,12 @@ def test_catalog_api_route_is_exposed():
     result = main.market_data_coverage_catalog()
     assert result["global_simulation_complete"] is False
     assert result["market_status"]["gold"]["backtest_eligible"] is False
+
+
+
+def test_fx_broker_candidates_are_not_misrepresented_as_integrated_feeds():
+    candidates = market_data_catalog()["candidate_sources"]
+    assert {item["provider"] for item in candidates} == {"BiQuote", "OANDA v20"}
+    assert all(item["integrated"] is False for item in candidates)
+    assert all(item["backtest_eligible"] is False for item in candidates)
+    assert all(item["execution_cost_eligible"] is False for item in candidates)
