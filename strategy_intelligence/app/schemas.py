@@ -115,7 +115,7 @@ class OrderFlowBar(BaseModel):
         return self
 
 class StrategyBacktestRequest(BreakoutRequest):
-    strategy_family: Literal["trend_following", "mean_reversion", "momentum", "scalping", "order_flow"]
+    strategy_family: Literal["breakout", "trend_following", "mean_reversion", "momentum", "scalping", "order_flow"]
     fast_period: int = Field(default=10, ge=2, le=100)
     slow_period: int = Field(default=30, ge=3, le=200)
     rsi_period: int = Field(default=14, ge=5, le=50)
@@ -126,6 +126,7 @@ class StrategyBacktestRequest(BreakoutRequest):
     scalp_max_holding_bars: int = Field(default=5, ge=1, le=60)
     order_flow_bars: list[OrderFlowBar] | None = None
     order_flow_imbalance_threshold: float = Field(default=0.25, gt=0, lt=1, allow_inf_nan=False)
+    folds: int = Field(default=3, ge=2, le=5)
 
     @model_validator(mode="after")
     def validate_strategy_parameters(self):
