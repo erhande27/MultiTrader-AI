@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import json
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException\nfrom fastapi.responses import FileResponse\nfrom pathlib import Path
 from .db import connect, init_db
 from .schemas import SourceIn, BreakoutRequest
 from .batch import store_source
@@ -15,7 +15,7 @@ app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
 def startup():
     init_db()
 
-@app.get("/health")
+@app.get("/", include_in_schema=False)\n@app.get("/dashboard", include_in_schema=False)\ndef dashboard():\n    return FileResponse(Path(__file__).with_name("dashboard.html"))\n\n@app.get("/health")
 def health():
     return {"ok": True, "service": "gtsi", "version": "0.2.0", "mode": "research_only"}
 
