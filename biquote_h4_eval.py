@@ -119,7 +119,7 @@ def walk_forward(candles):
         "status": "EVALUATED_PAPER_ONLY",
         "symbol": SYMBOL,
         "timeframe": "H4",
-        "price_basis": "mid (BiQuote + Dukascopy bid/ask midpoint)",
+        "price_basis": "mid (indicative midpoint; not executable bid/ask)",
         "total_bars": len(candles),
         "warmup_bars": MIN_REQUIRED,
         "oos_bars_per_window": OOS_BARS_PER_WINDOW,
