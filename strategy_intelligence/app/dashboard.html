@@ -44,12 +44,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <script>
 const el=id=>document.getElementById(id);
 async function refresh(){
-  const [s,items,rank]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json())]);
+  const [s,items,rank,collections]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json()),fetch('/reports/collections?limit=20').then(r=>r.json())]);
   el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;
   const body=el('rows');body.replaceChildren();
   if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
   for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—'),(x.strategy_families||[]).join(', ')+' / '+(x.backtest_support||'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
   const ranked=el('rankingRows');ranked.replaceChildren();for(const x of rank.items||[]){const tr=document.createElement('tr');[x.rank,x.market,x.symbol,x.status,x.out_of_sample.profit_factor??'—',x.out_of_sample.closed_trades??0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});ranked.append(tr);}if(!ranked.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz backtest yok.';tr.append(td);ranked.append(tr);}
+  const collectionBody=el('collectionRows');collectionBody.replaceChildren();for(const x of collections){const tr=document.createElement('tr');[x.started_at,x.provider,x.market,x.received,x.ingested,x.duplicates,x.status].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—');tr.append(td)});collectionBody.append(tr);}if(!collectionBody.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Henüz otomatik toplama çalıştırılmadı.';tr.append(td);collectionBody.append(tr);}
 }
 el('refresh').addEventListener('click',()=>refresh().catch(e=>el('status').textContent=e.message));
 el('sourceForm').addEventListener('submit',async event=>{
