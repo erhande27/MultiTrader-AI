@@ -1,0 +1,52 @@
+import math
+from app.strategy_backtests import _ema, _rsi, run_strategy_backtest
+
+def make_bars(n=260):
+    bars = []
+    previous = 100.0
+    for i in range(n):
+        close = 100 + 0.025 * i + 3.5 * math.sin(i / 7.0) + 1.2 * math.sin(i / 2.8)
+        open_price = previous
+        bars.append({
+            "timestamp": f"2026-01-{1 + i // 24:02d}T{(i % 24):02d}:00:00+00:00",
+            "open": open_price,
+            "high": max(open_price, close) + 0.7,
+            "low": min(open_price, close) - 0.7,
+            "close": close,
+            "volume": 1000,
+        })
+        previous = close
+    return bars
+
+def payload(family):
+    return {
+        "strategy_family": family, "market": "gold", "symbol": "XAUUSD",
+        "timeframe": "1h", "direction": "both", "market_context": {},
+        "bars": make_bars(), "lookback": 20, "atr_period": 14,
+        "stop_atr": 2.0, "reward_risk": 2.0, "fee_bps": 5.0,
+        "slippage_bps": 2.0, "initial_equity": 10000, "risk_fraction": 0.005,
+        "fast_period": 7, "slow_period": 21, "rsi_period": 10,
+        "oversold": 30, "overbought": 70,
+    }
+
+def test_ema_and_rsi_return_warmup_then_values():
+    values = [float(i) for i in range(1, 40)]
+    ema = _ema(values, 5)
+    rsi = _rsi(values, 5)
+    assert all(value is None for value in ema[:4])
+    assert ema[4] is not None
+    assert all(value is None for value in rsi[:5])
+    assert rsi[5] == 100.0
+
+def test_trend_following_engine_returns_oos_metrics_and_next_bar_entries():
+    result = run_strategy_backtest(payload("trend_following"))
+    assert result["metrics"]["strategy_family"] == "trend_following"
+    assert "out_of_sample" in result["metrics"]
+    assert "next candle open" in result["metrics"]["assumptions"][0]
+    assert all(trade["entry_index"] > 0 for trade in result["trades"])
+
+def test_mean_reversion_engine_returns_oos_metrics():
+    result = run_strategy_backtest(payload("mean_reversion"))
+    assert result["metrics"]["strategy_family"] == "mean_reversion"
+    assert "out_of_sample" in result["metrics"]
+    assert result["metrics"]["max_drawdown_pct"] >= 0
