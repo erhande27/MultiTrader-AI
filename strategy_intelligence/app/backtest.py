@@ -19,7 +19,7 @@ def _atr(bars, period):
 def run_breakout(payload: dict) -> dict:
     bars = [b if isinstance(b, dict) else b.model_dump() for b in payload["bars"]]
     n = len(bars)
-    split = int(n * 0.6)
+    split = int(payload.get("split_index", int(n * 0.6)))
     atrs = _atr(bars, payload["atr_period"])
     equity = payload["initial_equity"]
     peak = equity
