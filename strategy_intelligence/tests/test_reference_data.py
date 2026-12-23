@@ -46,7 +46,7 @@ def test_same_currency_is_local_and_does_not_call_provider():
 def test_reference_rate_rejects_mismatched_provider_payload():
     import pytest
     client = Client({"base": "EUR", "quote": "GBP", "date": "2026-12-23", "rate": 0.86})
-    with pytest.raises(ValueError):
+    with pytest.raises(RuntimeError):
         fetch_reference_rate("EUR", "USD", client=client)
 
 def test_api_route_exposes_reference_rate_without_promoting_it(monkeypatch):
