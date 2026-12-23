@@ -54,7 +54,7 @@ ENTRY_ALIASES = {
     "liquidity_sweep": ["liquidity sweep", "likidite avı", "barrido de liquidez"],
 }
 STRATEGY_FAMILY_ALIASES = {
-    "breakout": ["breakout", "kırılım", "kırılımı", "ruptura", "cassure", "ausbruch"],
+    "breakout": ["breakout", "kırılım", "kırılımı", "ruptura", "cassure", "ausbruch", "اختراق", "ब्रेकआउट", "突破", "ブレイクアウト", "돌파"],
     "trend_following": ["trend following", "trend takip", "trend following strategy", "seguir tendencia", "suivre la tendance", "trendfolge", "اتباع الاتجاه", "रुझान का अनुसरण", "趋势跟踪", "トレンドフォロー", "추세추종"],
     "mean_reversion": ["mean reversion", "ortalamaya dönüş", "ortalamaya donus", "reversión a la media", "retour à la moyenne", "العودة إلى المتوسط", "औसत प्रत्यावर्तन", "均值回归", "平均回帰", "평균회귀"],
     "momentum": ["momentum strategy", "momentum stratejisi", "estrategia de momentum", "stratégie momentum", "زخم", "मोमेंटम रणनीति", "动量策略", "モメンタム戦略", "모멘텀 전략"],
