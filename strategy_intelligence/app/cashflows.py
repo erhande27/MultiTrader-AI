@@ -6,7 +6,7 @@ dividend, or roll rates from OHLC candles.
 from datetime import date, datetime
 from math import isfinite
 from .fx_broker_data import validate_fx_rollover_context
-from .crypto_market_data import validate_crypto_funding_context
+from .crypto_market_data import validate_crypto_funding_context, validate_crypto_market_context
 
 def _parse(value):
     if isinstance(value, datetime):
@@ -61,6 +61,9 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
         result["events_applied"] += 1
 
     if market == "crypto":
+        if not validate_crypto_market_context(context):
+            result["warnings"].append("crypto spot/perpetual/dated-future context is invalid; derivative cashflows skipped")
+            return result
         if context.get("market_type") == "perpetual":
             if not validate_crypto_funding_context(context):
                 result["warnings"].append("authorized venue funding, mark/index prices and liquidation rules are required; funding cashflows skipped")
