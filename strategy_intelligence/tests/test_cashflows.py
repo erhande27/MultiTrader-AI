@@ -2,9 +2,15 @@ from app.cashflows import calculate_market_cashflows
 
 def test_crypto_positive_funding_is_paid_by_longs_and_received_by_shorts():
     context = {
-        "market_type": "perpetual",
+        "market_type": "perpetual", "instrument": "BTCUSDT",
+        "funding_provider": "TestVenue", "funding_interval_seconds": 28800,
+        "funding_authorization": {"status": "approved", "authorization_reference": "written-venue-permission"},
+        "liquidation_rules": {"margin_mode": "isolated", "initial_margin_rate": 0.1,
+                              "maintenance_margin_rate": 0.005, "liquidation_fee_rate": 0.005,
+                              "max_leverage": 10},
         "funding_rate_series": [
-            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": 0.001, "mark_price": 100}
+            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": 0.001, "mark_price": 100,
+             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"
         ],
     }
     long = calculate_market_cashflows("crypto", 1, 2, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
@@ -40,10 +46,17 @@ def test_fx_rollover_event_uses_side_specific_cash_per_unit():
 
 def test_cashflows_exclude_events_outside_holding_period():
     context = {
-        "market_type": "perpetual",
+        "market_type": "perpetual", "instrument": "BTCUSDT",
+        "funding_provider": "TestVenue", "funding_interval_seconds": 28800,
+        "funding_authorization": {"status": "approved", "authorization_reference": "written-venue-permission"},
+        "liquidation_rules": {"margin_mode": "isolated", "initial_margin_rate": 0.1,
+                              "maintenance_margin_rate": 0.005, "liquidation_fee_rate": 0.005,
+                              "max_leverage": 10},
         "funding_rate_series": [
-            {"timestamp": "2026-01-01T00:00:00+00:00", "rate": 0.01, "mark_price": 100},
-            {"timestamp": "2026-01-04T00:00:00+00:00", "rate": 0.01, "mark_price": 100},
+            {"timestamp": "2026-01-01T00:00:00+00:00", "rate": 0.01, "mark_price": 100,
+             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"},
+            {"timestamp": "2026-01-04T00:00:00+00:00", "rate": 0.01, "mark_price": 100,
+             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"},
         ],
     }
     result = calculate_market_cashflows("crypto", 1, 1, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
@@ -58,9 +71,15 @@ def test_cashflow_calculation_refuses_to_invent_missing_contract_quantity():
 
 def test_non_finite_funding_rate_is_skipped_with_warning():
     context = {
-        "market_type": "perpetual",
+        "market_type": "perpetual", "instrument": "BTCUSDT",
+        "funding_provider": "TestVenue", "funding_interval_seconds": 28800,
+        "funding_authorization": {"status": "approved", "authorization_reference": "written-venue-permission"},
+        "liquidation_rules": {"margin_mode": "isolated", "initial_margin_rate": 0.1,
+                              "maintenance_margin_rate": 0.005, "liquidation_fee_rate": 0.005,
+                              "max_leverage": 10},
         "funding_rate_series": [
-            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": float("nan"), "mark_price": 100}
+            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": float("nan"), "mark_price": 100,
+             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"}
         ],
     }
     result = calculate_market_cashflows("crypto", 1, 1, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
