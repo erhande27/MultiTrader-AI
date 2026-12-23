@@ -10,13 +10,22 @@ from .discovery import build_query_catalog
 from .backtest import run_breakout
 from .evaluation import evaluate_metrics
 from .ranking import rank_backtests
+from .scheduler import start_report_scheduler, stop_report_scheduler
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
               description="Research-only strategy discovery and validation. No trade execution.")
 
+report_scheduler = None
+
 @app.on_event("startup")
 def startup():
+    global report_scheduler
     init_db()
+    report_scheduler = start_report_scheduler()
+
+@app.on_event("shutdown")
+def shutdown():
+    stop_report_scheduler(report_scheduler)
 
 @app.get("/", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
