@@ -40,4 +40,4 @@ def test_strategy_family_classification_marks_unsupported_families():
 def test_breakout_family_is_explicitly_supported_by_prototype():
     result = extract("XAUUSD 4h breakout using ATR stop loss.")
     assert "breakout" in result["strategy_families"]
-    assert result["backtest_support"] == "breakout_prototype"
+    assert result["backtest_support"] == "prototype_available"
