@@ -53,6 +53,14 @@ ENTRY_ALIASES = {
     "order_block": ["order block", "emir bloğu", "bloque de orden"],
     "liquidity_sweep": ["liquidity sweep", "likidite avı", "barrido de liquidez"],
 }
+STRATEGY_FAMILY_ALIASES = {
+    "breakout": ["breakout", "kırılım", "kırılımı", "ruptura", "cassure", "ausbruch"],
+    "trend_following": ["trend following", "trend takip", "trend following strategy", "seguir tendencia", "suivre la tendance", "trendfolge"],
+    "mean_reversion": ["mean reversion", "ortalamaya dönüş", "ortalamaya donus", "reversión a la media", "retour à la moyenne"],
+    "momentum": ["momentum strategy", "momentum stratejisi", "estrategia de momentum", "stratégie momentum"],
+    "scalping": ["scalping", "scalp strategy", "scalp işlemi"],
+    "order_flow": ["order flow", "orderflow", "footprint", "delta analysis", "emir akışı"],
+}
 EXIT_ALIASES = {
     "stop_loss": ["stop loss", "stop-loss", "zarar durdur", "stop seviy", "stop de pérdida", "stop loss"],
     "take_profit": ["take profit", "kâr al", "kar al", "objetivo de beneficio", "prendre profit"],
@@ -86,6 +94,7 @@ def extract(text: str, declared_market: str = "unknown") -> dict:
     direction = "both" if len(directions) > 1 else (directions[0] if directions else None)
     entry = _matches(text, ENTRY_ALIASES)
     exits = _matches(text, EXIT_ALIASES)
+    families = _matches(text, STRATEGY_FAMILY_ALIASES)
     evidence_count = len(indicators) + len(timeframes) + len(entry) + len(exits) + bool(direction)
     confidence = round(min(0.95, 0.2 + 0.08 * evidence_count), 2)
     return {
@@ -97,6 +106,8 @@ def extract(text: str, declared_market: str = "unknown") -> dict:
         "indicators": indicators,
         "entry_clues": entry,
         "exit_clues": exits,
+        "strategy_families": families,
+        "backtest_support": "breakout_prototype" if "breakout" in families else "not_yet_supported",
         "confidence": confidence,
         "evidence_count": evidence_count,
         "extraction_method": "multilingual_keyword_rules",
