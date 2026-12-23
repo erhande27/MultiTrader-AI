@@ -27,3 +27,17 @@ def test_french_equity_terms_and_no_substring_false_positive():
 
 def test_conflicting_directions_are_reported_as_both():
     assert extract("XAUUSD buy then sell")["direction"] == "both"
+
+
+def test_strategy_family_classification_marks_unsupported_families():
+    trend = extract("EURUSD 1h trend following strategy using EMA and MACD.")
+    mean_reversion = extract("Bitcoin mean reversion with RSI.")
+    assert "trend_following" in trend["strategy_families"]
+    assert trend["backtest_support"] == "not_yet_supported"
+    assert "mean_reversion" in mean_reversion["strategy_families"]
+    assert mean_reversion["backtest_support"] == "not_yet_supported"
+
+def test_breakout_family_is_explicitly_supported_by_prototype():
+    result = extract("XAUUSD 4h breakout using ATR stop loss.")
+    assert "breakout" in result["strategy_families"]
+    assert result["backtest_support"] == "breakout_prototype"
