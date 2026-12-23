@@ -23,11 +23,16 @@ def test_equity_cash_dividend_is_received_by_long_and_owed_by_short():
     assert short["cashflow"] == -5
 
 def test_fx_rollover_event_uses_side_specific_cash_per_unit():
-    context = {"rollover_events": [{
-        "timestamp": "2026-01-02T00:00:00+00:00",
-        "cash_per_unit_long": -0.1,
-        "cash_per_unit_short": 0.04,
-    }]}
+    context = {
+        "rollover_required": True, "rollover_provider": "TestBroker",
+        "rollover_instrument": "EURUSD", "quote_currency": "USD",
+        "rollover_authorization": {"status": "approved", "authorization_reference": "written-permission"},
+        "rollover_events": [{
+            "timestamp": "2026-01-02T00:00:00+00:00",
+            "cash_per_unit_long": -0.1, "cash_per_unit_short": 0.04,
+            "currency": "USD", "days_charged": 1, "source": "TestBroker",
+        }],
+    }
     long = calculate_market_cashflows("forex", 1, 100, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
     short = calculate_market_cashflows("forex", -1, 100, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
     assert long["cashflow"] == -10
@@ -59,6 +64,19 @@ def test_non_finite_funding_rate_is_skipped_with_warning():
         ],
     }
     result = calculate_market_cashflows("crypto", 1, 1, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    assert result["cashflow"] == 0
+    assert result["events_applied"] == 0
+    assert result["warnings"]
+
+
+
+def test_fx_rollover_is_skipped_without_broker_authorization():
+    context = {"rollover_events": [{
+        "timestamp": "2026-01-02T00:00:00+00:00",
+        "cash_per_unit_long": -0.1, "cash_per_unit_short": 0.04,
+    }]}
+    result = calculate_market_cashflows("forex", 1, 100, 1, 1,
+        "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
     assert result["cashflow"] == 0
     assert result["events_applied"] == 0
     assert result["warnings"]
