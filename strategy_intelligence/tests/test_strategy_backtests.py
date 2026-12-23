@@ -129,8 +129,20 @@ def test_crypto_funding_cashflows_are_attached_to_backtest_trades():
     data["market"] = "crypto"
     data["market_context"]["venue"] = "test-exchange"
     data["market_context"]["market_type"] = "perpetual"
+    data["market_context"]["instrument"] = "BTCUSD"
+    data["market_context"]["funding_provider"] = "test-exchange"
+    data["market_context"]["funding_interval_seconds"] = 28800
+    data["market_context"]["funding_authorization"] = {
+        "status": "approved", "authorization_reference": "test-venue-permission"
+    }
+    data["market_context"]["liquidation_rules"] = {
+        "margin_mode": "isolated", "initial_margin_rate": 0.1,
+        "maintenance_margin_rate": 0.005, "liquidation_fee_rate": 0.005,
+        "max_leverage": 10,
+    }
     data["market_context"]["funding_rate_series"] = [
-        {"timestamp": bar["timestamp"], "rate": 0.0001, "mark_price": bar["close"]}
+        {"timestamp": bar["timestamp"], "rate": 0.0001, "mark_price": bar["close"],
+         "index_price": bar["close"], "source": "test-exchange", "instrument": "BTCUSD"}
         for bar in data["bars"]
     ]
     result = run_strategy_backtest(data)
