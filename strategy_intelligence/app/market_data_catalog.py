@@ -49,6 +49,30 @@ def market_data_catalog() -> dict:
                 "execution_cost_eligible": False,
             }
         ],
+        "candidate_sources": [
+            {
+                "provider": "BiQuote",
+                "markets": ["forex"],
+                "capabilities": ["latest bid/ask ticks", "up to 1000 recent historical ticks"],
+                "api_key_required": False,
+                "limitations": "No documented historical bid/ask OHLC or historical rollover feed; tick history is capped and underlying source rights require review.",
+                "authorization_status": "manual_review_provider_and_upstream_source_rights",
+                "integrated": False,
+                "backtest_eligible": False,
+                "execution_cost_eligible": False,
+            },
+            {
+                "provider": "OANDA v20",
+                "markets": ["forex"],
+                "capabilities": ["historical bid/ask candles", "instrument financing-day metadata", "historical financing rates on provider financing pages"],
+                "api_key_required": True,
+                "limitations": "Requires an eligible v20 account and personal API token; API licence is internal-use only and rates may not be provided to third parties without written permission.",
+                "authorization_status": "internal_use_only_written_permission_required_for_third_party",
+                "integrated": False,
+                "backtest_eligible": False,
+                "execution_cost_eligible": False,
+            },
+        ],
         "market_status": {
             "gold": {
                 "ohlcv_source": "Local XAUUSD H4 archive (BiQuote + Dukascopy; mixed provenance)",
