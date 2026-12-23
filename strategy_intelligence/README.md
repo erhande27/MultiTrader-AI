@@ -43,3 +43,29 @@ Supply chronological bars: `timestamp, open, high, low, close, volume`. The prot
 4. Freeze parameters before out-of-sample evaluation; do not repeatedly tune on the holdout.
 5. Use adequate sample sizes and multiple regimes before promoting a candidate.
 6. This software is research tooling, not investment advice or an execution system.
+
+
+## Global discovery API (v0.2)
+- `GET /discovery/catalog` returns the five-market query seed catalogue, language set, and allowed source classes.
+- `GET /discovery/catalog?markets=gold,forex` limits the catalogue to selected markets.
+- `POST /sources/ingest/batch` accepts 1–100 source records in one JSON array. Exact duplicate transcript text is counted and skipped; individual failures are returned without hiding successful imports.
+- `POST /sources/ingest` remains available for one record.
+
+The catalogue includes multilingual search phrases for gold, FX, crypto, equities, and futures. It does not itself query TikTok or other platforms. Production collection must use approved platform APIs, licensed data providers, or user-supplied exports. TikTok's public research access is eligibility-gated and is not a general commercial firehose; complete global live-stream coverage must not be claimed.
+
+## Example batch payload
+```json
+[
+  {
+    "platform": "user_supplied",
+    "url": "https://www.tiktok.com/@creator/video/123",
+    "title": "Gold H4 breakout notes",
+    "language": "en",
+    "market": "gold",
+    "text": "I trade XAUUSD on 4h. Buy a 20 candle high breakout, ATR stop and 2R target."
+  }
+]
+```
+
+## Current maturity
+This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. The backtest currently supports a long-only breakout hypothesis, not all discovered strategy families or all market contract conventions. No live collection, scheduled polling, transcription provider, production dashboard, or broker execution is included yet.
