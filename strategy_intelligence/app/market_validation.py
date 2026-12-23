@@ -123,9 +123,11 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         missing.append("execution_costs (valid provider provenance and static values or chronological historical observations)")
     if market == "forex" and not has_source_authorization((execution or {}).get("authorization")):
         missing.append("execution_costs (explicit broker authorization evidence required)")
+    if market == "crypto" and not validate_crypto_market_context(context):
+        missing.append("crypto_market_type_specific_data (spot/perpetual/dated-future fields and permissions must not be mixed)")
     numeric_positive = {
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
-        "quote_to_account_rate", "quantity_step", "minimum_quantity",
+        "quote_to_account_rate", "quantity_step", "minimum_quantity", "funding_interval_seconds",
     }
     for key in required:
         value = context.get(key)
