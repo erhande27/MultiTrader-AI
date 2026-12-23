@@ -218,12 +218,12 @@ def run_strategy_backtest(payload: dict) -> dict:
         "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
         "total_trades": len(trades), "closed_trades": len(closed),
         "skipped_below_minimum_quantity": skipped_below_minimum,
-        "skipped_below_minimum_quantity": skipped_below_minimum,
         "win_rate": round(len(wins) / len(closed), 4) if closed else None,
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
         "net_pnl": round(equity - payload["initial_equity"], 2),
         "return_pct": round((equity / payload["initial_equity"] - 1) * 100, 4),
         "max_drawdown_pct": round(max_dd * 100, 4),
+        "drawdown_method": "bar_close_mark_to_market",
         "expectancy_r": round(sum(t["r"] for t in closed) / len(closed), 4) if closed else None,
         "in_sample": in_sample, "out_of_sample": out_of_sample,
         "assumptions": [
@@ -231,6 +231,7 @@ def run_strategy_backtest(payload: dict) -> dict:
             "ATR stop and fixed R target; stop takes priority on same-candle stop/target touch",
             "adverse opening gaps fill at the open; target gaps are filled conservatively at target",
             "fees and slippage charged on entry and exit",
+            "drawdown includes open-position liquidation value at each bar close",
             "open end-of-data position marked to market and excluded from closed-trade statistics",
         ],
     }
