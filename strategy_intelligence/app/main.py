@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 import json
 from fastapi import FastAPI, HTTPException
+import httpx
 from fastapi.responses import FileResponse
 from pathlib import Path
 from .db import connect, init_db
-from .schemas import SourceIn, BreakoutRequest
+from .schemas import SourceIn, BreakoutRequest, YouTubeCollectionRequest
 from .batch import store_source
 from .discovery import build_query_catalog
 from .backtest import run_breakout
@@ -12,6 +13,8 @@ from .evaluation import evaluate_metrics
 from .ranking import rank_backtests
 from .scheduler import start_report_scheduler, stop_report_scheduler
 from .market_validation import validation_profiles, assess_market_context
+from .sources import AdapterRegistry, CollectionQuery
+from .youtube_source import YouTubeDataApiAdapter
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.4.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -130,3 +133,52 @@ def ranking(limit: int = 50):
 @app.get("/validation/profiles")
 def market_validation_profiles():
     return validation_profiles()
+
+
+@app.post("/sources/collect/youtube")
+def collect_youtube(request: YouTubeCollectionRequest):
+    adapter = YouTubeDataApiAdapter()
+    if not adapter.authorized:
+        raise HTTPException(
+            503,
+            "YouTube collection is not configured. Set GTSI_YOUTUBE_API_KEY in the server environment.",
+        )
+    registry = AdapterRegistry()
+    try:
+        registry.register(adapter)
+        records = registry.collect(
+            adapter.name,
+            CollectionQuery(
+                market=request.market,
+                terms=tuple(request.terms),
+                languages=tuple(request.languages),
+                limit=request.limit,
+            ),
+        )
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, f"YouTube Data API returned HTTP {exc.response.status_code}.")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Could not reach YouTube Data API.")
+    finally:
+        adapter.close()
+
+    ingested, duplicates, failures = [], 0, []
+    for index, source in enumerate(records):
+        try:
+            ingested.append({"index": index, **store_source(source)})
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                duplicates += 1
+            else:
+                failures.append({"index": index, "error": str(exc)[:200]})
+    return {
+        "provider": adapter.name,
+        "authorization_reference": adapter.authorization_reference,
+        "metadata_only": True,
+        "transcripts_downloaded": False,
+        "received": len(records),
+        "ingested": len(ingested),
+        "duplicates": duplicates,
+        "failures": failures,
+        "items": ingested,
+    }
