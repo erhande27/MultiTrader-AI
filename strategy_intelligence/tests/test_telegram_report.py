@@ -58,3 +58,11 @@ def test_telegram_sender_posts_only_after_explicit_opt_in(monkeypatch):
     assert result == {"sent": True, "message_id": 123}
     assert calls["json"]["chat_id"] == "test-chat"
     assert "yatırım tavsiyesi değildir" in calls["json"]["text"]
+
+
+def test_scheduler_can_be_enabled_for_youtube_without_telegram():
+    from app.scheduler import scheduler_configured
+    assert scheduler_configured({
+        "GTSI_YOUTUBE_COLLECTION_ENABLED": "true",
+        "GTSI_YOUTUBE_API_KEY": "youtube-key",
+    }) is True
