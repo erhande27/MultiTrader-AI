@@ -18,6 +18,7 @@ from .market_validation import validation_profiles, assess_market_context
 from .sources import AdapterRegistry, CollectionQuery
 from .youtube_source import YouTubeDataApiAdapter
 from .collector import collect_youtube_daily
+from .reference_data import fetch_reference_rate
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="1.0.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -42,6 +43,18 @@ def dashboard():
 @app.get("/health")
 def health():
     return {"ok": True, "service": "gtsi", "version": "1.0.0", "mode": "research_only"}
+
+@app.get("/reference-data/rate/{base}/{quote}")
+def reference_exchange_rate(base: str, quote: str, date: str | None = None):
+    """Fetch a keyless reference rate; never treated as tradable OHLCV or execution costs."""
+    try:
+        return fetch_reference_rate(base, quote, date)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, f"Reference-rate provider returned HTTP {exc.response.status_code}.")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Could not reach the reference-rate provider.")
 
 @app.get("/discovery/catalog")
 def discovery_catalog(markets: str | None = None):
