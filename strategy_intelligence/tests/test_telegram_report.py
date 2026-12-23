@@ -1,0 +1,23 @@
+from app.telegram_report import build_report_text
+
+def test_report_is_research_only_and_contains_top_candidates():
+    summary = {"sources": 4, "strategies": 3, "backtests": 2}
+    ranking = {"items": [{
+        "rank": 1, "market": "gold", "symbol": "XAUUSD", "timeframe": "4h",
+        "status": "promising_candidate_requires_forward_test",
+        "out_of_sample": {"profit_factor": 1.25, "closed_trades": 18},
+    }]}
+    text = build_report_text(summary, ranking)
+    assert "Kaynak: 4" in text
+    assert "XAUUSD" in text
+    assert "yatırım tavsiyesi değildir" in text
+
+def test_scheduler_requires_explicit_opt_in_and_credentials():
+    from app.scheduler import scheduler_configured
+    assert scheduler_configured({}) is False
+    assert scheduler_configured({"GTSI_TELEGRAM_ENABLED": "true"}) is False
+    assert scheduler_configured({
+        "GTSI_TELEGRAM_ENABLED": "true",
+        "GTSI_TELEGRAM_BOT_TOKEN": "token",
+        "GTSI_TELEGRAM_CHAT_ID": "chat",
+    }) is True
