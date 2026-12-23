@@ -100,6 +100,7 @@ def fetch_kraken_ohlc(pair: str, interval: int = 60, since: int | None = None, c
         "authorization_reference": AUTHORIZATION_REFERENCE,
         "api_key_required": False,
         "market": "crypto",
+        "venue": "Kraken",
         "market_type": "spot",
         "backtest_eligible": False,
         "execution_cost_eligible": False,
