@@ -179,6 +179,8 @@ def test_equity_readiness_requires_authorized_corporate_actions_and_delisted_cov
         "TestData", "ABC",
         {"status": "approved", "authorization_reference": "written-provider-permission"},
         True, True, "event_adjusted", "split-pipeline-v1", "USD",
+        delisted_universe_reference="point-in-time-universe-2026",
+        universe_as_of="2026-12-23",
     )
     context = {
         "exchange": "NASDAQ", "account_currency": "USD", "contract_multiplier": 1,
