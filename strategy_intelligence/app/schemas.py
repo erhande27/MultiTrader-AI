@@ -76,3 +76,18 @@ class BreakoutRequest(BaseModel):
         if any(current <= previous for previous, current in zip(stamps, stamps[1:])):
             raise ValueError("bars must have unique, strictly increasing timestamps")
         return self
+
+
+class YouTubeCollectionRequest(BaseModel):
+    market: Market
+    terms: list[str] = Field(min_length=1, max_length=5)
+    languages: list[str] = Field(default_factory=lambda: ["en"], max_length=5)
+    limit: int = Field(default=10, ge=1, le=25)
+
+    @field_validator("terms")
+    @classmethod
+    def clean_terms(cls, values):
+        cleaned = [value.strip() for value in values if value and value.strip()]
+        if not cleaned:
+            raise ValueError("At least one non-empty search term is required.")
+        return cleaned
