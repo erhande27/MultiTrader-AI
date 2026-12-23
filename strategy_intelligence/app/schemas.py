@@ -56,6 +56,7 @@ class BreakoutRequest(BaseModel):
     symbol: str = Field(min_length=1, max_length=30)
     timeframe: str = "1h"
     direction: Literal["long", "short", "both"] = "long"
+    market_context: dict = Field(default_factory=dict)
     bars: list[Bar] = Field(min_length=100, max_length=20000)
     lookback: int = Field(default=20, ge=5, le=200)
     atr_period: int = Field(default=14, ge=5, le=50)
