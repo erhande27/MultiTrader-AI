@@ -26,7 +26,8 @@ Open `/docs` for API documentation.
 - `POST /sources/ingest` — submit a public-content transcript/notes.
 - `GET /strategies` — list extracted strategy hypotheses.
 - `POST /backtests/breakout` — test a defined breakout hypothesis on supplied OHLCV bars.
-- `GET /reports/summary` — aggregate research counts.\n- `GET /reports/ranking` — rank stored backtests by conservative evidence status and out-of-sample metrics.
+- `GET /reports/summary` — aggregate research counts.
+- `GET /reports/ranking` — rank stored backtests by conservative evidence status and out-of-sample metrics.
 
 ## Ingestion example
 ```json
