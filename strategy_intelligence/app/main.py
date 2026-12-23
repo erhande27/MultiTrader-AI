@@ -5,10 +5,11 @@ import httpx
 from fastapi.responses import FileResponse
 from pathlib import Path
 from .db import connect, init_db
-from .schemas import SourceIn, BreakoutRequest, YouTubeCollectionRequest
+from .schemas import SourceIn, BreakoutRequest, StrategyBacktestRequest, YouTubeCollectionRequest
 from .batch import store_source
 from .discovery import build_query_catalog
 from .backtest import run_breakout
+from .strategy_backtests import run_strategy_backtest
 from .evaluation import evaluate_metrics
 from .ranking import rank_backtests
 from .scheduler import start_report_scheduler, stop_report_scheduler
@@ -203,4 +204,24 @@ def run_youtube_collection_now():
         result = collect_youtube_daily()
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+    return result
+
+
+@app.post("/backtests/strategy")
+def strategy_backtest(request: StrategyBacktestRequest):
+    payload = request.model_dump()
+    result = run_strategy_backtest(payload)
+    result["market_data_validation"] = assess_market_context(request.market, request.market_context)
+    result["metrics"]["market_data_validation"] = result["market_data_validation"]
+    result["evaluation"] = evaluate_metrics(result["metrics"])
+    if not result["market_data_validation"]["ready"]:
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("Market-specific instrument and cost context is incomplete.")
+    with connect() as db:
+        db.execute(
+            "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
+            (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
+             json.dumps({k: v for k, v in payload.items() if k != "bars"}), json.dumps(result["metrics"])),
+        )
+        db.commit()
     return result
