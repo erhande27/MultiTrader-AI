@@ -71,3 +71,17 @@ def test_api_route_maps_bad_input_to_422(monkeypatch):
     with pytest.raises(HTTPException) as error:
         main.reference_exchange_rate("bad", "USD", None)
     assert error.value.status_code == 422
+
+
+
+def test_reference_rate_requires_calendar_iso_date():
+    import pytest
+    with pytest.raises(ValueError):
+        fetch_reference_rate("EUR", "USD", "2026-W52-4", Client({}))
+
+
+def test_invalid_upstream_payload_is_provider_error():
+    import pytest
+    client = Client({"base": "EUR", "quote": "USD", "date": "2026-12-23", "rate": float("nan")})
+    with pytest.raises(RuntimeError):
+        fetch_reference_rate("EUR", "USD", client=client)
