@@ -107,8 +107,8 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
             for event in rollover_events:
                 add_unit_event(event, "timestamp")
     elif market == "futures":
-        for event in context.get("roll_events") or []:
-            add_unit_event(event, "timestamp")
+        if context.get("continuous_contract") is True and context.get("roll_events"):
+            result["warnings"].append("futures roll transitions are not cashflows; model the old/new contract fills and roll execution costs separately")
     elif market == "gold":
         for event in context.get("financing_events") or []:
             add_unit_event(event, "timestamp")
