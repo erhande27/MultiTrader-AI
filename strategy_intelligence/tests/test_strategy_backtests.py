@@ -32,6 +32,12 @@ def payload(family):
         "fast_period": 7, "slow_period": 21, "rsi_period": 10,
         "oversold": 30, "overbought": 70, "momentum_period": 8, "momentum_threshold_pct": 0.2,
         "scalp_max_holding_bars": 5,
+        "order_flow_imbalance_threshold": 0.25,
+        "order_flow_bars": [
+            {"timestamp": bar["timestamp"], "buy_volume": 70 if i % 20 < 10 else 30,
+             "sell_volume": 30 if i % 20 < 10 else 70}
+            for i, bar in enumerate(make_bars())
+        ],
     }
 
 def test_ema_and_rsi_return_warmup_then_values():
@@ -98,3 +104,19 @@ def test_scalping_request_rejects_hourly_timeframe():
     from app.schemas import StrategyBacktestRequest
     with pytest.raises(ValidationError):
         StrategyBacktestRequest(**payload("scalping"))
+
+
+def test_order_flow_engine_uses_aggressor_volume_imbalance():
+    result = run_strategy_backtest(payload("order_flow"))
+    assert result["metrics"]["strategy_family"] == "order_flow"
+    assert "out_of_sample" in result["metrics"]
+    assert result["metrics"]["sizing_mode"] == "contract_aware"
+
+def test_order_flow_request_requires_timestamp_aligned_volume_bars():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import StrategyBacktestRequest
+    data = payload("order_flow")
+    data["order_flow_bars"][0]["timestamp"] = "2026-02-01T00:00:00+00:00"
+    with pytest.raises(ValidationError):
+        StrategyBacktestRequest(**data)
