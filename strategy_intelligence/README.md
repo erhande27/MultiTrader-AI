@@ -1,0 +1,45 @@
+# Global Trade Strategy Intelligence (GTSI)
+
+A research-only module for discovering trading methods described in public, lawfully accessible content and testing explicit hypotheses against independent OHLCV data.
+
+## Scope
+- Markets: gold, FX, crypto, equities, futures.
+- Inputs: manually supplied notes/transcripts, permitted exports, and authorized source adapters. No private-account access, credential harvesting, or TikTok scraping/bypass.
+- Extraction: market, instruments, timeframe, direction, indicators, entry/exit/stop/target clues, source provenance and confidence.
+- Validation: transparent OHLCV breakout prototype with fees/slippage, out-of-sample split, drawdown, profit factor, expectancy and trade count.
+- No broker integration, no real orders, no profit guarantees.
+
+## Run
+Python 3.10+
+```bash
+cd strategy_intelligence
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8010
+```
+Open `/docs` for API documentation.
+
+## API
+- `GET /health`
+- `POST /sources/ingest` — submit a public-content transcript/notes.
+- `GET /strategies` — list extracted strategy hypotheses.
+- `POST /backtests/breakout` — test a defined breakout hypothesis on supplied OHLCV bars.
+- `GET /reports/summary` — aggregate research counts.
+
+## Ingestion example
+```json
+{"platform":"tiktok","url":"https://www.tiktok.com/@creator/video/123","title":"Gold H4 breakout","language":"en","market":"gold","text":"I trade XAUUSD on the 4 hour chart. Buy on a 20 candle high breakout, ATR stop, 2R target. RSI filter."}
+```
+The URL is provenance only; the service does not fetch it.
+
+## Backtest payload
+Supply chronological bars: `timestamp, open, high, low, close, volume`. The prototype enters on next-bar open after a prior-window high breakout, uses ATR stop and fixed R target, charges fees and slippage, and reports an initial in-sample / final out-of-sample split. It is deliberately long-only in this first version. It does not model funding, borrow, contract multipliers, partial fills, market impact, survivorship bias or corporate actions.
+
+## Research integrity rules
+1. A creator's claim is an unverified claim until independently tested.
+2. Preserve source URL, capture date, extraction confidence and raw text hash.
+3. Do not infer profitability from likes, views, win-rate claims or screenshots.
+4. Freeze parameters before out-of-sample evaluation; do not repeatedly tune on the holdout.
+5. Use adequate sample sizes and multiple regimes before promoting a candidate.
+6. This software is research tooling, not investment advice or an execution system.
