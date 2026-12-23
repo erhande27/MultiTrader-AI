@@ -79,7 +79,7 @@ def strategies(limit: int = 100):
         rows = db.execute("SELECT * FROM strategies ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [{**dict(r), "instruments": json.loads(r["instruments"]),
              "indicators": json.loads(r["indicators"]), "entry_clues": json.loads(r["entry_clues"]),
-             "exit_clues": json.loads(r["exit_clues"])} for r in rows]
+             "exit_clues": json.loads(r["exit_clues"]),\n             "strategy_families": json.loads(r["strategy_families"])} for r in rows]
 
 @app.post("/backtests/breakout")
 def backtest(request: BreakoutRequest):
