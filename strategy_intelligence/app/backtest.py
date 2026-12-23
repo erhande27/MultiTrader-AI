@@ -1,0 +1,88 @@
+from math import isfinite
+
+def _atr(bars, period):
+    trs = []
+    for i in range(1, len(bars)):
+        b, prev = bars[i], bars[i-1]
+        trs.append(max(b["high"] - b["low"], abs(b["high"] - prev["close"]), abs(b["low"] - prev["close"])))
+    out = [None] * len(bars)
+    if len(trs) < period:
+        return out
+    value = sum(trs[:period]) / period
+    out[period] = value
+    for i in range(period + 1, len(bars)):
+        value = ((value * (period - 1)) + trs[i-1]) / period
+        out[i] = value
+    return out
+
+def run_breakout(payload: dict) -> dict:
+    bars = [b if isinstance(b, dict) else b.model_dump() for b in payload["bars"]]
+    n = len(bars)
+    split = int(n * 0.6)
+    atrs = _atr(bars, payload["atr_period"])
+    equity = payload["initial_equity"]
+    peak = equity
+    max_dd = 0.0
+    trades = []
+    fee = (payload["fee_bps"] + payload["slippage_bps"]) / 10000
+    pos = None
+    for i in range(max(payload["lookback"], payload["atr_period"] + 1), n):
+        b = bars[i]
+        if pos:
+            stop_hit = b["low"] <= pos["stop"]
+            target_hit = b["high"] >= pos["target"]
+            # Conservative assumption: if both touched in one candle, stop is hit first.
+            if stop_hit or target_hit:
+                exit_price = pos["stop"] if stop_hit else pos["target"]
+                pnl_pct = (exit_price - pos["entry"]) / pos["entry"] - 2 * fee
+                pnl = pos["risk_cash"] * (pnl_pct / (pos["stop_distance"] / pos["entry"]))
+                equity += pnl
+                trades.append({"entry_index": pos["entry_index"], "exit_index": i,
+                               "pnl": round(pnl, 4), "r": round(pnl / pos["risk_cash"], 4),
+                               "split": "in_sample" if pos["entry_index"] < split else "out_of_sample"})
+                peak = max(peak, equity)
+                max_dd = max(max_dd, (peak - equity) / peak if peak else 0)
+                pos = None
+        if pos is None and atrs[i] and i < n - 1:
+            prior_high = max(x["high"] for x in bars[i-payload["lookback"]:i])
+            if b["close"] > prior_high:
+                entry = bars[i+1]["open"]
+                distance = atrs[i] * payload["stop_atr"]
+                if distance > 0 and isfinite(entry):
+                    pos = {"entry": entry, "stop": entry-distance,
+                           "target": entry + distance*payload["reward_risk"],
+                           "risk_cash": equity*payload["risk_fraction"],
+                           "stop_distance": distance, "entry_index": i+1}
+    # Open positions are marked to last close, not silently counted as closed wins.
+    if pos:
+        b = bars[-1]
+        pnl_pct = (b["close"] - pos["entry"]) / pos["entry"] - 2 * fee
+        pnl = pos["risk_cash"] * (pnl_pct / (pos["stop_distance"] / pos["entry"]))
+        trades.append({"entry_index": pos["entry_index"], "exit_index": n-1,
+                       "pnl": round(pnl, 4), "r": round(pnl / pos["risk_cash"], 4),
+                       "split": "in_sample" if pos["entry_index"] < split else "out_of_sample",
+                       "open_at_end": True})
+        equity += pnl
+        peak = max(peak, equity)
+        max_dd = max(max_dd, (peak-equity)/peak if peak else 0)
+    closed = [t for t in trades if not t.get("open_at_end")]
+    wins = [t for t in closed if t["pnl"] > 0]
+    losses = [t for t in closed if t["pnl"] < 0]
+    gross_win = sum(t["pnl"] for t in wins)
+    gross_loss = abs(sum(t["pnl"] for t in losses))
+    metrics = {
+        "total_trades": len(trades), "closed_trades": len(closed),
+        "win_rate": round(len(wins)/len(closed), 4) if closed else None,
+        "profit_factor": round(gross_win/gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
+        "net_pnl": round(equity-payload["initial_equity"], 2),
+        "return_pct": round((equity/payload["initial_equity"]-1)*100, 4),
+        "max_drawdown_pct": round(max_dd*100, 4),
+        "expectancy_r": round(sum(t["r"] for t in closed)/len(closed), 4) if closed else None,
+        "in_sample_trades": sum(t["split"] == "in_sample" for t in trades),
+        "out_of_sample_trades": sum(t["split"] == "out_of_sample" for t in trades),
+        "validation": "insufficient_sample" if len(closed) < 30 or sum(t["split"] == "out_of_sample" for t in closed) < 10 else "needs_review",
+        "assumptions": ["long-only breakout", "next-bar-open entry", "stop-first if stop and target touch same candle",
+                        "fixed risk cash per entry", "fee and slippage charged at entry and exit",
+                        "open end-of-data position marked to market; excluded from win-rate and profit-factor"]
+    }
+    return {"metrics": metrics, "trades": trades}
