@@ -58,7 +58,7 @@ def run_strategy_backtest(payload: dict) -> dict:
     bars = [b if isinstance(b, dict) else b.model_dump() for b in payload["bars"]]
     closes = [b["close"] for b in bars]
     atrs = _atr(bars, payload["atr_period"])
-    if family == "trend_following":
+    if family in ("trend_following", "scalping"):
         fast = _ema(closes, payload["fast_period"])
         slow = _ema(closes, payload["slow_period"])
         warmup = max(payload["slow_period"], payload["atr_period"] + 1)
@@ -139,6 +139,8 @@ def run_strategy_backtest(payload: dict) -> dict:
                 finish(pos, fill, i, "stop" if stop_hit else "target")
             elif (pos["side"] == 1 and exit_long) or (pos["side"] == -1 and exit_short):
                 finish(pos, b["close"], i, "signal_exit")
+            elif family == "scalping" and i - pos["entry_index"] >= payload["scalp_max_holding_bars"]:
+                finish(pos, b["close"], i, "time_exit")
 
         if pos is None and atrs[i] and isfinite(bars[i + 1]["open"]):
             side = 0
