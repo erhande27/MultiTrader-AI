@@ -5,7 +5,7 @@ def test_profiles_cover_all_five_market_families():
 
 def test_futures_require_contract_specification_and_roll_method():
     result = assess_market_context("futures", {
-        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25
+        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25, "quote_to_account_rate": 1
     })
     assert result["ready"] is False
     assert "roll_method" in result["missing"]
@@ -13,13 +13,14 @@ def test_futures_require_contract_specification_and_roll_method():
 def test_crypto_perpetual_requires_funding_series():
     result = assess_market_context("crypto", {
         "venue": "demo", "market_type": "perpetual", "quote_currency": "USDT",
-        "contract_multiplier": 1
+        "contract_multiplier": 1, "quote_to_account_rate": 1
     })
     assert "funding_rate_series" in result["missing"]
 
 def test_complete_fx_context_passes_readiness_check():
     result = assess_market_context("forex", {
-        "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000
+        "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
+        "contract_multiplier": 100000, "quote_to_account_rate": 1
     })
     assert result["ready"] is True
 
@@ -33,7 +34,8 @@ def test_equities_requires_split_adjusted_history():
 
 def test_market_context_rejects_zero_tick_size():
     result = assess_market_context("futures", {
-        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0, "roll_method": "back_adjusted"
+        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0, "roll_method": "back_adjusted",
+        "quote_to_account_rate": 1
     })
     assert result["ready"] is False
     assert "tick_size" in result["missing"]
