@@ -104,3 +104,20 @@ def validate_crypto_market_context(context):
             return False
         return True
     return False
+
+
+def normalize_crypto_funding_events(events, venue, instrument, interval_seconds, authorization, liquidation_rules):
+    """Build a perpetual context only from authorized venue-supplied funding events."""
+    context = {
+        "market_type": "perpetual",
+        "venue": venue,
+        "instrument": instrument,
+        "funding_provider": venue,
+        "funding_interval_seconds": interval_seconds,
+        "funding_authorization": authorization,
+        "liquidation_rules": liquidation_rules,
+        "funding_rate_series": events,
+    }
+    if not validate_crypto_funding_context(context):
+        raise ValueError("authorized perpetual funding, mark/index prices and liquidation rules are incomplete or invalid")
+    return context
