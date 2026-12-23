@@ -21,7 +21,7 @@ def make_bars(n=260):
 def payload(family):
     return {
         "strategy_family": family, "market": "gold", "symbol": "XAUUSD",
-        "timeframe": "1h", "direction": "both", "market_context": {},
+        "timeframe": "1h", "direction": "both", "market_context": {\n            "instrument_type": "spot", "quote_currency": "USD", "tick_size": 0.01,\n            "contract_multiplier": 1, "quote_to_account_rate": 1,\n        },
         "bars": make_bars(), "lookback": 20, "atr_period": 14,
         "stop_atr": 2.0, "reward_risk": 2.0, "fee_bps": 5.0,
         "slippage_bps": 2.0, "initial_equity": 10000, "risk_fraction": 0.005,
@@ -40,7 +40,7 @@ def test_ema_and_rsi_return_warmup_then_values():
 
 def test_trend_following_engine_returns_oos_metrics_and_next_bar_entries():
     result = run_strategy_backtest(payload("trend_following"))
-    assert result["metrics"]["strategy_family"] == "trend_following"
+    assert result["metrics"]["strategy_family"] == "trend_following"\n    assert result["metrics"]["sizing_mode"] == "contract_aware"
     assert "out_of_sample" in result["metrics"]
     assert "next candle open" in result["metrics"]["assumptions"][0]
     assert all(trade["entry_index"] > 0 for trade in result["trades"])
