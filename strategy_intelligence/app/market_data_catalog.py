@@ -25,13 +25,42 @@ def market_data_catalog() -> dict:
                 "execution_cost_eligible": False,
             },
         ],
+        "known_local_archives": [
+            {
+                "instrument": "XAUUSD",
+                "timeframe": "H4",
+                "path": "data/biquote_xauusd_h4.json",
+                "as_of": "2026-12-23",
+                "bars": 391,
+                "source_breakdown": {
+                    "Dukascopy bid/ask midpoint": 193,
+                    "BiQuote": 198,
+                },
+                "price_basis": "mid",
+                "authorization_status": "manual_review_required",
+                "reason": (
+                    "Dukascopy website terms restrict website use to personal non-commercial "
+                    "use and prohibit automated collection without prior written consent. "
+                    "BiQuote permits in-product commercial use only to the extent it can grant "
+                    "rights; its terms also defer to underlying third-party source restrictions. "
+                    "No written clearance for this mixed archive's full commercial use is recorded."
+                ),
+                "backtest_eligible": False,
+                "execution_cost_eligible": False,
+            }
+        ],
         "market_status": {
-            "gold": {"ohlcv_source": None, "historical_execution_cost_source": None, "status": "unsupported_in_current_no_key_connectors"},
+            "gold": {
+                "ohlcv_source": "Local XAUUSD H4 archive (BiQuote + Dukascopy; mixed provenance)",
+                "historical_execution_cost_source": None,
+                "status": "manual_review_source_rights_and_provider_lineage",
+                "backtest_eligible": False,
+            },
             "forex": {"ohlcv_source": None, "historical_execution_cost_source": None, "reference_rate_source": "Frankfurter", "status": "reference_rates_only"},
             "crypto": {"ohlcv_source": "Kraken Spot public OHLC (opt-in, capped history)", "historical_execution_cost_source": None, "status": "partial_spot_only_not_backtest_eligible"},
             "equities": {"ohlcv_source": None, "historical_execution_cost_source": None, "status": "unsupported_in_current_no_key_connectors"},
             "futures": {"ohlcv_source": None, "historical_execution_cost_source": None, "status": "unsupported_in_current_no_key_connectors"},
         },
         "global_simulation_complete": False,
-        "note": "No currently integrated no-key source supplies complete, licensed, venue-specific historical OHLCV plus execution costs and market lifecycle data for any market family.",
+        "note": "No currently integrated source supplies complete, commercially cleared, venue-specific historical OHLCV plus execution costs and market lifecycle data for any market family.",
     }
