@@ -14,6 +14,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
     if not ready:
         return {
             "risk_cash": risk_cash,
+            "stop_distance": stop_distance,
             "quantity": None,
             "contract_multiplier": None,
             "quote_to_account_rate": None,
@@ -22,6 +23,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
     quantity = risk_cash / (stop_distance * multiplier * conversion)
     return {
         "risk_cash": risk_cash,
+        "stop_distance": stop_distance,
         "quantity": quantity,
         "contract_multiplier": float(multiplier),
         "quote_to_account_rate": float(conversion),
