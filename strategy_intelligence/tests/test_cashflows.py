@@ -10,7 +10,7 @@ def test_crypto_positive_funding_is_paid_by_longs_and_received_by_shorts():
                               "max_leverage": 10},
         "funding_rate_series": [
             {"timestamp": "2026-01-02T00:00:00+00:00", "rate": 0.001, "mark_price": 100,
-             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"
+             "index_price": 100, "source": "TestVenue", "instrument": "BTCUSDT"}
         ],
     }
     long = calculate_market_cashflows("crypto", 1, 2, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
