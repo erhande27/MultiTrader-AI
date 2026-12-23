@@ -18,6 +18,7 @@ class CollectionQuery:
 class SourceAdapter(Protocol):
     name: str
     authorized: bool
+    authorization_reference: str
 
     def collect(self, query: CollectionQuery) -> Iterable[SourceIn]:
         """Return normalized source records from an authorized provider."""
@@ -32,6 +33,8 @@ class AdapterRegistry:
             raise ValueError("Adapter must have a non-empty name.")
         if not getattr(adapter, "authorized", False):
             raise PermissionError("Adapter must explicitly declare authorized=True.")
+        if not getattr(adapter, "authorization_reference", "").strip():
+            raise ValueError("Adapter must provide an authorization reference or provider terms URL.")
         if name in self._adapters:
             raise ValueError(f"Adapter already registered: {name}")
         self._adapters[name] = adapter
