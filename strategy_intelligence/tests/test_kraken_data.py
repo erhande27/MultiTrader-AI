@@ -87,3 +87,12 @@ def test_kraken_api_route_maps_provider_failure_to_502(monkeypatch):
     with pytest.raises(HTTPException) as error:
         main.kraken_public_ohlc("BTC/USD", 60, None)
     assert error.value.status_code == 502
+
+
+def test_kraken_adapter_rejects_non_finite_prices(monkeypatch):
+    monkeypatch.setenv("GTSI_KRAKEN_DATA_AUTHORIZED", "true")
+    client = Client({"error": [], "result": {
+        "BTC/USD": [[1000, "10", "nan", "9", "11", "10", "3", 4]], "last": 0
+    }})
+    with pytest.raises(RuntimeError):
+        kraken_data.fetch_kraken_ohlc("BTC/USD", client=client)
