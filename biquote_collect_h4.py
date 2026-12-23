@@ -118,7 +118,7 @@ def collect(path=DEFAULT_PATH):
         "symbol": "XAUUSD",
         "interval": "4h",
         "price_basis": "mid",
-        "provider": "BiQuote + Dukascopy",
+        "provider": "BiQuote + Dukascopy" if any(bar.get("source") == "Dukascopy bid/ask midpoint" for bar in merged) else "BiQuote",
         "updated_at": (
             datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
             if history_changed or not previous_updated_at else previous_updated_at
