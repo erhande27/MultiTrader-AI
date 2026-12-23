@@ -89,8 +89,12 @@ def backtest(request: BreakoutRequest):
         raise HTTPException(422, "Invalid OHLC candle bounds.")
     payload = request.model_dump()
     result = run_breakout(payload)
-    result["evaluation"] = evaluate_metrics(result["metrics"])
     result["market_data_validation"] = assess_market_context(request.market, request.market_context)
+    result["metrics"]["market_data_validation"] = result["market_data_validation"]
+    result["evaluation"] = evaluate_metrics(result["metrics"])
+    if not result["market_data_validation"]["ready"]:
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("Market-specific instrument and cost context is incomplete.")
     with connect() as db:
         db.execute("INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
