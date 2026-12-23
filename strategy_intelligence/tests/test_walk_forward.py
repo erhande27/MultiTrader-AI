@@ -58,7 +58,7 @@ def test_static_authorized_cost_snapshot_is_not_historical_forward_coverage():
     data = payload()
     data["market_context"]["execution_costs"] = {
         "spread_bps": 2, "commission_bps": 1, "slippage_bps": 1, "market_impact_bps": 0,
-        "source": "licensed static snapshot", "as_of": "2026-02-08T00:00:00Z",
+        "source": "licensed static snapshot", "as_of": "2026-02-08T23:00:00Z",
         "cost_basis": "per_fill_bps",
         "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"},
     }
