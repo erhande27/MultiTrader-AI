@@ -22,10 +22,11 @@ def calculate_execution_pnl(entry, exit_price, side, sizing, fee_bps, slippage_b
     """Return net PnL and an auditable two-sided cost breakdown."""
     config = (market_context or {}).get("execution_costs")
     if not validate_execution_costs(config):
+        gross_before_legacy_costs = calculate_trade_pnl(entry, exit_price, side, sizing, 0, 0)
         pnl = calculate_trade_pnl(entry, exit_price, side, sizing, fee_bps, slippage_bps)
         return pnl, {
             "model": "legacy_bps_fallback",
-            "cost": round(calculate_trade_pnl(entry, exit_price, side, sizing, fee_bps, slippage_bps * 0 + fee_bps, slippage_bps) * 0, 8),
+            "cost": round(gross_before_legacy_costs - pnl, 8),
             "warning": "Provider-sourced spread, commission, slippage, impact and provenance are incomplete.",
         }
 
