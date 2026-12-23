@@ -54,6 +54,8 @@ def test_trend_following_engine_returns_oos_metrics_and_next_bar_entries():
     assert result["metrics"]["strategy_family"] == "trend_following"
     assert result["metrics"]["sizing_mode"] == "contract_aware"
     assert "out_of_sample" in result["metrics"]
+    assert result["metrics"]["drawdown_method"] == "bar_close_mark_to_market"
+
     assert "next candle open" in result["metrics"]["assumptions"][0]
     assert all(trade["entry_index"] > 0 for trade in result["trades"])
 
