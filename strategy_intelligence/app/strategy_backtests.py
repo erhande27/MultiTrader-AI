@@ -179,6 +179,17 @@ def run_strategy_backtest(payload: dict) -> dict:
                     else:
                         skipped_below_minimum += 1
 
+        # Track liquidation-value drawdown while positions remain open.
+        # Do not mark a signal before its scheduled next-bar entry.
+        if pos and pos["entry_index"] <= i:
+            unrealized = calculate_trade_pnl(
+                pos["entry"], b["close"], pos["side"], pos,
+                payload["fee_bps"], payload["slippage_bps"],
+            )
+            marked_equity = equity + unrealized
+            peak = max(peak, marked_equity)
+            max_dd = max(max_dd, (peak - marked_equity) / peak if peak else 0)
+
     if pos:
         last = bars[-1]["close"]
         pnl = calculate_trade_pnl(pos["entry"], last, pos["side"], pos,
