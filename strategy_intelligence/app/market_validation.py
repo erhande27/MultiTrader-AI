@@ -8,6 +8,7 @@ from .execution_costs import validate_execution_costs
 from .fx_broker_data import has_source_authorization, validate_fx_rollover_context
 from .crypto_market_data import validate_crypto_market_context
 from .equity_corporate_actions import validate_equity_corporate_action_context
+from .futures_contracts import validate_futures_contract_context
 PROFILES = {
     "gold": {
         "label": "Gold",
@@ -128,8 +129,10 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         missing.append("crypto_market_type_specific_data (spot/perpetual/dated-future fields and permissions must not be mixed)")
     if market == "equities" and context.get("adjusted_for_splits") is True and not validate_equity_corporate_action_context(context):
         missing.append("corporate_action_provenance (provider authorization, split adjustment method, complete event coverage and delisted universe required)")
+    if market == "futures" and not validate_futures_contract_context(context):
+        missing.append("futures_contract_lifecycle (authorized contract specification, expiry/notice dates, margin rules and actual roll transitions required)")
     numeric_positive = {
-        "tick_size", "contract_multiplier", "pip_size", "lot_size",
+        "tick_size", "tick_value", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity", "funding_interval_seconds",
     }
     for key in required:
