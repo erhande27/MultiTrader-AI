@@ -9,6 +9,7 @@ def config():
         "market_impact_bps": 0.5,
         "source": "licensed venue cost snapshot",
         "as_of": "2026-12-23T00:00:00Z",
+        "cost_basis": "per_fill_bps",
     }
 
 def test_provider_execution_costs_are_applied_to_both_fills():
@@ -40,7 +41,8 @@ def test_historical_cost_schedule_uses_distinct_entry_and_exit_observations():
     })
     historical = {
         "source": "licensed historical venue feed",
-        "as_of": "2026-12-23T00:00:00Z",
+        "as_of": "2026-12-23T10:00:00Z",
+        "cost_basis": "per_fill_bps",
         "max_age_seconds": 3600,
         "observations": [
             {"timestamp": "2026-12-23T09:00:00Z", "spread_bps": 2, "commission_bps": 1,
@@ -64,8 +66,8 @@ def test_historical_cost_schedule_uses_distinct_entry_and_exit_observations():
 def test_historical_cost_schedule_rejects_stale_observation():
     sizing = build_sizing(10000, 0.01, 2, {})
     historical = {
-        "source": "licensed feed", "as_of": "2026-12-23T00:00:00Z",
-        "max_age_seconds": 60,
+        "source": "licensed feed", "as_of": "2026-12-23T09:00:00Z",
+        "cost_basis": "per_fill_bps", "max_age_seconds": 60,
         "observations": [
             {"timestamp": "2026-12-23T09:00:00Z", "spread_bps": 2, "commission_bps": 1,
              "slippage_bps": 1, "market_impact_bps": 0},
@@ -81,7 +83,8 @@ def test_historical_cost_schedule_rejects_stale_observation():
 
 def test_historical_cost_schedule_requires_strictly_increasing_timestamps():
     historical = {
-        "source": "licensed feed", "as_of": "2026-12-23T00:00:00Z",
+        "source": "licensed feed", "as_of": "2026-12-23T09:00:00Z",
+        "cost_basis": "per_fill_bps", "max_age_seconds": 3600,
         "observations": [
             {"timestamp": "2026-12-23T09:00:00Z", "spread_bps": 2, "commission_bps": 1,
              "slippage_bps": 1, "market_impact_bps": 0},
@@ -90,3 +93,27 @@ def test_historical_cost_schedule_requires_strictly_increasing_timestamps():
         ],
     }
     assert not validate_execution_costs(historical)
+
+
+
+def test_market_specific_execution_costs_require_authorization():
+    sizing = build_sizing(10000, 0.01, 2, {})
+    _, detail = calculate_execution_pnl(
+        100, 102, 1, sizing, 5, 2, {"execution_costs": config()},
+        "2026-12-23T09:00:00Z", "2026-12-23T10:00:00Z", market="forex",
+    )
+    assert detail["model"] == "legacy_bps_fallback"
+    assert "authorization" in detail["warning"]
+
+
+def test_market_specific_execution_costs_use_provider_data_when_authorized():
+    sizing = build_sizing(10000, 0.01, 2, {})
+    authorized = {
+        **config(),
+        "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"},
+    }
+    _, detail = calculate_execution_pnl(
+        100, 102, 1, sizing, 5, 2, {"execution_costs": authorized},
+        "2026-12-23T09:00:00Z", "2026-12-23T10:00:00Z", market="forex",
+    )
+    assert detail["model"] == "provider_supplied_static_two_sided"
