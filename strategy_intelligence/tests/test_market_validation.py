@@ -5,7 +5,7 @@ def test_profiles_cover_all_five_market_families():
 
 def test_futures_require_contract_specification_and_roll_method():
     result = assess_market_context("futures", {
-        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25, "quote_to_account_rate": 1
+        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25, "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1
     })
     assert result["ready"] is False
     assert "roll_method" in result["missing"]
