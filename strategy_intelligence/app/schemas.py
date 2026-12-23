@@ -94,12 +94,14 @@ class YouTubeCollectionRequest(BaseModel):
 
 
 class StrategyBacktestRequest(BreakoutRequest):
-    strategy_family: Literal["trend_following", "mean_reversion"]
+    strategy_family: Literal["trend_following", "mean_reversion", "momentum"]
     fast_period: int = Field(default=10, ge=2, le=100)
     slow_period: int = Field(default=30, ge=3, le=200)
     rsi_period: int = Field(default=14, ge=5, le=50)
     oversold: float = Field(default=30, gt=0, lt=50, allow_inf_nan=False)
     overbought: float = Field(default=70, gt=50, lt=100, allow_inf_nan=False)
+    momentum_period: int = Field(default=10, ge=2, le=100)
+    momentum_threshold_pct: float = Field(default=0.25, gt=0, le=10, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def validate_strategy_parameters(self):
