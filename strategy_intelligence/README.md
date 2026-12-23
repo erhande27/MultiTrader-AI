@@ -284,3 +284,22 @@ The static snapshot form remains supported for smoke tests and coarse research, 
 - Futures: individual contract history, expiry/settlement/notice dates, actual roll fills, tick value, margin changes and price limits.
 
 The API reports these as open simulation gaps and deliberately keeps `simulation_complete=false`. This makes missing provider data explicit; it does not manufacture historical data or declare a market complete.
+
+
+## API-key-free reference data (v0.7)
+
+GET /reference-data/rate/{base}/{quote}?date=YYYY-MM-DD retrieves a dated or latest Frankfurter reference rate without an API key. Example: /reference-data/rate/EUR/USD?date=2026-12-23.
+
+This source is suitable only for historical currency/reference conversion context. Frankfurter publishes reference/mid rates, not executable bid/ask quotes or OHLCV bars. It supplies no venue commission, spread history, slippage, market impact, financing, funding, borrow, liquidity, or fill data. The API response explicitly sets backtest_eligible=false and execution_cost_eligible=false; it must never make a market profile or simulation complete.
+
+Current safe-source decision:
+- Frankfurter: enabled for reference-rate context only; no key; commercial-use permission is stated by its provider.
+- Binance public endpoints: not integrated by default. Although public market-data endpoints need no API key, Binance's current market-data terms restrict use in commercial financial products and commercial trading-bot platforms without a commercial licence. Reassess only with written licensing clearance.
+- Stooq: not selected because unauthenticated download availability is not sufficiently dependable/clear for a production adapter.
+
+No API-key-free provider has yet been approved here as a complete, commercial-use-cleared OHLCV plus historical execution-cost feed for gold, FX, crypto, equities, or futures. Unsupported market/timeframe combinations must remain unavailable or manual_review; do not synthesize candles, spreads, fees, or fill costs from reference rates.
+
+Provider documentation:
+- Frankfurter: https://frankfurter.dev/
+- Binance market-data-only endpoint: https://developers.binance.me/en/docs/products/spot/faqs/market_data_only
+- Binance market-data terms: https://bin.bnbstatic.com/static/cms/cg08ou2ak0tn7mcplvfg/file/357e770240217327e18cb0709bffb5012253c00efaa7b52eb96add4d2fdb99c9.pdf
