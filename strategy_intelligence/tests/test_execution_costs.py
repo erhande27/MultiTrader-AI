@@ -10,6 +10,7 @@ def config():
         "source": "licensed venue cost snapshot",
         "as_of": "2026-12-23T00:00:00Z",
         "cost_basis": "per_fill_bps",
+        "max_age_seconds": 86400,
     }
 
 def test_provider_execution_costs_are_applied_to_both_fills():
@@ -134,3 +135,23 @@ def test_historical_cost_observations_cannot_postdate_as_of():
         }],
     }
     assert not validate_execution_costs(historical)
+
+
+
+def test_static_cost_snapshot_is_not_used_before_its_as_of_time_or_after_max_age():
+    sizing = build_sizing(10000, 0.01, 2, {})
+    snapshot = {
+        **config(),
+        "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"},
+        "max_age_seconds": 3600,
+    }
+    _, before = calculate_execution_pnl(
+        100, 102, 1, sizing, 5, 2, {"execution_costs": snapshot},
+        "2026-12-22T23:00:00Z", "2026-12-22T23:30:00Z", market="forex",
+    )
+    _, stale = calculate_execution_pnl(
+        100, 102, 1, sizing, 5, 2, {"execution_costs": snapshot},
+        "2026-12-24T01:00:00Z", "2026-12-24T01:30:00Z", market="forex",
+    )
+    assert before["model"] == "legacy_bps_fallback"
+    assert stale["model"] == "legacy_bps_fallback"
