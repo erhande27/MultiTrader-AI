@@ -19,10 +19,14 @@ def extract(text: str, declared_market: str = "unknown") -> dict:
     upper = text.upper()
     indicators = sorted({x for x in INDICATORS if x.upper() in upper})
     timeframes = [x for x in TIMEFRAMES if re.search(rf"(?<![A-Z0-9]){re.escape(x.upper())}(?![A-Z0-9])", upper)]
-    instruments = sorted({term for terms in MARKET_TERMS.values() for term in terms if term in upper})
+    def has_term(term: str) -> bool:
+        # Short futures tickers such as ES/NQ/CL must not match inside ordinary words.
+        return bool(re.search(rf"(?<![A-Z0-9]){re.escape(term)}(?![A-Z0-9])", upper))
+
+    instruments = sorted({term for terms in MARKET_TERMS.values() for term in terms if has_term(term)})
     market = declared_market
     if market == "unknown":
-        hits = [m for m, terms in MARKET_TERMS.items() if any(t in upper for t in terms)]
+        hits = [m for m, terms in MARKET_TERMS.items() if any(has_term(t) for t in terms)]
         market = hits[0] if len(hits) == 1 else "unknown"
     direction = "long" if re.search(r"\b(BUY|LONG|AL[Iİ]Ş)\b", upper) else None
     if re.search(r"\b(SELL|SHORT|SAT[Iİ]Ş)\b", upper):
