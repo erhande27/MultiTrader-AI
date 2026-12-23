@@ -1,6 +1,18 @@
 from fastapi.testclient import TestClient
 from app import db, main
-from test_strategy_backtests import make_bars
+
+def make_bars(n):
+    import math
+    bars, previous = [], 100.0
+    for i in range(n):
+        close = 100 + 0.025 * i + 3.5 * math.sin(i / 7.0)
+        bars.append({
+            "timestamp": f"2026-01-{1 + i // 24:02d}T{i % 24:02d}:00:00+00:00",
+            "open": previous, "high": max(previous, close) + 0.7,
+            "low": min(previous, close) - 0.7, "close": close, "volume": 1000,
+        })
+        previous = close
+    return bars
 
 def test_strategy_endpoint_dispatches_breakout_to_breakout_engine(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "route.sqlite3")
