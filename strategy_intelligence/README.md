@@ -186,3 +186,11 @@ The collector makes at most one search query per configured market per daily run
 - `mean_reversion`: RSI oversold/overbought entries with a 50-line signal exit; signals are evaluated on candle close and entered at the next candle open.\n- `momentum`: rate-of-change threshold entries with zero-line exits; signals are evaluated on candle close and entered at the next candle open.
 
 Both use ATR stops, fixed R targets, configured fees/slippage, conservative same-candle stop priority, and separate in-sample/out-of-sample metrics. Adverse opening gaps are filled at the open; target gaps are filled conservatively at target. The engines are distinct from the breakout prototype and remain simplified OHLC research models. They do not yet model full market microstructure, order-book liquidity, partial fills, or all instrument-specific contract mechanics.
+
+
+## Contract-aware position sizing (v0.7)
+When `market_context` includes a positive `contract_multiplier`, `quote_to_account_rate`, `quantity_step`, and `minimum_quantity`, the backtest calculates order quantity from the configured cash risk, stop distance, contract value, and account-currency conversion. Quantity is rounded down to the venue increment. If the resulting quantity is below the venue minimum, the simulated entry is skipped rather than inventing a fractional contract.
+
+If these sizing inputs are missing, the prototype falls back to normalized risk units for exploratory analysis only. Market readiness remains false and the candidate is downgraded to manual review. A complete context must include each market profile's fields, including split-adjusted equity data, futures roll method, FX lot/pip conventions, or crypto perpetual funding series where applicable.
+
+This still does not model margin, liquidation, borrow, funding cashflows, dividends, corporate actions beyond the split-adjustment declaration, partial fills, order-book depth, or all venue-specific fees. The market-context check is not a substitute for a full exchange/broker simulator.
