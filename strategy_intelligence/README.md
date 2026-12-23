@@ -21,7 +21,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8010
 Open `/docs` for API documentation.
 
 ## API
-- `GET /health`
+- `GET /` or `GET /dashboard` — responsive research dashboard for source entry and strategy review.\n- `GET /health`
 - `POST /sources/ingest` — submit a public-content transcript/notes.
 - `GET /strategies` — list extracted strategy hypotheses.
 - `POST /backtests/breakout` — test a defined breakout hypothesis on supplied OHLCV bars.
@@ -75,3 +75,10 @@ This is an early research prototype. Extraction uses transparent keyword heurist
 The provider-neutral adapter contract lives in `app/sources.py`. An adapter must explicitly declare `authorized = True`, expose a stable name, and return normalized `SourceIn` records. Collection is bounded to 1–100 records per cycle; the registry rejects unapproved adapters and duplicate names. The collector reports successes, duplicates, and per-record failures separately.
 
 No provider credentials or platform-specific connector is bundled. A production connector must be built only after the relevant platform/API terms, account eligibility, quotas, attribution, and data-retention requirements are confirmed. The framework intentionally has no generic URL fetcher, login automation, TikTok scraper, or access-control bypass.
+
+
+## Data quality and validation notes (v0.4)
+- OHLCV bars must contain valid ISO-8601 timestamps, strictly increasing with no duplicates, finite positive OHLC prices, and internally consistent high/low bounds.
+- In-sample and out-of-sample trade metrics are returned separately and passed to the evidence gate. Open end-of-data positions are marked to market but excluded from closed-trade win-rate and profit-factor calculations.
+- The dashboard is served at `/dashboard`; it displays research counts, recent extracted hypotheses, and a form for adding user-provided transcripts.
+- Current breakout research engine remains long-only. It is not yet a five-market institutional-grade simulator: futures multipliers/tick conventions, FX lot rules, crypto funding, stock corporate actions, market impact, and robust gap-fill simulation remain future work.
