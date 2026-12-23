@@ -34,7 +34,7 @@ Open `/docs` for API documentation.
 The URL is provenance only; the service does not fetch it.
 
 ## Backtest payload
-Supply chronological bars: `timestamp, open, high, low, close, volume`. The prototype enters on next-bar open after a prior-window high breakout, uses ATR stop and fixed R target, charges fees and slippage, and reports an initial in-sample / final out-of-sample split. It is deliberately long-only in this first version. It does not model funding, borrow, contract multipliers, partial fills, market impact, survivorship bias or corporate actions.
+Supply chronological bars: `timestamp, open, high, low, close, volume`. The prototype supports long, short, or two-sided breakout research. It enters on next-bar open after a prior-window high/low breakout, uses an ATR stop and fixed R target, charges fees and slippage, and reports separate in-sample / out-of-sample metrics. It does not model funding, borrow, contract multipliers, partial fills, market impact, survivorship bias or corporate actions.
 
 ## Research integrity rules
 1. A creator's claim is an unverified claim until independently tested.
@@ -68,7 +68,7 @@ The catalogue includes multilingual search phrases for gold, FX, crypto, equitie
 ```
 
 ## Current maturity
-This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. The backtest currently supports a long-only breakout hypothesis, not all discovered strategy families or all market contract conventions. No live collection, scheduled polling, transcription provider, production dashboard, or broker execution is included yet.
+This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. The backtest currently supports only a breakout hypothesis family, not all discovered strategy families or all market contract conventions. No live collection, scheduled polling, transcription provider, production dashboard, or broker execution is included yet.
 
 
 ## Authorized source adapter framework (v0.3)
@@ -82,3 +82,7 @@ No provider credentials or platform-specific connector is bundled. A production 
 - In-sample and out-of-sample trade metrics are returned separately and passed to the evidence gate. Open end-of-data positions are marked to market but excluded from closed-trade win-rate and profit-factor calculations.
 - The dashboard is served at `/dashboard`; it displays research counts, recent extracted hypotheses, and a form for adding user-provided transcripts.
 - Current breakout research engine remains long-only. It is not yet a five-market institutional-grade simulator: futures multipliers/tick conventions, FX lot rules, crypto funding, stock corporate actions, market impact, and robust gap-fill simulation remain future work.
+
+
+### Direction control
+The `POST /backtests/breakout` request accepts `direction: "long"`, `"short"`, or `"both"` (default: `"long"`). Two-sided mode holds at most one position at a time and selects the first qualifying signal in the configured order. Short-side simulation is still a simplified research model and must not be treated as a live execution specification.
