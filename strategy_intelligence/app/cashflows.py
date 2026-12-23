@@ -4,6 +4,7 @@ All event values are provider-supplied. This module never invents carry, funding
 dividend, or roll rates from OHLC candles.
 """
 from datetime import date, datetime
+from math import isfinite
 
 def _parse(value):
     if isinstance(value, datetime):
@@ -50,8 +51,9 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
             return
         key = "cash_per_unit_long" if side == 1 else "cash_per_unit_short"
         amount = event.get(key)
-        if not isinstance(amount, (int, float)):
-            result["warnings"].append(f"event missing {key}")
+        if (not isinstance(amount, (int, float)) or isinstance(amount, bool)
+                or not isfinite(amount)):
+            result["warnings"].append(f"event missing or invalid {key}")
             return
         result["cashflow"] += amount * quantity * multiplier * conversion
         result["events_applied"] += 1
@@ -62,8 +64,10 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
                 if not _between(event.get("timestamp"), entry_time, exit_time):
                     continue
                 rate, mark = event.get("rate"), event.get("mark_price")
-                if not isinstance(rate, (int, float)) or not isinstance(mark, (int, float)) or mark <= 0:
-                    result["warnings"].append("funding event requires numeric rate and positive mark_price")
+                if (not isinstance(rate, (int, float)) or isinstance(rate, bool) or not isfinite(rate)
+                        or not isinstance(mark, (int, float)) or isinstance(mark, bool)
+                        or not isfinite(mark) or mark <= 0):
+                    result["warnings"].append("funding event requires finite numeric rate and positive mark_price")
                     continue
                 # Positive funding: longs pay shorts. Negative funding reverses the cashflow.
                 result["cashflow"] += -side * mark * quantity * multiplier * conversion * rate
@@ -74,8 +78,9 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
             for event in context.get("dividend_events") or []:
                 if _between(event.get("ex_date"), entry_time, exit_time):
                     amount = event.get("amount_per_share")
-                    if not isinstance(amount, (int, float)):
-                        result["warnings"].append("dividend event requires numeric amount_per_share")
+                    if (not isinstance(amount, (int, float)) or isinstance(amount, bool)
+                            or not isfinite(amount)):
+                        result["warnings"].append("dividend event requires finite numeric amount_per_share")
                         continue
                     result["cashflow"] += side * amount * quantity * multiplier * conversion
                     result["events_applied"] += 1
