@@ -94,7 +94,7 @@ def run_breakout(payload: dict) -> dict:
         "return_pct": round((equity/payload["initial_equity"]-1)*100, 4),
         "max_drawdown_pct": round(max_dd*100, 4),
         "expectancy_r": round(sum(t["r"] for t in closed)/len(closed), 4) if closed else None,
-        "in_sample_trades": sum(t["split"] == "in_sample" for t in trades),
+        "in_sample": in_sample, "out_of_sample": out_of_sample,\n        "in_sample_trades": sum(t["split"] == "in_sample" for t in trades),
         "out_of_sample_trades": sum(t["split"] == "out_of_sample" for t in trades),
         "validation": "insufficient_sample" if len(closed) < 30 or sum(t["split"] == "out_of_sample" for t in closed) < 10 else "needs_review",
         "assumptions": ["long-only breakout", "next-bar-open entry", "stop-first if stop and target touch same candle",
