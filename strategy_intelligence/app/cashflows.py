@@ -7,6 +7,7 @@ from datetime import date, datetime
 from math import isfinite
 from .fx_broker_data import validate_fx_rollover_context
 from .crypto_market_data import validate_crypto_funding_context, validate_crypto_market_context
+from .equity_corporate_actions import validate_equity_dividend_context
 
 def _parse(value):
     if isinstance(value, datetime):
@@ -83,6 +84,9 @@ def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
     elif market == "equities":
         policy = context.get("dividend_policy")
         if policy == "cashflow":
+            if not validate_equity_dividend_context(context):
+                result["warnings"].append("authorized provider-sourced cash dividend events are required; dividend cashflows skipped")
+                return result
             for event in context.get("dividend_events") or []:
                 if _between(event.get("ex_date"), entry_time, exit_time):
                     amount = event.get("amount_per_share")
