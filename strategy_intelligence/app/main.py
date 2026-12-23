@@ -15,6 +15,7 @@ from .scheduler import start_report_scheduler, stop_report_scheduler
 from .market_validation import validation_profiles, assess_market_context
 from .sources import AdapterRegistry, CollectionQuery
 from .youtube_source import YouTubeDataApiAdapter
+from .collector import collect_youtube_daily
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.4.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -182,3 +183,23 @@ def collect_youtube(request: YouTubeCollectionRequest):
         "failures": failures,
         "items": ingested,
     }
+
+
+@app.get("/reports/collections")
+def collection_history(limit: int = 30):
+    if not 1 <= limit <= 200:
+        raise HTTPException(400, "limit must be between 1 and 200")
+    with connect() as db:
+        rows = db.execute(
+            "SELECT * FROM collection_runs ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post("/sources/collect/youtube/daily")
+def run_youtube_collection_now():
+    try:
+        result = collect_youtube_daily()
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return result
