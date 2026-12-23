@@ -45,7 +45,7 @@ DIRECTION_ALIASES = {
     "short": ["sell", "short", "satış", "sat", "vender", "venta", "vendre", "verkaufen", "بيع"],
 }
 ENTRY_ALIASES = {
-    "breakout": ["breakout", "kırılım", "kırılma", "ruptura", "rompimento", "cassure", "ausbruch"],
+    "breakout": ["breakout", "kırılım", "kırılımı", "kırılma", "direnç kırılımı", "ruptura", "rompimento", "cassure", "ausbruch"],
     "breakdown": ["breakdown", "aşağı kırılım", "quiebre bajista"],
     "pullback": ["pullback", "geri çekilme", "düzeltme", "retroceso", "recuo", "repli"],
     "support": ["support", "destek", "soporte", "suporte", "support"],
