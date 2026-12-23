@@ -94,7 +94,7 @@ class YouTubeCollectionRequest(BaseModel):
 
 
 class StrategyBacktestRequest(BreakoutRequest):
-    strategy_family: Literal["trend_following", "mean_reversion", "momentum"]
+    strategy_family: Literal["trend_following", "mean_reversion", "momentum", "scalping"]
     fast_period: int = Field(default=10, ge=2, le=100)
     slow_period: int = Field(default=30, ge=3, le=200)
     rsi_period: int = Field(default=14, ge=5, le=50)
@@ -102,6 +102,7 @@ class StrategyBacktestRequest(BreakoutRequest):
     overbought: float = Field(default=70, gt=50, lt=100, allow_inf_nan=False)
     momentum_period: int = Field(default=10, ge=2, le=100)
     momentum_threshold_pct: float = Field(default=0.25, gt=0, le=10, allow_inf_nan=False)
+    scalp_max_holding_bars: int = Field(default=5, ge=1, le=60)
 
     @model_validator(mode="after")
     def validate_strategy_parameters(self):
@@ -109,4 +110,6 @@ class StrategyBacktestRequest(BreakoutRequest):
             raise ValueError("fast_period must be lower than slow_period.")
         if self.strategy_family == "mean_reversion" and self.oversold >= self.overbought:
             raise ValueError("oversold must be lower than overbought.")
+        if self.strategy_family == "scalping" and self.timeframe not in {"1m", "3m", "5m", "15m"}:
+            raise ValueError("The EMA scalp prototype requires a 1m, 3m, 5m, or 15m timeframe.")
         return self
