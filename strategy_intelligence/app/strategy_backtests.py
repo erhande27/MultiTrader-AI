@@ -72,6 +72,13 @@ def run_strategy_backtest(payload: dict) -> dict:
             base = closes[index - period]
             momentum[index] = ((closes[index] / base) - 1) * 100 if base else None
         warmup = max(period + 1, payload["atr_period"] + 1)
+    elif family == "order_flow":
+        flow_bars = payload["order_flow_bars"]
+        imbalance = []
+        for flow in flow_bars:
+            total = flow["buy_volume"] + flow["sell_volume"]
+            imbalance.append((flow["buy_volume"] - flow["sell_volume"]) / total if total > 0 else None)
+        warmup = payload["atr_period"] + 1
     else:
         raise ValueError("Unsupported strategy family.")
 
@@ -117,7 +124,7 @@ def run_strategy_backtest(payload: dict) -> dict:
                 short_signal = current_rsi >= payload["overbought"]
                 exit_long = current_rsi >= 50
                 exit_short = current_rsi <= 50
-        else:
+        elif family == "momentum":
             current_momentum = momentum[i]
             if current_momentum is not None:
                 threshold = payload["momentum_threshold_pct"]
@@ -125,6 +132,14 @@ def run_strategy_backtest(payload: dict) -> dict:
                 short_signal = current_momentum <= -threshold
                 exit_long = current_momentum <= 0
                 exit_short = current_momentum >= 0
+        else:
+            current_imbalance = imbalance[i]
+            if current_imbalance is not None:
+                threshold = payload["order_flow_imbalance_threshold"]
+                long_signal = current_imbalance >= threshold
+                short_signal = current_imbalance <= -threshold
+                exit_long = current_imbalance <= 0
+                exit_short = current_imbalance >= 0
 
         if pos:
             if pos["side"] == 1:
