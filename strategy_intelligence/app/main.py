@@ -3,10 +3,11 @@ import json
 from fastapi import FastAPI, HTTPException
 from .db import connect, init_db
 from .schemas import SourceIn, BreakoutRequest
-from .extractor import extract, text_hash
+from .batch import store_source
+from .discovery import build_query_catalog
 from .backtest import run_breakout
 
-app = FastAPI(title="Global Trade Strategy Intelligence", version="0.1.0",
+app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
               description="Research-only strategy discovery and validation. No trade execution.")
 
 @app.on_event("startup")
@@ -15,32 +16,41 @@ def startup():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "gtsi", "version": "0.1.0", "mode": "research_only"}
+    return {"ok": True, "service": "gtsi", "version": "0.2.0", "mode": "research_only"}
+
+@app.get("/discovery/catalog")
+def discovery_catalog(markets: str | None = None):
+    selected = [m.strip() for m in markets.split(",")] if markets else None
+    try:
+        return build_query_catalog(selected)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 @app.post("/sources/ingest")
 def ingest(source: SourceIn):
-    digest = text_hash(source.text)
-    extracted = extract(source.text, source.market)
-    now = datetime.now(timezone.utc).isoformat()
     try:
-        with connect() as db:
-            cur = db.execute("""INSERT INTO sources(platform,url,title,language,market,captured_at,text_hash,raw_text)
-                VALUES(?,?,?,?,?,?,?,?)""",
-                (source.platform, source.url, source.title, source.language, source.market, now, digest, source.text))
-            source_id = cur.lastrowid
-            cur = db.execute("""INSERT INTO strategies(source_id,name,market,instruments,timeframe,direction,
-                indicators,entry_clues,exit_clues,confidence) VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                (source_id, extracted["name"], extracted["market"], json.dumps(extracted["instruments"]),
-                 extracted["timeframe"], extracted["direction"], json.dumps(extracted["indicators"]),
-                 json.dumps(extracted["entry_clues"]), json.dumps(extracted["exit_clues"]), extracted["confidence"]))
-            strategy_id = cur.lastrowid
-            db.commit()
+        result = store_source(source)
     except Exception as exc:
         if "UNIQUE constraint failed" in str(exc):
             raise HTTPException(409, "This exact source text has already been ingested.")
         raise
-    return {"source_id": source_id, "strategy_id": strategy_id, **extracted,
-            "validation_status": "untested", "note": "Extraction is a hypothesis, not a verified trading rule."}
+    return {**result, "note": "Extraction is a hypothesis, not a verified trading rule."}
+
+@app.post("/sources/ingest/batch")
+def ingest_batch(sources: list[SourceIn]):
+    if not 1 <= len(sources) <= 100:
+        raise HTTPException(400, "Submit between 1 and 100 source records.")
+    results, duplicates, failures = [], 0, []
+    for index, source in enumerate(sources):
+        try:
+            results.append({"index": index, **store_source(source)})
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                duplicates += 1
+            else:
+                failures.append({"index": index, "error": str(exc)[:200]})
+    return {"received": len(sources), "ingested": len(results),
+            "duplicates": duplicates, "failures": failures, "items": results}
 
 @app.get("/strategies")
 def strategies(limit: int = 100):
