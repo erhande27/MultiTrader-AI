@@ -1,4 +1,5 @@
 from math import isfinite
+from .position_sizing import build_sizing, calculate_trade_pnl
 
 def _atr(bars, period):
     trs = []
@@ -24,7 +25,6 @@ def run_breakout(payload: dict) -> dict:
     peak = equity
     max_dd = 0.0
     trades = []
-    fee = (payload["fee_bps"] + payload["slippage_bps"]) / 10000
     direction = payload.get("direction", "long")
     pos = None
 
@@ -40,13 +40,15 @@ def run_breakout(payload: dict) -> dict:
             if stop_hit or target_hit:
                 # Conservative: stop wins when stop and target touch in the same candle.
                 exit_price = pos["stop"] if stop_hit else pos["target"]
-                pnl_pct = ((exit_price - pos["entry"]) / pos["entry"]) * pos["side"] - 2 * fee
-                pnl = pos["risk_cash"] * (pnl_pct / (pos["stop_distance"] / pos["entry"]))
+                pnl = calculate_trade_pnl(pos["entry"], exit_price, pos["side"], pos,
+                                          payload["fee_bps"], payload["slippage_bps"])
                 equity += pnl
                 trades.append({
                     "entry_index": pos["entry_index"], "exit_index": i,
                     "side": "long" if pos["side"] == 1 else "short",
                     "pnl": round(pnl, 4), "r": round(pnl / pos["risk_cash"], 4),
+                    "quantity": round(pos["quantity"], 8) if pos.get("quantity") is not None else None,
+                    "sizing_mode": pos["sizing_mode"],
                     "split": "in_sample" if pos["entry_index"] < split else "out_of_sample",
                 })
                 peak = max(peak, equity)
@@ -73,21 +75,24 @@ def run_breakout(payload: dict) -> dict:
                         stop, target = entry - distance, entry + distance * payload["reward_risk"]
                     else:
                         stop, target = entry + distance, entry - distance * payload["reward_risk"]
+                    sizing = build_sizing(equity, payload["risk_fraction"], distance,
+                                           payload.get("market_context") or {})
                     pos = {
                         "entry": entry, "stop": stop, "target": target, "side": side,
-                        "risk_cash": equity * payload["risk_fraction"],
-                        "stop_distance": distance, "entry_index": i+1,
+                        **sizing, "entry_index": i+1,
                     }
 
     # Open positions are marked to last close but excluded from closed-trade statistics.
     if pos:
         close = bars[-1]["close"]
-        pnl_pct = ((close - pos["entry"]) / pos["entry"]) * pos["side"] - 2 * fee
-        pnl = pos["risk_cash"] * (pnl_pct / (pos["stop_distance"] / pos["entry"]))
+        pnl = calculate_trade_pnl(pos["entry"], close, pos["side"], pos,
+                                  payload["fee_bps"], payload["slippage_bps"])
         trades.append({
             "entry_index": pos["entry_index"], "exit_index": n-1,
             "side": "long" if pos["side"] == 1 else "short",
             "pnl": round(pnl, 4), "r": round(pnl / pos["risk_cash"], 4),
+            "quantity": round(pos["quantity"], 8) if pos.get("quantity") is not None else None,
+            "sizing_mode": pos["sizing_mode"],
             "split": "in_sample" if pos["entry_index"] < split else "out_of_sample",
             "open_at_end": True,
         })
@@ -118,6 +123,7 @@ def run_breakout(payload: dict) -> dict:
     out_of_sample = summarize([t for t in closed if t["split"] == "out_of_sample"])
     metrics = {
         "direction": direction,
+        "sizing_mode": "contract_aware" if all(isinstance((payload.get("market_context") or {}).get(k), (int, float)) and (payload.get("market_context") or {}).get(k) > 0 for k in ("contract_multiplier", "quote_to_account_rate")) else "normalized_risk_unit",
         "total_trades": len(trades), "closed_trades": len(closed),
         "win_rate": round(len(wins)/len(closed), 4) if closed else None,
         "profit_factor": round(gross_win/gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
