@@ -52,3 +52,17 @@ def test_rolling_validation_requires_authorized_timestamp_covered_costs():
     assert result["metrics"]["execution_cost_fallback_trades"] > 0
     assert result["evaluation"]["status"] == "manual_review"
     assert all(fold["provider_cost_coverage_complete"] is False for fold in result["folds"])
+
+
+
+def test_static_authorized_cost_snapshot_is_not_historical_forward_coverage():
+    data = payload()
+    data["market_context"]["execution_costs"] = {
+        "spread_bps": 2, "commission_bps": 1, "slippage_bps": 1, "market_impact_bps": 0,
+        "source": "licensed static snapshot", "as_of": "2026-02-08T00:00:00Z",
+        "cost_basis": "per_fill_bps",
+        "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"},
+    }
+    result = run_rolling_validation(data, folds=3)
+    assert result["metrics"]["provider_cost_coverage_complete"] is False
+    assert result["evaluation"]["status"] == "manual_review"
