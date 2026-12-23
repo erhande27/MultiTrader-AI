@@ -13,7 +13,7 @@ from .ranking import rank_backtests
 from .scheduler import start_report_scheduler, stop_report_scheduler
 from .market_validation import validation_profiles, assess_market_context
 
-app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
+app = FastAPI(title="Global Trade Strategy Intelligence", version="0.4.0",
               description="Research-only strategy discovery and validation. No trade execution.")
 
 report_scheduler = None
@@ -35,7 +35,7 @@ def dashboard():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "gtsi", "version": "0.2.0", "mode": "research_only"}
+    return {"ok": True, "service": "gtsi", "version": "0.4.0", "mode": "research_only"}
 
 @app.get("/discovery/catalog")
 def discovery_catalog(markets: str | None = None):
