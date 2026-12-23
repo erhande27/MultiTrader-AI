@@ -120,7 +120,7 @@ def test_crypto_spot_profile_rejects_derivative_funding_fields():
         "account_currency": "USD", "contract_multiplier": 1,
         "quote_to_account_rate": 1, "quantity_step": 0.0001, "minimum_quantity": 0.0001,
         "execution_costs": {"spread_bps": 2, "commission_bps": 1, "slippage_bps": 1,
-                            "market_impact_bps": 0, "source": "spot venue", "as_of": "2026-12-23"},
+                            "market_impact_bps": 0, "source": "spot venue", "as_of": "2026-12-23", "cost_basis": "per_fill_bps", "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
     }
     assert assess_market_context("crypto", base)["ready"] is True
     base["funding_rate_series"] = [{"timestamp": "2026-12-23T08:00:00Z", "rate": 0.001,
@@ -136,7 +136,7 @@ def test_crypto_dated_future_requires_expiry_settlement_and_margin_rules():
         "contract_multiplier": 1, "quote_to_account_rate": 1,
         "quantity_step": 1, "minimum_quantity": 1,
         "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
-                            "market_impact_bps": 0, "source": "future venue", "as_of": "2026-12-23"},
+                            "market_impact_bps": 0, "source": "future venue", "as_of": "2026-12-23", "cost_basis": "per_fill_bps", "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
         "expiry": "2027-03-26T08:00:00Z", "settlement_method": "cash",
         "margin_rules": {"initial_margin_rate": 0.1, "maintenance_margin_rate": 0.05},
     }
@@ -152,7 +152,7 @@ def test_crypto_perpetual_requires_authorized_funding_mark_index_and_liquidation
         "contract_multiplier": 1, "quote_to_account_rate": 1,
         "quantity_step": 0.001, "minimum_quantity": 0.001,
         "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
-                            "market_impact_bps": 0, "source": "perp venue", "as_of": "2026-12-23"},
+                            "market_impact_bps": 0, "source": "perp venue", "as_of": "2026-12-23", "cost_basis": "per_fill_bps", "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
         "instrument": "BTCUSDT", "funding_provider": "ExampleVenue",
         "funding_interval_seconds": 28800,
         "funding_authorization": {"status": "approved", "authorization_reference": "written-permission"},
@@ -187,7 +187,7 @@ def test_equity_readiness_requires_authorized_corporate_actions_and_delisted_cov
         "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1,
         "dividend_policy": "adjusted_total_return",
         "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
-                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23"},
+                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23", "cost_basis": "per_fill_bps", "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
         **corporate,
     }
     assert assess_market_context("equities", context)["ready"] is True
@@ -216,7 +216,7 @@ def test_futures_single_contract_requires_authorized_lifecycle_and_margin_metada
         "account_currency": "USD", "quote_to_account_rate": 1,
         "quantity_step": 1, "minimum_quantity": 1,
         "execution_costs": {"spread_bps": 1, "commission_bps": 1, "slippage_bps": 1,
-                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23"},
+                            "market_impact_bps": 0, "source": "broker", "as_of": "2026-12-23", "cost_basis": "per_fill_bps", "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
     })
     assert assess_market_context("futures", context)["ready"] is True
     context["contract_spec_authorization"] = {}
