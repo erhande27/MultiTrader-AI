@@ -1,0 +1,51 @@
+from app.cashflows import calculate_market_cashflows
+
+def test_crypto_positive_funding_is_paid_by_longs_and_received_by_shorts():
+    context = {
+        "market_type": "perpetual",
+        "funding_rate_series": [
+            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": 0.001, "mark_price": 100}
+        ],
+    }
+    long = calculate_market_cashflows("crypto", 1, 2, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    short = calculate_market_cashflows("crypto", -1, 2, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    assert long["cashflow"] == -0.2
+    assert short["cashflow"] == 0.2
+
+def test_equity_cash_dividend_is_received_by_long_and_owed_by_short():
+    context = {
+        "dividend_policy": "cashflow",
+        "dividend_events": [{"ex_date": "2026-01-02", "amount_per_share": 0.5}],
+    }
+    long = calculate_market_cashflows("equities", 1, 10, 1, 1, "2026-01-01", "2026-01-03", context)
+    short = calculate_market_cashflows("equities", -1, 10, 1, 1, "2026-01-01", "2026-01-03", context)
+    assert long["cashflow"] == 5
+    assert short["cashflow"] == -5
+
+def test_fx_rollover_event_uses_side_specific_cash_per_unit():
+    context = {"rollover_events": [{
+        "timestamp": "2026-01-02T00:00:00+00:00",
+        "cash_per_unit_long": -0.1,
+        "cash_per_unit_short": 0.04,
+    }]}
+    long = calculate_market_cashflows("forex", 1, 100, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    short = calculate_market_cashflows("forex", -1, 100, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    assert long["cashflow"] == -10
+    assert short["cashflow"] == 4
+
+def test_cashflows_exclude_events_outside_holding_period():
+    context = {
+        "market_type": "perpetual",
+        "funding_rate_series": [
+            {"timestamp": "2026-01-01T00:00:00+00:00", "rate": 0.01, "mark_price": 100},
+            {"timestamp": "2026-01-04T00:00:00+00:00", "rate": 0.01, "mark_price": 100},
+        ],
+    }
+    result = calculate_market_cashflows("crypto", 1, 1, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    assert result["events_applied"] == 0
+    assert result["cashflow"] == 0
+
+def test_cashflow_calculation_refuses_to_invent_missing_contract_quantity():
+    result = calculate_market_cashflows("crypto", 1, None, None, None, "2026-01-01", "2026-01-03", {})
+    assert result["cashflow"] == 0
+    assert result["warnings"]
