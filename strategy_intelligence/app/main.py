@@ -11,6 +11,7 @@ from .backtest import run_breakout
 from .evaluation import evaluate_metrics
 from .ranking import rank_backtests
 from .scheduler import start_report_scheduler, stop_report_scheduler
+from .market_validation import validation_profiles, assess_market_context
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -89,6 +90,7 @@ def backtest(request: BreakoutRequest):
     payload = request.model_dump()
     result = run_breakout(payload)
     result["evaluation"] = evaluate_metrics(result["metrics"])
+    result["market_data_validation"] = assess_market_context(request.market, request.market_context)
     with connect() as db:
         db.execute("INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
@@ -118,3 +120,8 @@ def ranking(limit: int = 50):
             (limit,),
         ).fetchall()
     return rank_backtests([dict(row) for row in rows])
+
+
+@app.get("/validation/profiles")
+def market_validation_profiles():
+    return validation_profiles()
