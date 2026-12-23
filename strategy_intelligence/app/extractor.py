@@ -4,10 +4,10 @@ from hashlib import sha256
 # Transparent phrase dictionaries. This is multilingual keyword extraction, not
 # machine translation or semantic understanding; every match is returned as evidence.
 INDICATOR_ALIASES = {
-    "RSI": ["rsi", "relative strength index", "endeks göreceli güç"],
+    "RSI": ["rsi", "relative strength index", "endeks göreceli güç", "مؤشر القوة النسبية", "सापेक्ष शक्ति सूचकांक", "相对强弱指数", "相対力指数", "상대강도지수"],
     "MACD": ["macd"],
-    "EMA": ["ema", "exponential moving average", "üssel hareketli ortalama"],
-    "SMA": ["sma", "simple moving average", "basit hareketli ortalama"],
+    "EMA": ["ema", "exponential moving average", "üssel hareketli ortalama", "指数移动平均线", "指数移動平均", "지수이동평균"],
+    "SMA": ["sma", "simple moving average", "basit hareketli ortalama", "简单移动平均线", "単純移動平均", "단순이동평균"],
     "VWAP": ["vwap"],
     "ATR": ["atr", "average true range", "ortalama gerçek aralık"],
     "Bollinger Bands": ["bollinger bands", "bollinger bantları", "bandas de bollinger", "bandes de bollinger"],
@@ -22,30 +22,30 @@ INDICATOR_ALIASES = {
     "Supertrend": ["supertrend", "super trend"],
 }
 TIMEFRAME_ALIASES = {
-    "1m": ["1m", "1 min", "1 minute", "1 dakika", "1 minuto", "1 minute"],
+    "1m": ["1m", "1 min", "1 minute", "1 dakika", "1 minuto", "1 minute", "دقيقة واحدة", "1分", "1분"],
     "3m": ["3m", "3 dakika", "3 minutes", "3 minutos"],
-    "5m": ["5m", "5 min", "5 dakika", "5 minutos", "5 minutes"],
+    "5m": ["5m", "5 min", "5 dakika", "5 minutos", "5 minutes", "5 dakika", "5 دقائق", "5分", "5분"],
     "15m": ["15m", "15 min", "15 dakika", "15 minutos", "15 minutes"],
     "30m": ["30m", "30 min", "30 dakika", "30 minutos", "30 minutes"],
     "1h": ["1h", "1 hour", "1 saat", "1 hora", "1 heure", "1 stunde"],
     "2h": ["2h", "2 hours", "2 saat", "2 horas", "2 heures"],
-    "4h": ["4h", "4 hours", "4 saat", "4 horas", "4 heures", "4 stunden"],
+    "4h": ["4h", "4 hours", "4 saat", "4 horas", "4 heures", "4 stunden", "4 saat", "4 ساعات", "4小时", "4時間", "4시간"],
     "1d": ["1d", "1 day", "daily", "1 gün", "günlük", "diario", "quotidien"],
     "1w": ["1w", "1 week", "weekly", "1 hafta", "haftalık", "semanal", "hebdomadaire"],
 }
 MARKET_TERMS = {
-    "gold": ["XAUUSD", "GOLD", "GC", "ALTIN", "ORO"],
-    "forex": ["EURUSD", "GBPUSD", "USDJPY", "FOREX", "FX", "DEVİZ", "DIVISAS", "DEVISE"],
-    "crypto": ["BTC", "BITCOIN", "ETH", "ETHEREUM", "CRYPTO", "KRİPTO", "CRIPTOMONEDAS"],
-    "equities": ["STOCK", "SHARES", "NASDAQ", "NYSE", "BIST", "HISSE", "ACCIONES", "ACTIONS"],
-    "futures": ["FUTURES", "ES", "NQ", "CL", "CONTRACT", "VADELİ", "FUTUROS", "CONTRATS À TERME"],
+    "gold": ["XAUUSD", "GOLD", "GC", "ALTIN", "ORO", "ذهب", "सोना", "黄金", "金"],
+    "forex": ["EURUSD", "GBPUSD", "USDJPY", "FOREX", "FX", "DEVİZ", "DIVISAS", "DEVISE", "عملات", "मुद्रा", "外汇", "外国為替", "외환"],
+    "crypto": ["BTC", "BITCOIN", "ETH", "ETHEREUM", "CRYPTO", "KRİPTO", "CRIPTOMONEDAS", "بيتكوين", "عملة مشفرة", "क्रिप्टो", "加密货币", "暗号資産", "암호화폐"],
+    "equities": ["STOCK", "SHARES", "NASDAQ", "NYSE", "BIST", "HISSE", "ACCIONES", "ACTIONS", "أسهم", "शेयर", "股票", "株式", "주식"],
+    "futures": ["FUTURES", "ES", "NQ", "CL", "CONTRACT", "VADELİ", "FUTUROS", "CONTRATS À TERME", "عقود آجلة", "वायदा", "期货", "先物", "선물"],
 }
 DIRECTION_ALIASES = {
-    "long": ["buy", "long", "alış", "al", "comprar", "compra", "acheter", "kaufen", "شراء"],
-    "short": ["sell", "short", "satış", "sat", "vender", "venta", "vendre", "verkaufen", "بيع"],
+    "long": ["buy", "long", "alış", "al", "comprar", "compra", "acheter", "kaufen", "شراء", "買い", "매수"],
+    "short": ["sell", "short", "satış", "sat", "vender", "venta", "vendre", "verkaufen", "بيع", "売り", "매도"],
 }
 ENTRY_ALIASES = {
-    "breakout": ["breakout", "kırılım", "kırılımı", "kırılma", "direnç kırılımı", "ruptura", "rompimento", "cassure", "ausbruch"],
+    "breakout": ["breakout", "kırılım", "kırılımı", "kırılma", "direnç kırılımı", "ruptura", "rompimento", "cassure", "ausbruch", "اختراق", "ब्रेकआउट", "突破", "ブレイクアウト", "돌파"],
     "breakdown": ["breakdown", "aşağı kırılım", "quiebre bajista"],
     "pullback": ["pullback", "geri çekilme", "düzeltme", "retroceso", "recuo", "repli"],
     "support": ["support", "destek", "soporte", "suporte", "support"],
@@ -55,11 +55,11 @@ ENTRY_ALIASES = {
 }
 STRATEGY_FAMILY_ALIASES = {
     "breakout": ["breakout", "kırılım", "kırılımı", "ruptura", "cassure", "ausbruch"],
-    "trend_following": ["trend following", "trend takip", "trend following strategy", "seguir tendencia", "suivre la tendance", "trendfolge"],
-    "mean_reversion": ["mean reversion", "ortalamaya dönüş", "ortalamaya donus", "reversión a la media", "retour à la moyenne"],
-    "momentum": ["momentum strategy", "momentum stratejisi", "estrategia de momentum", "stratégie momentum"],
-    "scalping": ["scalping", "scalp strategy", "scalp işlemi"],
-    "order_flow": ["order flow", "orderflow", "footprint", "delta analysis", "emir akışı"],
+    "trend_following": ["trend following", "trend takip", "trend following strategy", "seguir tendencia", "suivre la tendance", "trendfolge", "اتباع الاتجاه", "रुझान का अनुसरण", "趋势跟踪", "トレンドフォロー", "추세추종"],
+    "mean_reversion": ["mean reversion", "ortalamaya dönüş", "ortalamaya donus", "reversión a la media", "retour à la moyenne", "العودة إلى المتوسط", "औसत प्रत्यावर्तन", "均值回归", "平均回帰", "평균회귀"],
+    "momentum": ["momentum strategy", "momentum stratejisi", "estrategia de momentum", "stratégie momentum", "زخم", "मोमेंटम रणनीति", "动量策略", "モメンタム戦略", "모멘텀 전략"],
+    "scalping": ["scalping", "scalp strategy", "scalp işlemi", "مضاربة سريعة", "स्कैल्पिंग", "超短线", "スキャルピング", "스캘핑"],
+    "order_flow": ["order flow", "orderflow", "footprint", "delta analysis", "emir akışı", "تدفق الأوامر", "ऑर्डर फ्लो", "订单流", "オーダーフロー", "주문흐름"],
 }
 EXIT_ALIASES = {
     "stop_loss": ["stop loss", "stop-loss", "zarar durdur", "stop seviy", "stop de pérdida", "stop loss"],
