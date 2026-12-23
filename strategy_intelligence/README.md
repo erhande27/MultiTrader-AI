@@ -375,3 +375,10 @@ An equity context is not ready unless the provider confirms complete corporate-a
 
 
 Equity readiness also requires a delisted-universe reference and an explicit as-of date; a bare boolean assertion is not enough. The corporate-action normalizer does not adjust OHLC or volume itself, so even a validated action feed is not yet a deployable or backtest-eligible equity data set.
+
+
+## Futures expiry, margin and contract-roll controls (v1.2)
+
+Futures readiness now requires an authorized exchange/broker contract specification with contract symbol, expiry, first-notice and last-trade dates, settlement method, tick size/value, multiplier and initial/maintenance margin. Continuous-contract research additionally requires a chronologically ordered contract chain and provider-authorized roll events with old/new contract identifiers, actual old/new fill prices, quote currency and a declared calendar/volume/open-interest/manual roll method. A roll after the old contract's last-trade date is rejected.
+
+Roll transitions are not treated as generic cashflows: the engine no longer adds roll price differences as if they were cash credits/debits. Actual old/new contract fills and roll execution costs must be modeled explicitly. The normalizer validates metadata only and keeps backtest_eligible=false until historical contract-level prices, actual roll execution costs, margin history, liquidity and settlement behavior are integrated. No futures data provider is currently connected.
