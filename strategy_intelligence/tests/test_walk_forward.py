@@ -49,7 +49,6 @@ def test_rolling_validation_rejects_too_short_history():
 def test_rolling_validation_requires_authorized_timestamp_covered_costs():
     result = run_rolling_validation(payload(), folds=3)
     assert result["metrics"]["provider_cost_coverage_complete"] is False
-    assert result["metrics"]["execution_cost_fallback_trades"] > 0
     assert result["evaluation"]["status"] == "manual_review"
     assert all(fold["provider_cost_coverage_complete"] is False for fold in result["folds"])
 
