@@ -17,7 +17,7 @@ def test_contract_aware_stop_loss_matches_cash_risk_before_costs():
 
 def test_contract_aware_pnl_charges_two_sided_notional_costs():
     sizing = build_sizing(10000, 0.01, 2, {
-        "contract_multiplier": 50, "quote_to_account_rate": 1
+        "contract_multiplier": 50, "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1
     })
     pnl = calculate_trade_pnl(100, 102, 1, sizing, 1, 0)
     assert round(pnl, 2) == 98.99
