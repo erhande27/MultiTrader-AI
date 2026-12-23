@@ -9,6 +9,7 @@ from .batch import store_source
 from .discovery import build_query_catalog
 from .backtest import run_breakout
 from .evaluation import evaluate_metrics
+from .ranking import rank_backtests
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -96,3 +97,15 @@ def summary():
         markets = db.execute("SELECT market, COUNT(*) n FROM strategies GROUP BY market").fetchall()
     return {"sources": sources, "strategies": strategies_count, "backtests": tests,
             "strategies_by_market": {r["market"]: r["n"] for r in markets}}
+
+
+@app.get("/reports/ranking")
+def ranking(limit: int = 50):
+    if not 1 <= limit <= 200:
+        raise HTTPException(400, "limit must be between 1 and 200")
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id,created_at,market,symbol,timeframe,metrics FROM backtests ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return rank_backtests([dict(row) for row in rows])
