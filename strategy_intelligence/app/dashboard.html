@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTSI · Strategy Intelligence</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8edf8}
+body{margin:0;padding:24px;max-width:1180px;margin-inline:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0}p{color:#9aa8c2}.muted{color:#8c9bb5;font-size:13px}
+button{background:#d6e4ff;color:#111827;border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:22px 0}
+.card,section{background:#141d32;border:1px solid #26334e;border-radius:14px;padding:16px}
+.metric{font-size:28px;font-weight:750;margin-top:6px}
+.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:800px){.layout{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:#aebbd1;margin:10px 0 5px}
+input,select,textarea{width:100%;box-sizing:border-box;background:#0c1426;color:#eef3ff;border:1px solid #34415d;border-radius:8px;padding:10px}
+textarea{min-height:125px;resize:vertical}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid #293651;vertical-align:top}th{color:#9eacc5}
+#status{min-height:20px;color:#a8c7ff}.pill{display:inline-block;border:1px solid #415274;border-radius:20px;padding:3px 8px;font-size:11px;color:#c4d5f5}
+</style></head>
+<body>
+<header><div><h1>Global Trade Strategy Intelligence</h1><p>Kaynak keşfi · strateji çıkarımı · bağımsız doğrulama</p></div><div class="actions"><span class="pill">ARAŞTIRMA MODU · EMİR YOK</span><button id="refresh">Yenile</button></div></header>
+<div class="grid">
+<div class="card"><div class="muted">Kaynak</div><div class="metric" id="sources">—</div></div>
+<div class="card"><div class="muted">Strateji hipotezi</div><div class="metric" id="strategies">—</div></div>
+<div class="card"><div class="muted">Backtest</div><div class="metric" id="backtests">—</div></div>
+<div class="card"><div class="muted">Piyasa kategorisi</div><div class="metric" id="markets">—</div></div>
+</div>
+<div class="layout">
+<section><h2>Son strateji hipotezleri</h2><p class="muted">Kaynak iddiası doğrulanmış performans anlamına gelmez.</p>
+<div style="overflow:auto"><table><thead><tr><th>Piyasa</th><th>Strateji</th><th>Enstrüman</th><th>Zaman</th><th>Yön</th><th>Güven</th></tr></thead><tbody id="rows"><tr><td colspan="6">Yükleniyor…</td></tr></tbody></table></div></section>
+<section><h2>Kaynak / yayın dökümü ekle</h2><p class="muted">İzinli kaynaklardan alınmış metin, not veya transkript gir.</p>
+<form id="sourceForm">
+<label>Platform</label><select name="platform"><option value="user_supplied">Kullanıcı tarafından sağlandı</option><option value="tiktok">TikTok transkripti</option><option value="youtube">YouTube transkripti</option><option value="public_web">Herkese açık web</option></select>
+<label>Başlık</label><input name="title" maxlength="300" placeholder="Örn. XAUUSD 4 saatlik kırılım">
+<label>Piyasa</label><select name="market"><option value="unknown">Otomatik / bilinmiyor</option><option value="gold">Altın</option><option value="forex">Forex</option><option value="crypto">Kripto</option><option value="equities">Hisse senetleri</option><option value="futures">Vadeli işlemler</option></select>
+<label>Dil kodu</label><input name="language" value="tr" maxlength="12">
+<label>Kaynak URL (isteğe bağlı)</label><input name="url" type="url" placeholder="https://…">
+<label>Metin / transkript</label><textarea name="text" minlength="10" maxlength="30000" required placeholder="Yayıncının anlattığı stratejiyi buraya yapıştır…"></textarea>
+<div class="actions"><button type="submit">Kaydet ve analiz et</button><span id="status" class="muted"></span></div>
+</form></section></div>
+<p class="muted">GTSI erken araştırma prototipidir. TikTok canlı yayınlarının tamamını taramaz. Gerçek işlem açmaz, yatırım tavsiyesi üretmez.</p>
+<script>
+const el=id=>document.getElementById(id);
+async function refresh(){
+  const [s,items]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json())]);
+  el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;
+  const body=el('rows');body.replaceChildren();
+  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);return;}
+  for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
+}
+el('refresh').addEventListener('click',()=>refresh().catch(e=>el('status').textContent=e.message));
+el('sourceForm').addEventListener('submit',async event=>{
+  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget).entries());
+  el('status').textContent='Kaydediliyor…';
+  try{const response=await fetch('/sources/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Kaydedilemedi');el('status').textContent='Kaydedildi · strateji #'+result.strategy_id;event.currentTarget.reset();await refresh();}
+  catch(error){el('status').textContent=error.message;}
+});
+refresh().catch(error=>el('status').textContent=error.message);
+</script></body></html>
