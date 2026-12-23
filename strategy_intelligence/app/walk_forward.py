@@ -79,7 +79,7 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         "fold_consistency_ratio": round(positive_folds / folds, 4),
         "validation_method": "expanding_window_non_overlapping_oos_fixed_parameters",
         "provider_cost_coverage_complete": bool(all_oos_trades) and all(
-            (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+            (trade.get("execution_costs") or {}).get("model", "") == "provider_supplied_historical_two_sided"
             for trade in all_oos_trades
         ),
         "execution_cost_fallback_trades": sum(
