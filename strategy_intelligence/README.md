@@ -69,3 +69,9 @@ The catalogue includes multilingual search phrases for gold, FX, crypto, equitie
 
 ## Current maturity
 This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. The backtest currently supports a long-only breakout hypothesis, not all discovered strategy families or all market contract conventions. No live collection, scheduled polling, transcription provider, production dashboard, or broker execution is included yet.
+
+
+## Authorized source adapter framework (v0.3)
+The provider-neutral adapter contract lives in `app/sources.py`. An adapter must explicitly declare `authorized = True`, expose a stable name, and return normalized `SourceIn` records. Collection is bounded to 1–100 records per cycle; the registry rejects unapproved adapters and duplicate names. The collector reports successes, duplicates, and per-record failures separately.
+
+No provider credentials or platform-specific connector is bundled. A production connector must be built only after the relevant platform/API terms, account eligibility, quotas, attribution, and data-retention requirements are confirmed. The framework intentionally has no generic URL fetcher, login automation, TikTok scraper, or access-control bypass.
