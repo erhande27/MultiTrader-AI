@@ -23,6 +23,8 @@ class StrategyOut(BaseModel):
     indicators: list[str]
     entry_clues: list[str]
     exit_clues: list[str]
+    strategy_families: list[str] = Field(default_factory=list)
+    backtest_support: str = "not_yet_supported"
     confidence: float
     validation_status: str = "untested"
 
