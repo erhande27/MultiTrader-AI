@@ -116,3 +116,16 @@ def test_spot_context_cannot_apply_perpetual_funding_cashflows():
     assert result["cashflow"] == 0
     assert result["events_applied"] == 0
     assert result["warnings"]
+
+
+
+def test_futures_roll_transition_is_not_misapplied_as_cashflow():
+    context = {"continuous_contract": True, "roll_events": [{
+        "timestamp": "2026-03-10T15:00:00Z",
+        "cash_per_unit_long": -10, "cash_per_unit_short": -10,
+    }]}
+    result = calculate_market_cashflows("futures", 1, 1, 1, 1,
+        "2026-03-01T00:00:00Z", "2026-03-20T00:00:00Z", context)
+    assert result["cashflow"] == 0
+    assert result["events_applied"] == 0
+    assert any("not cashflows" in warning for warning in result["warnings"])
