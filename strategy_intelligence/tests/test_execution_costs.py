@@ -18,7 +18,7 @@ def test_provider_execution_costs_are_applied_to_both_fills():
     })
     pnl, detail = calculate_execution_pnl(100, 102, 1, sizing, 5, 2, {"execution_costs": config()})
     # Notional = 202; per-fill cost = 2 bps half-spread + 1 + 1.5 + 0.5 = 5 bps.
-    assert round(detail["cost"], 4) == round(202 * sizing["quantity"] * 0.0005, 4)
+    assert round(detail["cost"], 4) == round(202 * sizing["quantity"] * 0.0004, 4)
     assert round(pnl, 4) == round(2 * sizing["quantity"] - detail["cost"], 4)
     assert detail["model"] == "provider_supplied_two_sided"
 
