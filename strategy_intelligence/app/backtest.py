@@ -180,4 +180,14 @@ def run_breakout(payload: dict) -> dict:
             "open end-of-data position marked to market; excluded from win-rate and profit-factor",
         ],
     }
+    cost_models = {}
+    for trade in trades:
+        model = (trade.get("execution_costs") or {}).get("model", "missing")
+        cost_models[model] = cost_models.get(model, 0) + 1
+    metrics["execution_cost_models"] = cost_models
+    metrics["provider_cost_coverage_complete"] = bool(trades) and all(
+        (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+        for trade in trades
+    )
+    metrics["execution_cost_fallback_trades"] = cost_models.get("legacy_bps_fallback", 0)
     return {"metrics": metrics, "trades": trades}
