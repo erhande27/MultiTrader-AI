@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 Market = Literal["gold", "forex", "crypto", "equities", "futures", "unknown"]
 
@@ -28,11 +28,28 @@ class StrategyOut(BaseModel):
 
 class Bar(BaseModel):
     timestamp: str
-    open: float = Field(gt=0)
-    high: float = Field(gt=0)
-    low: float = Field(gt=0)
-    close: float = Field(gt=0)
-    volume: float = Field(default=0, ge=0)
+    open: float = Field(gt=0, allow_inf_nan=False)
+    high: float = Field(gt=0, allow_inf_nan=False)
+    low: float = Field(gt=0, allow_inf_nan=False)
+    close: float = Field(gt=0, allow_inf_nan=False)
+    volume: float = Field(default=0, ge=0, allow_inf_nan=False)
+
+    @field_validator("timestamp")
+    @classmethod
+    def valid_timestamp(cls, value: str) -> str:
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("timestamp must be ISO-8601") from exc
+        return value
+
+    @model_validator(mode="after")
+    def valid_ohlc_bounds(self):
+        if self.high < max(self.open, self.close, self.low):
+            raise ValueError("high must be the highest OHLC value")
+        if self.low > min(self.open, self.close, self.high):
+            raise ValueError("low must be the lowest OHLC value")
+        return self
 
 class BreakoutRequest(BaseModel):
     market: Market
@@ -41,9 +58,16 @@ class BreakoutRequest(BaseModel):
     bars: list[Bar] = Field(min_length=100, max_length=20000)
     lookback: int = Field(default=20, ge=5, le=200)
     atr_period: int = Field(default=14, ge=5, le=50)
-    stop_atr: float = Field(default=2.5, gt=0, le=10)
-    reward_risk: float = Field(default=2.0, gt=0.25, le=10)
-    fee_bps: float = Field(default=5.0, ge=0, le=100)
-    slippage_bps: float = Field(default=2.0, ge=0, le=100)
-    initial_equity: float = Field(default=10000, gt=0)
-    risk_fraction: float = Field(default=0.005, gt=0, le=0.02)
+    stop_atr: float = Field(default=2.5, gt=0, le=10, allow_inf_nan=False)
+    reward_risk: float = Field(default=2.0, gt=0.25, le=10, allow_inf_nan=False)
+    fee_bps: float = Field(default=5.0, ge=0, le=100, allow_inf_nan=False)
+    slippage_bps: float = Field(default=2.0, ge=0, le=100, allow_inf_nan=False)
+    initial_equity: float = Field(default=10000, gt=0, allow_inf_nan=False)
+    risk_fraction: float = Field(default=0.005, gt=0, le=0.02, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def chronological_bars(self):
+        stamps = [datetime.fromisoformat(bar.timestamp.replace("Z", "+00:00")) for bar in self.bars]
+        if any(current <= previous for previous, current in zip(stamps, stamps[1:])):
+            raise ValueError("bars must have unique, strictly increasing timestamps")
+        return self
