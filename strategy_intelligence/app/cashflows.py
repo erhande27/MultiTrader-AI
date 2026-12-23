@@ -1,0 +1,95 @@
+"""Explicit market holding cashflows for research simulations.
+
+All event values are provider-supplied. This module never invents carry, funding,
+dividend, or roll rates from OHLC candles.
+"""
+from datetime import date, datetime
+
+def _parse(value):
+    if isinstance(value, datetime):
+        return value
+    raw = str(value)
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.combine(date.fromisoformat(raw[:10]), datetime.min.time())
+
+def _between(event_time, entry_time, exit_time):
+    try:
+        stamp = _parse(event_time)
+        start = _parse(entry_time)
+        end = _parse(exit_time)
+        if stamp.tzinfo is None and start.tzinfo is not None:
+            stamp = stamp.replace(tzinfo=start.tzinfo)
+        if start.tzinfo is None and stamp.tzinfo is not None:
+            start = start.replace(tzinfo=stamp.tzinfo)
+        if end.tzinfo is None and stamp.tzinfo is not None:
+            end = end.replace(tzinfo=stamp.tzinfo)
+        return start < stamp <= end
+    except (TypeError, ValueError):
+        return False
+
+def calculate_market_cashflows(market, side, quantity, multiplier, conversion,
+                               entry_time, exit_time, context):
+    """Return signed cashflows and transparent warnings for one holding period.
+
+    side is +1 for long and -1 for short. Event cash-per-unit fields are denominated
+    in the instrument quote currency and are converted to account currency here.
+    """
+    result = {"cashflow": 0.0, "events_applied": 0, "warnings": []}
+    if quantity is None or multiplier is None or conversion is None:
+        result["warnings"].append("contract-aware quantity and currency conversion are required for holding cashflows")
+        return result
+    if quantity <= 0 or multiplier <= 0 or conversion <= 0:
+        result["warnings"].append("invalid quantity, multiplier, or conversion; holding cashflows skipped")
+        return result
+
+    def add_unit_event(event, time_key):
+        nonlocal result
+        if not _between(event.get(time_key), entry_time, exit_time):
+            return
+        key = "cash_per_unit_long" if side == 1 else "cash_per_unit_short"
+        amount = event.get(key)
+        if not isinstance(amount, (int, float)):
+            result["warnings"].append(f"event missing {key}")
+            return
+        result["cashflow"] += amount * quantity * multiplier * conversion
+        result["events_applied"] += 1
+
+    if market == "crypto":
+        if context.get("market_type") == "perpetual":
+            for event in context.get("funding_rate_series") or []:
+                if not _between(event.get("timestamp"), entry_time, exit_time):
+                    continue
+                rate, mark = event.get("rate"), event.get("mark_price")
+                if not isinstance(rate, (int, float)) or not isinstance(mark, (int, float)) or mark <= 0:
+                    result["warnings"].append("funding event requires numeric rate and positive mark_price")
+                    continue
+                # Positive funding: longs pay shorts. Negative funding reverses the cashflow.
+                result["cashflow"] += -side * mark * quantity * multiplier * conversion * rate
+                result["events_applied"] += 1
+    elif market == "equities":
+        policy = context.get("dividend_policy")
+        if policy == "cashflow":
+            for event in context.get("dividend_events") or []:
+                if _between(event.get("ex_date"), entry_time, exit_time):
+                    amount = event.get("amount_per_share")
+                    if not isinstance(amount, (int, float)):
+                        result["warnings"].append("dividend event requires numeric amount_per_share")
+                        continue
+                    result["cashflow"] += side * amount * quantity * multiplier * conversion
+                    result["events_applied"] += 1
+        elif policy != "adjusted_total_return":
+            result["warnings"].append("dividend_policy must be cashflow or adjusted_total_return")
+    elif market == "forex":
+        for event in context.get("rollover_events") or []:
+            add_unit_event(event, "timestamp")
+    elif market == "futures":
+        for event in context.get("roll_events") or []:
+            add_unit_event(event, "timestamp")
+    elif market == "gold":
+        for event in context.get("financing_events") or []:
+            add_unit_event(event, "timestamp")
+
+    result["cashflow"] = round(result["cashflow"], 8)
+    return result
