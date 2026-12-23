@@ -83,7 +83,7 @@ def run_strategy_backtest(payload: dict) -> dict:
         raise ValueError("Unsupported strategy family.")
 
     n = len(bars)
-    split = int(n * 0.6)
+    split = int(payload.get("split_index", int(n * 0.6)))
     equity = payload["initial_equity"]
     peak = equity
     max_dd = 0.0
