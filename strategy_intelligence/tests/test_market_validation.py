@@ -1,0 +1,24 @@
+from app.market_validation import assess_market_context, validation_profiles
+
+def test_profiles_cover_all_five_market_families():
+    assert set(validation_profiles()) == {"gold", "forex", "crypto", "equities", "futures"}
+
+def test_futures_require_contract_specification_and_roll_method():
+    result = assess_market_context("futures", {
+        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25
+    })
+    assert result["ready"] is False
+    assert "roll_method" in result["missing"]
+
+def test_crypto_perpetual_requires_funding_series():
+    result = assess_market_context("crypto", {
+        "venue": "demo", "market_type": "perpetual", "quote_currency": "USDT",
+        "contract_multiplier": 1
+    })
+    assert "funding_rate_series" in result["missing"]
+
+def test_complete_fx_context_passes_readiness_check():
+    result = assess_market_context("forex", {
+        "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000
+    })
+    assert result["ready"] is True
