@@ -51,6 +51,8 @@ def reference_exchange_rate(base: str, quote: str, date: str | None = None):
         return fetch_reference_rate(base, quote, date)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
     except httpx.HTTPStatusError as exc:
         raise HTTPException(502, f"Reference-rate provider returned HTTP {exc.response.status_code}.")
     except httpx.HTTPError:
