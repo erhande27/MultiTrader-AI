@@ -13,10 +13,12 @@ def store_source(source):
             (source.platform, source.url, source.title, source.language, source.market, now, digest, source.text))
         source_id = cur.lastrowid
         cur = db.execute("""INSERT INTO strategies(source_id,name,market,instruments,timeframe,direction,
-            indicators,entry_clues,exit_clues,confidence) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            indicators,entry_clues,exit_clues,confidence,strategy_families,backtest_support)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
             (source_id, extracted["name"], extracted["market"], json.dumps(extracted["instruments"]),
              extracted["timeframe"], extracted["direction"], json.dumps(extracted["indicators"]),
-             json.dumps(extracted["entry_clues"]), json.dumps(extracted["exit_clues"]), extracted["confidence"]))
+             json.dumps(extracted["entry_clues"]), json.dumps(extracted["exit_clues"]), extracted["confidence"],
+             json.dumps(extracted["strategy_families"]), extracted["backtest_support"]))
         strategy_id = cur.lastrowid
         db.commit()
     return {"source_id": source_id, "strategy_id": strategy_id, **extracted,
