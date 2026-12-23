@@ -92,12 +92,14 @@ def load_candles(path=DEFAULT_PATH):
 def walk_forward(candles):
     if len(candles) < MIN_REQUIRED:
         return {"status": "NOT_READY", "bars": len(candles),
-                "required_history": MIN_REQUIRED, "additional_bars": MIN_REQUIRED - len(candles)}
+                "required_history": MIN_REQUIRED, "additional_bars": MIN_REQUIRED - len(candles),
+                "backtest_executed": False, "orders_sent": False}
     if len(candles) < MIN_EVALUATION_BARS:
         return {"status": "INSUFFICIENT_OUT_OF_SAMPLE", "bars": len(candles),
                 "required_history": MIN_REQUIRED,
                 "required_oos_bars": WINDOWS * OOS_BARS_PER_WINDOW,
-                "additional_bars": MIN_EVALUATION_BARS - len(candles)}
+                "additional_bars": MIN_EVALUATION_BARS - len(candles),
+                "backtest_executed": False, "orders_sent": False}
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                   timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
@@ -128,6 +130,7 @@ def walk_forward(candles):
         "slippage_rate": cfg.slippage,
         "positive_windows": positive,
         "windows": windows,
+        "backtest_executed": True,
         "orders_sent": False,
     }
 
