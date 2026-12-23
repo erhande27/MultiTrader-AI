@@ -273,3 +273,14 @@ For time-varying costs, `market_context.execution_costs` may use a chronological
 Each fill selects the latest observation at or before its timestamp. Observations must be strictly chronological, have finite nonnegative values, and be within `max_age_seconds`; no future observation is used and stale/missing coverage falls back to legacy request-level costs with an explicit warning. Backtest metrics count the execution-cost models used and expose `provider_cost_coverage_complete` and `execution_cost_fallback_trades`. Any missing historical coverage forces `manual_review`.
 
 The static snapshot form remains supported for smoke tests and coarse research, but it is not a substitute for historical time-of-day/session costs. The model still does not simulate order-book depth, volume participation, partial fills, queue priority, latency, margin calls, exchange liquidation, borrow/locate, or intrabar tick paths. `simulation_complete` therefore remains false for all five market families. A production-grade market simulator cannot be declared complete until venue-specific historical data and lifecycle rules are supplied and independently validated.
+
+
+### Market-specific completion gates
+`GET /validation/profiles` now lists separate evidence requirements for each market instead of one generic checklist:
+- Gold: broker bid/ask history, financing or futures roll/settlement, tick/contract specs, margin and liquidation.
+- Forex: pair/session spreads, per-lot costs, dated rollover calendar, pip conversion, leverage and stop-out rules.
+- Crypto: venue contract/fee history, funding and mark/index data, order-book depth, partial fills, margin/liquidation and outages.
+- Equities: point-in-time universe including delisted names, complete corporate actions, auctions/halts, borrow/locate and financing.
+- Futures: individual contract history, expiry/settlement/notice dates, actual roll fills, tick value, margin changes and price limits.
+
+The API reports these as open simulation gaps and deliberately keeps `simulation_complete=false`. This makes missing provider data explicit; it does not manufacture historical data or declare a market complete.
