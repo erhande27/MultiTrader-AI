@@ -1,16 +1,17 @@
 """Contract-aware position sizing for research backtests."""
-from math import isfinite
+from math import floor, isfinite
 
 def build_sizing(equity: float, risk_fraction: float, stop_distance: float, market_context: dict):
     risk_cash = equity * risk_fraction
     multiplier = market_context.get("contract_multiplier")
     conversion = market_context.get("quote_to_account_rate")
-    ready = (
-        isinstance(multiplier, (int, float)) and not isinstance(multiplier, bool)
-        and isinstance(conversion, (int, float)) and not isinstance(conversion, bool)
-        and isfinite(multiplier) and isfinite(conversion)
-        and multiplier > 0 and conversion > 0 and stop_distance > 0
-    )
+    step = market_context.get("quantity_step")
+    minimum = market_context.get("minimum_quantity")
+    ready = all(
+        isinstance(value, (int, float)) and not isinstance(value, bool)
+        and isfinite(value) and value > 0
+        for value in (multiplier, conversion, step, minimum)
+    ) and stop_distance > 0
     if not ready:
         return {
             "risk_cash": risk_cash,
@@ -19,8 +20,20 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
             "contract_multiplier": None,
             "quote_to_account_rate": None,
             "sizing_mode": "normalized_risk_unit",
+            "can_trade": True,
         }
-    quantity = risk_cash / (stop_distance * multiplier * conversion)
+    raw_quantity = risk_cash / (stop_distance * multiplier * conversion)
+    quantity = floor((raw_quantity / step) + 1e-12) * step
+    if quantity + 1e-12 < minimum:
+        return {
+            "risk_cash": risk_cash,
+            "stop_distance": stop_distance,
+            "quantity": None,
+            "contract_multiplier": float(multiplier),
+            "quote_to_account_rate": float(conversion),
+            "sizing_mode": "below_minimum_quantity",
+            "can_trade": False,
+        }
     return {
         "risk_cash": risk_cash,
         "stop_distance": stop_distance,
@@ -28,6 +41,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
         "contract_multiplier": float(multiplier),
         "quote_to_account_rate": float(conversion),
         "sizing_mode": "contract_aware",
+        "can_trade": True,
     }
 
 def calculate_trade_pnl(entry: float, exit_price: float, side: int, sizing: dict,
