@@ -41,3 +41,9 @@ def test_breakout_family_is_explicitly_supported_by_prototype():
     result = extract("XAUUSD 4h breakout using ATR stop loss.")
     assert "breakout" in result["strategy_families"]
     assert result["backtest_support"] == "prototype_available"
+
+
+def test_momentum_family_is_marked_as_supported_prototype():
+    result = extract("BTCUSD 1h momentum strategy using rate of change.")
+    assert "momentum" in result["strategy_families"]
+    assert result["backtest_support"] == "prototype_available"
