@@ -74,7 +74,7 @@ This is an early research prototype. Extraction uses transparent keyword heurist
 
 
 ## Authorized source adapter framework (v0.3)
-The provider-neutral adapter contract lives in `app/sources.py`. An adapter must explicitly declare `authorized = True`, expose a stable name, and return normalized `SourceIn` records. Collection is bounded to 1–100 records per cycle; the registry rejects unapproved adapters and duplicate names. The collector reports successes, duplicates, and per-record failures separately.
+The provider-neutral adapter contract lives in `app/sources.py`. An adapter must explicitly declare `authorized = True`, provide an `authorization_reference` (provider terms or approval record), expose a stable name, and return normalized `SourceIn` records. Collection is bounded to 1–100 records per cycle; the registry rejects unapproved adapters and duplicate names. The collector reports successes, duplicates, and per-record failures separately.
 
 No provider credentials or platform-specific connector is bundled. A production connector must be built only after the relevant platform/API terms, account eligibility, quotas, attribution, and data-retention requirements are confirmed. The framework intentionally has no generic URL fetcher, login automation, TikTok scraper, or access-control bypass.
 
