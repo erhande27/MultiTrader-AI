@@ -26,7 +26,7 @@ def payload(family):
         "stop_atr": 2.0, "reward_risk": 2.0, "fee_bps": 5.0,
         "slippage_bps": 2.0, "initial_equity": 10000, "risk_fraction": 0.005,
         "fast_period": 7, "slow_period": 21, "rsi_period": 10,
-        "oversold": 30, "overbought": 70,
+        "oversold": 30, "overbought": 70, "momentum_period": 8, "momentum_threshold_pct": 0.2,
     }
 
 def test_ema_and_rsi_return_warmup_then_values():
@@ -50,3 +50,10 @@ def test_mean_reversion_engine_returns_oos_metrics():
     assert result["metrics"]["strategy_family"] == "mean_reversion"
     assert "out_of_sample" in result["metrics"]
     assert result["metrics"]["max_drawdown_pct"] >= 0
+
+
+def test_momentum_engine_uses_roc_signals_and_oos_metrics():
+    result = run_strategy_backtest(payload("momentum"))
+    assert result["metrics"]["strategy_family"] == "momentum"
+    assert "out_of_sample" in result["metrics"]
+    assert all(trade["side"] in ("long", "short") for trade in result["trades"])
