@@ -6,7 +6,7 @@ instrument-aware execution simulator.
 PROFILES = {
     "gold": {
         "label": "Gold",
-        "required_context": ["instrument_type", "quote_currency", "tick_size", "contract_multiplier", "quote_to_account_rate"],
+        "required_context": ["instrument_type", "quote_currency", "tick_size", "contract_multiplier", "quote_to_account_rate", "quantity_step", "minimum_quantity", "quantity_step", "minimum_quantity"],
         "conditional_context": {"instrument_type=futures": ["contract_multiplier", "roll_method"]},
         "known_risks": ["spot XAUUSD and exchange-traded gold futures are not interchangeable",
                         "contract specifications vary by venue"],
@@ -55,7 +55,7 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         profile["conditional_context"].get(f"market_type={context.get('market_type')}", []),
     )
     required.extend(condition)
-    numeric_positive = {"tick_size", "contract_multiplier", "pip_size", "lot_size", "quote_to_account_rate"}
+    numeric_positive = {"tick_size", "contract_multiplier", "pip_size", "lot_size", "quote_to_account_rate", "quantity_step", "minimum_quantity", "quantity_step", "minimum_quantity"}
     missing = []
     for key in required:
         value = context.get(key)
