@@ -48,6 +48,44 @@ PROFILES = {
     },
 }
 
+SIMULATION_REQUIREMENTS = {
+    "gold": [
+        "historical broker bid/ask quotes with session timestamps and spread",
+        "instrument-specific commission, slippage and size-dependent market-impact evidence",
+        "XAUUSD swap/financing or exact gold-futures expiry, settlement and roll fills",
+        "tick size/value, contract multiplier, margin and forced-liquidation rules",
+        "liquidity/volume participation and tick-level stop-gap validation",
+    ],
+    "forex": [
+        "broker-specific historical bid/ask spreads by pair, session and volatility regime",
+        "per-lot commission, slippage and liquidity/volume participation evidence",
+        "dated long/short rollover and triple-swap calendar",
+        "account-currency pip conversion, leverage, margin-call and stop-out rules",
+        "short-term quote/tick history to validate stop execution and gaps",
+    ],
+    "crypto": [
+        "venue-specific spot/perpetual contract metadata and historical fee tiers",
+        "timestamped funding, mark/index prices, and historical bid/ask/order-book depth",
+        "volume participation, partial-fill and latency evidence",
+        "initial/maintenance margin, liquidation fee, bankruptcy price and insurance-fund rules",
+        "delisting, contract migration and venue outage history",
+    ],
+    "equities": [
+        "point-in-time constituent universe including delisted securities",
+        "complete split, dividend, merger, spin-off and symbol-change history",
+        "exchange fees, historical bid/ask spreads, auctions, halts and liquidity participation",
+        "short availability, borrow rates, locate fees and recall/buy-in rules",
+        "currency conversion and broker margin/financing rules",
+    ],
+    "futures": [
+        "individual listed-contract history, not only back-adjusted continuous prices",
+        "expiry calendar, settlement methodology, first-notice/last-trade dates and actual roll fills",
+        "exchange/broker commissions, bid/ask spread, tick value and slippage",
+        "historical initial/maintenance margin, intraday margin changes and liquidation rules",
+        "price limits, halts, volume participation and contract-specific liquidity",
+    ],
+}
+
 def validation_profiles():
     return PROFILES
 
@@ -96,13 +134,7 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         "market": market,
         "ready": not missing,
         "simulation_complete": False,
-        "simulation_gaps": [
-            "provider-sourced spread, commission, slippage and market-impact estimates; impact is not inferred from OHLCV",
-            "margin, liquidation, and financing/rollover cashflows where applicable",
-            "full corporate actions, futures expiry/roll mechanics, or crypto funding where applicable",
-            "partial fills, queue position, order-book depth, and volume participation limits",
-            "venue margin, maintenance margin, liquidation fees, borrow availability and forced deleveraging",
-        ],
+        "simulation_gaps": SIMULATION_REQUIREMENTS[market],
         "missing": missing,
         "known_risks": profile["known_risks"],
         "note": "Context completeness is not simulation completeness. All market families remain manual-review until venue-specific cost and lifecycle models are independently validated.",
