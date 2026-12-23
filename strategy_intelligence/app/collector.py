@@ -74,4 +74,7 @@ def collect_youtube_daily(adapter=None, store=store_source, env=None):
             "market": market, "received": received, "ingested": ingested,
             "duplicates": duplicates, "failures": failures, "status": status, "error": error,
         })
+    close = getattr(adapter, "close", None)
+    if callable(close):
+        close()
     return {"enabled": True, "provider": adapter.name, "markets": results}
