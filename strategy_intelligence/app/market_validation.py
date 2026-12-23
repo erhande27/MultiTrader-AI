@@ -70,6 +70,7 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         required.append("roll_events")
     if market == "gold" and context.get("financing_required") is True:
         required.append("financing_events")
+    missing = []
     execution = context.get("execution_costs")
     if isinstance(execution, dict):
         for field in ("spread_bps", "commission_bps", "slippage_bps", "market_impact_bps"):
@@ -86,7 +87,6 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity",
     }
-    missing = []
     for key in required:
         value = context.get(key)
         if key == "adjusted_for_splits":
