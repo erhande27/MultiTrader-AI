@@ -10,6 +10,7 @@ from .batch import store_source
 from .discovery import build_query_catalog
 from .backtest import run_breakout
 from .strategy_backtests import run_strategy_backtest
+from .walk_forward import run_rolling_validation
 from .evaluation import evaluate_metrics
 from .ranking import rank_backtests
 from .scheduler import start_report_scheduler, stop_report_scheduler
@@ -222,6 +223,30 @@ def strategy_backtest(request: StrategyBacktestRequest):
             "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
             (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
              json.dumps({k: v for k, v in payload.items() if k != "bars"}), json.dumps(result["metrics"])),
+        )
+        db.commit()
+    return result
+
+
+@app.post("/validation/rolling")
+def rolling_validation(request: StrategyBacktestRequest):
+    payload = request.model_dump()
+    try:
+        result = run_rolling_validation(payload, request.folds)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    market_readiness = assess_market_context(request.market, request.market_context)
+    result["market_data_validation"] = market_readiness
+    result["metrics"]["market_data_validation"] = market_readiness
+    if not market_readiness["ready"]:
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("Market-specific instrument and sizing context is incomplete.")
+    with connect() as db:
+        db.execute(
+            "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
+            (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
+             json.dumps({k: v for k, v in payload.items() if k not in ("bars", "order_flow_bars")}),
+             json.dumps(result["metrics"])),
         )
         db.commit()
     return result
