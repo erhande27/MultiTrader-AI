@@ -95,6 +95,13 @@ def extract(text: str, declared_market: str = "unknown") -> dict:
     entry = _matches(text, ENTRY_ALIASES)
     exits = _matches(text, EXIT_ALIASES)
     families = _matches(text, STRATEGY_FAMILY_ALIASES)
+    supported_families = {"breakout", "trend_following", "mean_reversion"}
+    matched_supported = set(families) & supported_families
+    backtest_support = (
+        "prototype_available" if matched_supported and set(families) <= supported_families
+        else "partial_prototype_support" if matched_supported
+        else "not_yet_supported"
+    )
     evidence_count = len(indicators) + len(timeframes) + len(entry) + len(exits) + bool(direction)
     confidence = round(min(0.95, 0.2 + 0.08 * evidence_count), 2)
     return {
@@ -107,7 +114,7 @@ def extract(text: str, declared_market: str = "unknown") -> dict:
         "entry_clues": entry,
         "exit_clues": exits,
         "strategy_families": families,
-        "backtest_support": "breakout_prototype" if "breakout" in families else "not_yet_supported",
+        "backtest_support": backtest_support,
         "confidence": confidence,
         "evidence_count": evidence_count,
         "extraction_method": "multilingual_keyword_rules",
