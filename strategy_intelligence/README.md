@@ -293,7 +293,7 @@ GET /reference-data/rate/{base}/{quote}?date=YYYY-MM-DD retrieves a dated or lat
 This source is suitable only for historical currency/reference conversion context. Frankfurter publishes reference/mid rates, not executable bid/ask quotes or OHLCV bars. It supplies no venue commission, spread history, slippage, market impact, financing, funding, borrow, liquidity, or fill data. The API response explicitly sets backtest_eligible=false and execution_cost_eligible=false; it must never make a market profile or simulation complete.
 
 Current safe-source decision:
-- Frankfurter: enabled for reference-rate context only; no key; commercial-use permission is stated by its provider.
+- Frankfurter: enabled for reference-rate context only; no key. Frankfurter states that underlying central-bank/provider terms apply to the rates; do not assume a blanket commercial-use licence.
 - Binance public endpoints: not integrated by default. Although public market-data endpoints need no API key, Binance's current market-data terms restrict use in commercial financial products and commercial trading-bot platforms without a commercial licence. Reassess only with written licensing clearance.
 - Stooq: not selected because unauthenticated download availability is not sufficiently dependable/clear for a production adapter.
 
@@ -303,3 +303,18 @@ Provider documentation:
 - Frankfurter: https://frankfurter.dev/
 - Binance market-data-only endpoint: https://developers.binance.me/en/docs/products/spot/faqs/market_data_only
 - Binance market-data terms: https://bin.bnbstatic.com/static/cms/cg08ou2ak0tn7mcplvfg/file/357e770240217327e18cb0709bffb5012253c00efaa7b52eb96add4d2fdb99c9.pdf
+
+
+## Keyless Kraken spot OHLC (v0.8)
+
+An opt-in read-only endpoint is available at `GET /market-data/kraken/ohlc?pair=BTC%2FUSD&interval=60`. It uses Kraken's public Spot REST OHLC endpoint and requires no API key. Supported intervals are 1, 5, 15, 30, 60, 240, 1440, 10080 and 21600 minutes. The adapter validates the payload, normalizes timestamps to UTC, preserves zero-trade intervals as explicit metadata, and removes Kraken's final still-forming candle before returning bars.
+
+**Disabled by default.** Kraken's API guidance says prior permission is required for certain non-personal commercial uses of publicly accessible API data. Do not enable this adapter for a commercial product unless the applicable terms/permission have been confirmed. Only after that confirmation may the operator set `GTSI_KRAKEN_DATA_AUTHORIZED=true`. This flag is an operator assertion, not proof of permission.
+
+**Coverage limits:** Kraken's REST OHLC endpoint returns at most 720 committed candles plus the current forming candle; older bars cannot be requested through this endpoint. It covers only Kraken-listed spot crypto pairs, not global crypto markets, perpetuals, FX, gold, equities, or futures. The endpoint supplies no historical executable bid/ask, fees, slippage, market impact, funding, order-book depth, margin or liquidation data. The adapter therefore sets `backtest_eligible=false` and `execution_cost_eligible=false`; it is a data preview/collection route only and is not wired as a completed backtest feed.
+
+Official references:
+- Kraken public market-data authentication: https://docs.kraken.com/exchange/guides/overview
+- Kraken OHLC endpoint and 720-candle limit: https://docs.kraken.com/api-reference/market-data/get-ohlc-data
+- Kraken API terms / prior permission note for non-personal commercial data use: https://docs-legacy.kraken.com/api/docs/guides/global-intro/
+- Kraken downloadable full OHLCVT history (coverage and caveats): https://support.kraken.com/in/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-volume-trades-data
