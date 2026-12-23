@@ -5,7 +5,7 @@ from apscheduler.triggers.cron import CronTrigger
 from .telegram_report import send_telegram_report
 
 def scheduler_configured(env=None) -> bool:
-    env = env or os.environ
+    env = os.environ if env is None else env
     return (
         env.get("GTSI_TELEGRAM_ENABLED", "false").lower() == "true"
         and bool(env.get("GTSI_TELEGRAM_BOT_TOKEN", "").strip())
