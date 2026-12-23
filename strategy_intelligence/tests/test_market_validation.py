@@ -22,3 +22,18 @@ def test_complete_fx_context_passes_readiness_check():
         "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000
     })
     assert result["ready"] is True
+
+
+def test_equities_requires_split_adjusted_history():
+    result = assess_market_context("equities", {
+        "exchange": "NASDAQ", "adjusted_for_splits": False, "dividend_policy": "reinvested"
+    })
+    assert result["ready"] is False
+    assert "adjusted_for_splits" in result["missing"]
+
+def test_market_context_rejects_zero_tick_size():
+    result = assess_market_context("futures", {
+        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0, "roll_method": "back_adjusted"
+    })
+    assert result["ready"] is False
+    assert "tick_size" in result["missing"]
