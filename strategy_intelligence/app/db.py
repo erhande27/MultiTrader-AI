@@ -29,6 +29,12 @@ def init_db():
             backtest_support TEXT NOT NULL DEFAULT 'not_yet_supported',
             FOREIGN KEY(source_id) REFERENCES sources(id)
         );
+        CREATE TABLE IF NOT EXISTS collection_runs (
+            id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
+            provider TEXT NOT NULL, market TEXT NOT NULL, received INTEGER NOT NULL,
+            ingested INTEGER NOT NULL, duplicates INTEGER NOT NULL, failures INTEGER NOT NULL,
+            status TEXT NOT NULL, error TEXT
+        );
         CREATE TABLE IF NOT EXISTS backtests (
             id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, market TEXT NOT NULL,
             symbol TEXT NOT NULL, timeframe TEXT NOT NULL, config TEXT NOT NULL,
