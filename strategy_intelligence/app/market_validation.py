@@ -78,7 +78,14 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
     return {
         "market": market,
         "ready": not missing,
+        "simulation_complete": False,
+        "simulation_gaps": [
+            "venue-specific spread, commission, and market-impact modelling",
+            "margin, liquidation, and financing/rollover cashflows where applicable",
+            "full corporate actions, futures expiry/roll mechanics, or crypto funding where applicable",
+            "partial fills, queue position, and order-book depth",
+        ],
         "missing": missing,
         "known_risks": profile["known_risks"],
-        "note": "Readiness checks plus sizing inputs only; complete market microstructure simulation is not implied.",
+        "note": "Context completeness is not simulation completeness. All market families remain manual-review until venue-specific cost and lifecycle models are independently validated.",
     }
