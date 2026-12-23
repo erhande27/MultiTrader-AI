@@ -40,9 +40,11 @@ def fetch_reference_rate(base: str, quote: str, on_date: str | None = None, clie
         if owns_client:
             http.close()
 
+    if not isinstance(payload, dict):
+        raise RuntimeError("Provider returned a non-object reference-rate payload.")
     rate = payload.get("rate")
-    if (payload.get("base", "").upper() != base
-            or payload.get("quote", "").upper() != quote
+    if (not isinstance(payload.get("base"), str) or payload.get("base").upper() != base
+            or not isinstance(payload.get("quote"), str) or payload.get("quote").upper() != quote
             or not isinstance(rate, (int, float)) or isinstance(rate, bool)
             or not isfinite(rate) or rate <= 0
             or not isinstance(payload.get("date"), str)):
