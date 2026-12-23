@@ -34,7 +34,7 @@ TIMEFRAME_ALIASES = {
     "1w": ["1w", "1 week", "weekly", "1 hafta", "haftalık", "semanal", "hebdomadaire"],
 }
 MARKET_TERMS = {
-    "gold": ["XAUUSD", "GOLD", "GC", "ALTIN", "ORO", "OR", "OROLOG"],
+    "gold": ["XAUUSD", "GOLD", "GC", "ALTIN", "ORO"],
     "forex": ["EURUSD", "GBPUSD", "USDJPY", "FOREX", "FX", "DEVİZ", "DIVISAS", "DEVISE"],
     "crypto": ["BTC", "BITCOIN", "ETH", "ETHEREUM", "CRYPTO", "KRİPTO", "CRIPTOMONEDAS"],
     "equities": ["STOCK", "SHARES", "NASDAQ", "NYSE", "BIST", "HISSE", "ACCIONES", "ACTIONS"],
