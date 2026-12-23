@@ -140,6 +140,7 @@ def market_validation_profiles():
 def collect_youtube(request: YouTubeCollectionRequest):
     adapter = YouTubeDataApiAdapter()
     if not adapter.authorized:
+        adapter.close()
         raise HTTPException(
             503,
             "YouTube collection is not configured. Set GTSI_YOUTUBE_API_KEY in the server environment.",
