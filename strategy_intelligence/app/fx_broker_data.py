@@ -7,7 +7,7 @@ from datetime import datetime
 from math import isfinite
 
 
-def _authorized(value):
+def has_source_authorization(value):
     return (
         isinstance(value, dict)
         and value.get("status") == "approved"
@@ -52,7 +52,7 @@ def _ohlc(component, side):
 
 def normalize_oanda_bid_ask_candles(payload, instrument, granularity, authorization):
     """Normalize OANDA v20 candles requested with price=BA; never enables a backtest."""
-    if not _authorized(authorization):
+    if not has_source_authorization(authorization):
         raise ValueError("explicit OANDA data-use authorization evidence is required")
     if not isinstance(instrument, str) or not instrument.strip():
         raise ValueError("instrument is required")
@@ -112,7 +112,7 @@ def validate_fx_rollover_context(context):
         return False
     if len(quote_currency) != 3 or quote_currency.upper() != quote_currency:
         return False
-    if not _authorized(authorization) or not isinstance(events, list) or not events:
+    if not has_source_authorization(authorization) or not isinstance(events, list) or not events:
         return False
     previous = None
     for event in events:
