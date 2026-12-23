@@ -5,6 +5,7 @@ from app.schemas import SourceIn
 class DemoAdapter:
     name = "licensed_demo"
     authorized = True
+    authorization_reference = "https://provider.example/terms"
     def collect(self, query):
         return [
             SourceIn(platform="licensed_demo", market=query.market,
@@ -46,3 +47,14 @@ def test_ingest_report_tracks_success_and_duplicates():
     assert report["received"] == 2
     assert report["ingested"] == 1
     assert report["duplicates"] == 1
+
+
+def test_registry_requires_authorization_reference():
+    class MissingReferenceAdapter:
+        name = "missing_reference"
+        authorized = True
+        def collect(self, query):
+            return []
+    registry = AdapterRegistry()
+    with pytest.raises(ValueError):
+        registry.register(MissingReferenceAdapter())
