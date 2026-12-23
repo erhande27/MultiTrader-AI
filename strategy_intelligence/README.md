@@ -117,3 +117,7 @@ A missing field does not fabricate a value; it marks the market context as incom
 
 ### TikTok access eligibility
 The official TikTok Research API is not a general commercial data feed. TikTok states that creators, advertisers, and commercial users are not eligible for Research Tools; applicants must meet eligibility criteria and receive project approval. Therefore this commercial-oriented prototype does not automatically connect to Research API. It accepts lawful user-provided TikTok transcripts/exports and can host a future connector only if an authorized access route is confirmed.
+
+
+## Strategy family classification
+Extracted hypotheses are tagged with available family clues such as breakout, trend-following, mean-reversion, momentum, scalping, and order-flow. The API stores these tags and exposes `backtest_support`. At present only the breakout prototype is executable in the research backtester; other families are explicitly marked `not_yet_supported` rather than being run through an unrelated model.
