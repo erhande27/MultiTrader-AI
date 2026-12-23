@@ -5,21 +5,21 @@ def test_profiles_cover_all_five_market_families():
 
 def test_futures_require_contract_specification_and_roll_method():
     result = assess_market_context("futures", {
-        "exchange": "CME", "contract_multiplier": 50, "tick_size": 0.25, "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1
+        "exchange": "CME", "account_currency": "USD", "contract_multiplier": 50, "tick_size": 0.25, "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1
     })
     assert result["ready"] is False
     assert "roll_method" in result["missing"]
 
 def test_crypto_perpetual_requires_funding_series():
     result = assess_market_context("crypto", {
-        "venue": "demo", "market_type": "perpetual", "quote_currency": "USDT",
+        "venue": "demo", "account_currency": "USDT", "market_type": "perpetual", "quote_currency": "USDT",
         "contract_multiplier": 1, "quote_to_account_rate": 1, "quantity_step": 0.001, "minimum_quantity": 0.001
     })
     assert "funding_rate_series" in result["missing"]
 
 def test_complete_fx_context_passes_readiness_check():
     result = assess_market_context("forex", {
-        "base_currency": "EUR", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
+        "base_currency": "EUR", "account_currency": "USD", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
         "contract_multiplier": 100000, "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01
     })
     assert result["ready"] is True
@@ -27,7 +27,7 @@ def test_complete_fx_context_passes_readiness_check():
 
 def test_equities_requires_split_adjusted_history():
     result = assess_market_context("equities", {
-        "exchange": "NASDAQ", "adjusted_for_splits": False, "dividend_policy": "reinvested"
+        "exchange": "NASDAQ", "account_currency": "USD", "adjusted_for_splits": False, "dividend_policy": "reinvested"
     })
     assert result["ready"] is False
     assert "adjusted_for_splits" in result["missing"]
