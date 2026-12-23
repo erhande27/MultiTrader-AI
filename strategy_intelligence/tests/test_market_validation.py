@@ -22,7 +22,7 @@ def test_complete_fx_context_passes_readiness_check():
         "base_currency": "EUR", "account_currency": "USD", "quote_currency": "USD", "pip_size": 0.0001, "lot_size": 100000,
         "contract_multiplier": 100000, "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01,
         "execution_costs": {"spread_bps": 1.2, "commission_bps": 0.5, "slippage_bps": 0.8,
-                            "market_impact_bps": 0.2, "source": "broker schedule", "as_of": "2026-12-23",
+                            "market_impact_bps": 0.2, "source": "broker schedule", "as_of": "2026-12-23", "cost_basis": "per_fill_bps",
                             "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}}
     })
     assert result["ready"] is True
@@ -95,7 +95,7 @@ def test_fx_rollover_requires_broker_source_authorization_and_dated_events():
         "pip_size": 0.0001, "lot_size": 100000, "contract_multiplier": 100000,
         "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01,
         "execution_costs": {"spread_bps": 1.2, "commission_bps": 0.5, "slippage_bps": 0.8,
-                            "market_impact_bps": 0.2, "source": "broker", "as_of": "2026-12-23",
+                            "market_impact_bps": 0.2, "source": "broker", "as_of": "2026-12-23", "cost_basis": "per_fill_bps",
                             "authorization": {"status": "approved", "authorization_reference": "written-provider-permission"}},
         "rollover_required": True, "rollover_provider": "TestBroker",
         "rollover_instrument": "EURUSD",
