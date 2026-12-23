@@ -15,6 +15,8 @@ def base_context():
         "corporate_action_authorization": AUTH,
         "corporate_action_coverage_complete": True,
         "delisted_universe_covered": True,
+        "delisted_universe_reference": "point-in-time-universe-2026",
+        "universe_as_of": "2026-12-23",
         "adjusted_for_splits": True,
         "split_adjustment_method": "event_adjusted",
         "split_adjustment_reference": "adjustment-pipeline-v1",
@@ -91,6 +93,8 @@ def test_normalizer_does_not_claim_adjusted_backtest_eligibility():
           "symbol": "ABC", "amount_per_share": 0.5, "currency": "USD", "source": "TestData"}],
         "TestData", "ABC", AUTH, True, True, "provider_adjusted", "vendor-adjustment-v3",
         "USD", "cashflow",
+        delisted_universe_reference="point-in-time-universe-2026",
+        universe_as_of="2026-12-23",
     )
     assert context["dividend_events"][0]["amount_per_share"] == 0.5
     assert context["backtest_eligible"] is False
