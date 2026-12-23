@@ -121,3 +121,21 @@ The official TikTok Research API is not a general commercial data feed. TikTok s
 
 ## Strategy family classification
 Extracted hypotheses are tagged with available family clues such as breakout, trend-following, mean-reversion, momentum, scalping, and order-flow. The API stores these tags and exposes `backtest_support`. At present only the breakout prototype is executable in the research backtester; other families are explicitly marked `not_yet_supported` rather than being run through an unrelated model.
+
+
+## Android Termux
+The requirements avoid Uvicorn's optional native extras for better portability on Termux:
+```bash
+pkg update -y && pkg install python git -y
+git clone https://github.com/erhande27/MultiTrader-AI.git
+cd MultiTrader-AI
+git fetch origin feature/global-trade-strategy-intelligence
+git checkout feature/global-trade-strategy-intelligence
+cd strategy_intelligence
+python -m venv .venv
+. .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8010
+```
+Open `http://127.0.0.1:8010/dashboard` on the same device. Keep the service bound to localhost unless a protected access layer is configured; do not expose the unauthenticated research dashboard directly to the public internet.
