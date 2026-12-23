@@ -5,6 +5,7 @@ and venue quantity increments required by the contract-aware sizing model.
 """
 import math
 from .execution_costs import validate_execution_costs
+from .fx_broker_data import validate_fx_rollover_context
 PROFILES = {
     "gold": {
         "label": "Gold",
@@ -128,6 +129,9 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         elif key in numeric_positive:
             if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0:
                 missing.append(key)
+        elif key == "rollover_events" and market == "forex":
+            if not validate_fx_rollover_context(context):
+                missing.append("rollover_events (broker authorization, dated long/short cash amounts and quote currency required)")
         elif key.endswith("_events") or key.endswith("_series"):
             if not isinstance(value, list) or not value:
                 missing.append(key)
