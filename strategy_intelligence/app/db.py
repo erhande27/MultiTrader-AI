@@ -25,6 +25,8 @@ def init_db():
             timeframe TEXT, direction TEXT, indicators TEXT NOT NULL,
             entry_clues TEXT NOT NULL, exit_clues TEXT NOT NULL,
             confidence REAL NOT NULL, validation_status TEXT NOT NULL DEFAULT 'untested',
+            strategy_families TEXT NOT NULL DEFAULT '[]',
+            backtest_support TEXT NOT NULL DEFAULT 'not_yet_supported',
             FOREIGN KEY(source_id) REFERENCES sources(id)
         );
         CREATE TABLE IF NOT EXISTS backtests (
@@ -33,6 +35,11 @@ def init_db():
             metrics TEXT NOT NULL
         );
         """)
+        columns = {row[1] for row in db.execute("PRAGMA table_info(strategies)").fetchall()}
+        if "strategy_families" not in columns:
+            db.execute("ALTER TABLE strategies ADD COLUMN strategy_families TEXT NOT NULL DEFAULT '[]'")
+        if "backtest_support" not in columns:
+            db.execute("ALTER TABLE strategies ADD COLUMN backtest_support TEXT NOT NULL DEFAULT 'not_yet_supported'")
         db.commit()
 
 def json_load(value):
