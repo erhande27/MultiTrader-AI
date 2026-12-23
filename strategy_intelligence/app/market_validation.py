@@ -1,5 +1,7 @@
 """Market-specific data readiness checks for research backtests.
 
+import math
+
 A ready context supplies the contract multiplier, quote-to-account conversion,
 and venue quantity increments required by the contract-aware sizing model.
 """
@@ -60,6 +62,14 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         profile["conditional_context"].get(f"market_type={context.get('market_type')}", []),
     )
     required.extend(condition)
+    if market == "equities" and context.get("dividend_policy") == "cashflow":
+        required.append("dividend_events")
+    if market == "forex" and context.get("rollover_required") is True:
+        required.append("rollover_events")
+    if market == "futures" and context.get("continuous_contract") is True:
+        required.append("roll_events")
+    if market == "gold" and context.get("financing_required") is True:
+        required.append("financing_events")
     numeric_positive = {
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity",
@@ -71,7 +81,10 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
             if value is not True:
                 missing.append(key)
         elif key in numeric_positive:
-            if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0:
+                missing.append(key)
+        elif key.endswith("_events") or key.endswith("_series"):
+            if not isinstance(value, list) or not value:
                 missing.append(key)
         elif value in (None, ""):
             missing.append(key)
