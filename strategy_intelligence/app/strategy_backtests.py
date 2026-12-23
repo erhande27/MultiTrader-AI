@@ -99,7 +99,7 @@ def run_strategy_backtest(payload: dict) -> dict:
                                                 payload["fee_bps"], payload["slippage_bps"],
                                                 payload.get("market_context") or {},
                                                 bars[position["entry_index"]]["timestamp"],
-                                                bars[exit_index]["timestamp"])
+                                                bars[exit_index]["timestamp"], payload["market"])
         holding = calculate_market_cashflows(
             payload["market"], position["side"], position.get("quantity"),
             position.get("contract_multiplier"), position.get("quote_to_account_rate"),
