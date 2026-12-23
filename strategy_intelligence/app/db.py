@@ -1,0 +1,39 @@
+import json
+import os
+import sqlite3
+from pathlib import Path
+
+DB_PATH = Path(os.getenv("GTSI_DB_PATH", "gtsi.sqlite3"))
+
+def connect():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with connect() as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS sources (
+            id INTEGER PRIMARY KEY, platform TEXT NOT NULL, url TEXT,
+            title TEXT, language TEXT, market TEXT, captured_at TEXT NOT NULL,
+            text_hash TEXT NOT NULL UNIQUE, raw_text TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS strategies (
+            id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL,
+            name TEXT NOT NULL, market TEXT NOT NULL, instruments TEXT NOT NULL,
+            timeframe TEXT, direction TEXT, indicators TEXT NOT NULL,
+            entry_clues TEXT NOT NULL, exit_clues TEXT NOT NULL,
+            confidence REAL NOT NULL, validation_status TEXT NOT NULL DEFAULT 'untested',
+            FOREIGN KEY(source_id) REFERENCES sources(id)
+        );
+        CREATE TABLE IF NOT EXISTS backtests (
+            id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, market TEXT NOT NULL,
+            symbol TEXT NOT NULL, timeframe TEXT NOT NULL, config TEXT NOT NULL,
+            metrics TEXT NOT NULL
+        );
+        """)
+        db.commit()
+
+def json_load(value):
+    return json.loads(value)
