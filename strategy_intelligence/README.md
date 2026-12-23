@@ -178,3 +178,11 @@ Daily public-video metadata discovery is also opt-in:
 - `GTSI_REPORT_TIMEZONE=Europe/Istanbul`
 
 The collector makes at most one search query per configured market per daily run, stores collection history, and skips exact duplicate source text. Check `GET /reports/collections`. A manual one-off run is available at `POST /sources/collect/youtube/daily`, but it still requires the explicit enable flag and API key. This can consume YouTube Data API quota; the default is disabled. The collector stores public metadata only, not video transcripts.
+
+
+## Additional strategy-family research engines (v0.6)
+`POST /backtests/strategy` currently accepts two separate prototype families:
+- `trend_following`: EMA fast/slow crossover; signals are evaluated on candle close and entered at the next candle open.
+- `mean_reversion`: RSI oversold/overbought entries with a 50-line signal exit; signals are evaluated on candle close and entered at the next candle open.
+
+Both use ATR stops, fixed R targets, configured fees/slippage, conservative same-candle stop priority, and separate in-sample/out-of-sample metrics. Adverse opening gaps are filled at the open; target gaps are filled conservatively at target. The engines are distinct from the breakout prototype and remain simplified OHLC research models. They do not yet model full market microstructure, order-book liquidity, partial fills, or all instrument-specific contract mechanics.
