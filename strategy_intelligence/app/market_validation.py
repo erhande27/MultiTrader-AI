@@ -123,8 +123,8 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
     execution = context.get("execution_costs")
     if not validate_execution_costs(execution):
         missing.append("execution_costs (valid provider provenance and static values or chronological historical observations)")
-    if market == "forex" and not has_source_authorization((execution or {}).get("authorization")):
-        missing.append("execution_costs (explicit broker authorization evidence required)")
+    if not has_source_authorization((execution or {}).get("authorization")):
+        missing.append("execution_costs (explicit provider authorization evidence required)")
     if market == "crypto" and not validate_crypto_market_context(context):
         missing.append("crypto_market_type_specific_data (spot/perpetual/dated-future fields and permissions must not be mixed)")
     if market == "equities" and context.get("adjusted_for_splits") is True and not validate_equity_corporate_action_context(context):
