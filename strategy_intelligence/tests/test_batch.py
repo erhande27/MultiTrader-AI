@@ -11,4 +11,4 @@ def test_store_source_persists_source_and_strategy(tmp_path, monkeypatch):
     assert result["validation_status"] == "untested"
     assert result["market"] == "gold"
     assert "breakout" in result["strategy_families"]
-    assert result["backtest_support"] == "breakout_prototype"
+    assert result["backtest_support"] == "prototype_available"
