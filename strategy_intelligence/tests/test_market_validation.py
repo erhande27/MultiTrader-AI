@@ -221,3 +221,21 @@ def test_futures_single_contract_requires_authorized_lifecycle_and_margin_metada
     assert assess_market_context("futures", context)["ready"] is True
     context["contract_spec_authorization"] = {}
     assert assess_market_context("futures", context)["ready"] is False
+
+
+
+def test_all_market_cost_schedules_require_explicit_source_authorization():
+    context = {
+        "base_currency": "EUR", "account_currency": "USD", "quote_currency": "USD",
+        "pip_size": 0.0001, "lot_size": 100000, "contract_multiplier": 100000,
+        "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01,
+        "execution_costs": {"spread_bps": 1.2, "commission_bps": 0.5, "slippage_bps": 0.8,
+                            "market_impact_bps": 0.2, "source": "broker", "as_of": "2026-12-23",
+                            "cost_basis": "per_fill_bps",
+                            "authorization": {"status": "approved", "authorization_reference": "written-permission"}},
+    }
+    assert assess_market_context("forex", context)["ready"] is True
+    context["execution_costs"]["authorization"] = {}
+    result = assess_market_context("forex", context)
+    assert result["ready"] is False
+    assert any("execution_costs" in item for item in result["missing"])
