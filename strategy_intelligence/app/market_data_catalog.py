@@ -84,7 +84,7 @@ def market_data_catalog() -> dict:
             "crypto": {"ohlcv_source": "Kraken Spot public OHLC (opt-in, capped history)", "historical_execution_cost_source": None,
                        "supported_market_types": ["spot"], "unsupported_market_types": ["perpetual", "dated_future"],
                        "status": "partial_spot_only_not_backtest_eligible"},
-            "equities": {"ohlcv_source": None, "historical_execution_cost_source": None, "status": "unsupported_in_current_no_key_connectors"},
+            "equities": {"ohlcv_source": None, "historical_execution_cost_source": None, "corporate_action_source": None, "delisted_universe_source": None, "status": "unsupported_in_current_no_key_connectors"},
             "futures": {"ohlcv_source": None, "historical_execution_cost_source": None, "status": "unsupported_in_current_no_key_connectors"},
         },
         "global_simulation_complete": False,
