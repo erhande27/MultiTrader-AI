@@ -48,3 +48,26 @@ def test_reference_rate_rejects_mismatched_provider_payload():
     client = Client({"base": "EUR", "quote": "GBP", "date": "2026-12-23", "rate": 0.86})
     with pytest.raises(ValueError):
         fetch_reference_rate("EUR", "USD", client=client)
+
+def test_api_route_exposes_reference_rate_without_promoting_it(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "fetch_reference_rate", lambda base, quote, on_date: {
+        "base": base.upper(), "quote": quote.upper(), "date": on_date, "rate": 1.17,
+        "backtest_eligible": False, "execution_cost_eligible": False,
+    })
+    result = main.reference_exchange_rate("eur", "usd", "2026-12-23")
+    assert result["rate"] == 1.17
+    assert result["backtest_eligible"] is False
+    assert result["execution_cost_eligible"] is False
+
+
+def test_api_route_maps_bad_input_to_422(monkeypatch):
+    from fastapi import HTTPException
+    from app import main
+    def invalid(*args):
+        raise ValueError("invalid reference-rate query")
+    monkeypatch.setattr(main, "fetch_reference_rate", invalid)
+    import pytest
+    with pytest.raises(HTTPException) as error:
+        main.reference_exchange_rate("bad", "USD", None)
+    assert error.value.status_code == 422
