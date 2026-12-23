@@ -91,3 +91,20 @@ class YouTubeCollectionRequest(BaseModel):
         if not cleaned:
             raise ValueError("At least one non-empty search term is required.")
         return cleaned
+
+
+class StrategyBacktestRequest(BreakoutRequest):
+    strategy_family: Literal["trend_following", "mean_reversion"]
+    fast_period: int = Field(default=10, ge=2, le=100)
+    slow_period: int = Field(default=30, ge=3, le=200)
+    rsi_period: int = Field(default=14, ge=5, le=50)
+    oversold: float = Field(default=30, gt=0, lt=50, allow_inf_nan=False)
+    overbought: float = Field(default=70, gt=50, lt=100, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_strategy_parameters(self):
+        if self.strategy_family == "trend_following" and self.fast_period >= self.slow_period:
+            raise ValueError("fast_period must be lower than slow_period.")
+        if self.strategy_family == "mean_reversion" and self.oversold >= self.overbought:
+            raise ValueError("oversold must be lower than overbought.")
+        return self
