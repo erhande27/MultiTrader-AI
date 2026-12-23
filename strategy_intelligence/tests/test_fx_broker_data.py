@@ -37,7 +37,7 @@ def test_oanda_incomplete_or_inverted_candle_is_rejected():
     with pytest.raises(ValueError, match="incomplete"):
         normalize_oanda_bid_ask_candles(payload, "EUR_USD", "H1", AUTH)
     payload = oanda_payload()
-    payload["candles"][0]["bid"]["c"] = "1.2"
+    payload["candles"][0]["bid"]["c"] = "1.0815"
     with pytest.raises(ValueError, match="cannot exceed"):
         normalize_oanda_bid_ask_candles(payload, "EUR_USD", "H1", AUTH)
 
