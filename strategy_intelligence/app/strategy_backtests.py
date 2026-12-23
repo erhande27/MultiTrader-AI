@@ -7,6 +7,7 @@ from math import isfinite
 from .backtest import _atr
 from .position_sizing import build_sizing, calculate_trade_pnl
 from .cashflows import calculate_market_cashflows
+from .execution_costs import calculate_execution_pnl
 
 def _ema(values, period):
     out = [None] * len(values)
@@ -94,19 +95,20 @@ def run_strategy_backtest(payload: dict) -> dict:
     pos = None
 
     def position_pnl(position, exit_price, exit_index):
-        base = calculate_trade_pnl(position["entry"], exit_price, position["side"], position,
-                                   payload["fee_bps"], payload["slippage_bps"])
+        base, execution = calculate_execution_pnl(position["entry"], exit_price, position["side"], position,
+                                                payload["fee_bps"], payload["slippage_bps"],
+                                                payload.get("market_context") or {})
         holding = calculate_market_cashflows(
             payload["market"], position["side"], position.get("quantity"),
             position.get("contract_multiplier"), position.get("quote_to_account_rate"),
             bars[position["entry_index"]]["timestamp"], bars[exit_index]["timestamp"],
             payload.get("market_context") or {},
         )
-        return base + holding["cashflow"], holding
+        return base + holding["cashflow"], holding, execution
 
     def finish(position, exit_price, index, reason):
         nonlocal equity, peak, max_dd, pos
-        pnl, holding = position_pnl(position, exit_price, index)
+        pnl, holding, execution = position_pnl(position, exit_price, index)
         equity += pnl
         trades.append({
             "entry_index": position["entry_index"], "exit_index": index,
@@ -117,6 +119,7 @@ def run_strategy_backtest(payload: dict) -> dict:
             "holding_cashflow": holding["cashflow"],
             "holding_cashflow_events": holding["events_applied"],
             "cashflow_warnings": holding["warnings"],
+            "execution_costs": execution,
             "split": "in_sample" if position["entry_index"] < split else "out_of_sample",
             "exit_reason": reason,
         })
@@ -196,14 +199,14 @@ def run_strategy_backtest(payload: dict) -> dict:
         # Track liquidation-value drawdown while positions remain open.
         # Do not mark a signal before its scheduled next-bar entry.
         if pos and pos["entry_index"] <= i:
-            unrealized, _ = position_pnl(pos, b["close"], i)
+            unrealized, _, _ = position_pnl(pos, b["close"], i)
             marked_equity = equity + unrealized
             peak = max(peak, marked_equity)
             max_dd = max(max_dd, (peak - marked_equity) / peak if peak else 0)
 
     if pos:
         last = bars[-1]["close"]
-        pnl, holding = position_pnl(pos, last, n - 1)
+        pnl, holding, execution = position_pnl(pos, last, n - 1)
         equity += pnl
         trades.append({
             "entry_index": pos["entry_index"], "exit_index": n - 1,
