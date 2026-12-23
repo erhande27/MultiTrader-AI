@@ -34,7 +34,7 @@ def run_breakout(payload: dict) -> dict:
         base = calculate_trade_pnl(position["entry"], exit_price, position["side"], position,
                                    payload["fee_bps"], payload["slippage_bps"])
         holding = calculate_market_cashflows(
-            payload["market"], position["side"], position.get("quantity"),
+            payload.get("market", "unknown"), position["side"], position.get("quantity"),
             position.get("contract_multiplier"), position.get("quote_to_account_rate"),
             bars[position["entry_index"]]["timestamp"], bars[exit_index]["timestamp"],
             payload.get("market_context") or {},
