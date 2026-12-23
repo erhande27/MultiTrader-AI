@@ -21,3 +21,16 @@ def test_scheduler_requires_explicit_opt_in_and_credentials():
         "GTSI_TELEGRAM_BOT_TOKEN": "token",
         "GTSI_TELEGRAM_CHAT_ID": "chat",
     }) is True
+
+
+def test_telegram_sender_does_not_send_without_opt_in(monkeypatch):
+    from app.telegram_report import send_telegram_report
+    monkeypatch.setenv("GTSI_TELEGRAM_ENABLED", "false")
+    assert send_telegram_report() == {"sent": False, "reason": "telegram_reporting_disabled"}
+
+def test_telegram_sender_requires_both_credentials(monkeypatch):
+    from app.telegram_report import send_telegram_report
+    monkeypatch.setenv("GTSI_TELEGRAM_ENABLED", "true")
+    monkeypatch.delenv("GTSI_TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("GTSI_TELEGRAM_CHAT_ID", raising=False)
+    assert send_telegram_report() == {"sent": False, "reason": "telegram_credentials_missing"}
