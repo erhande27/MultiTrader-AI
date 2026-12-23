@@ -259,7 +259,7 @@ def run_strategy_backtest(payload: dict) -> dict:
         cost_models[model] = cost_models.get(model, 0) + 1
     metrics["execution_cost_models"] = cost_models
     metrics["provider_cost_coverage_complete"] = bool(trades) and all(
-        (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+        (trade.get("execution_costs") or {}).get("model", "") == "provider_supplied_historical_two_sided"
         for trade in trades
     )
     metrics["execution_cost_fallback_trades"] = cost_models.get("legacy_bps_fallback", 0)
