@@ -53,3 +53,25 @@ def test_scalping_family_is_marked_as_prototype_supported():
     result = extract("XAUUSD 5m scalping strategy with EMA and ATR stop.")
     assert "scalping" in result["strategy_families"]
     assert result["backtest_support"] == "prototype_available"
+
+
+def test_arabic_gold_and_breakout_terms_are_detected():
+    result = extract("ذهب اختراق XAUUSD شراء")
+    assert result["market"] == "gold"
+    assert "breakout" in result["strategy_families"]
+    assert result["direction"] == "long"
+
+def test_chinese_equity_and_mean_reversion_terms_are_detected():
+    result = extract("股票 均值回归 买入")
+    assert result["market"] == "equities"
+    assert "mean_reversion" in result["strategy_families"]
+
+def test_japanese_futures_trend_terms_are_detected():
+    result = extract("先物 トレンドフォロー")
+    assert result["market"] == "futures"
+    assert "trend_following" in result["strategy_families"]
+
+def test_korean_crypto_scalping_terms_are_detected():
+    result = extract("암호화폐 스캘핑")
+    assert result["market"] == "crypto"
+    assert "scalping" in result["strategy_families"]
