@@ -320,6 +320,23 @@ Official references:
 - Kraken downloadable full OHLCVT history (coverage and caveats): https://support.kraken.com/in/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-volume-trades-data
 
 
+## Gold historical data audit (2026-12-24)
+
+The repository currently contains `data/biquote_xauusd_h4.json`, a local XAUUSD H4 midpoint archive with 391 completed candles as of 2026-12-23: 193 candles attributed to the Dukascopy bid/ask midpoint process and 198 attributed to BiQuote. This is a mixed-source research archive, not an exchange-licensed gold benchmark or a guaranteed executable broker feed.
+
+**The 391-candle count does not clear the gold data gate.** Dukascopy's published website terms limit use to personal, non-commercial purposes and restrict automated collection without prior written consent. BiQuote's terms permit certain commercial in-product use only to the extent it can grant those rights, and expressly say underlying third-party source terms may also apply. No written clearance covering the complete mixed archive and its full source lineage is recorded in this repository.
+
+Accordingly, the market-data catalogue records the archive for transparency but sets `backtest_eligible=false` and `execution_cost_eligible=false`. Do not use the mixed archive to claim a commercially cleared gold backtest, do not redistribute raw bars, and do not present midpoint candles as executable bid/ask prices. The 220-bar warm-up and 280-bar research thresholds are quantity checks only; they do not override source authorization or data-quality gates.
+
+To reopen this gate, obtain written permission covering the intended automated retrieval, storage, research/backtesting and commercial product use for each underlying source, or replace the restricted portion with a source whose licence explicitly covers those uses. Then verify source continuity, session gaps, timestamps, bid/ask reconstruction, and venue-specific execution costs before running any strategy evaluation.
+
+Provider terms and documentation:
+- Dukascopy website terms: https://www.dukascopy.com/swiss/english/legal-pages/terms-of-use/
+- Dukascopy historical export: https://www.dukascopy.com/swiss/english/marketwatch/historical/
+- BiQuote terms: https://api.biquote.io/terms.html
+- BiQuote OHLC documentation: https://biquote.io/docs/
+
+
 ## No-key provider coverage endpoint
 
 `GET /market-data/catalog` reports the actual integrated no-key source coverage for all five market families. Current state: Frankfurter supplies reference rates only (not forex OHLCV); Kraken supplies opt-in Kraken spot OHLC only (not historical execution costs); gold, equities and futures have no integrated no-key OHLCV source in this module. The endpoint explicitly reports `global_simulation_complete=false`. This catalogue is the source-of-truth for the current connector coverage and does not infer coverage from generic asset availability.
