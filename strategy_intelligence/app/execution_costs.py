@@ -27,8 +27,19 @@ def _valid_cost_values(item):
     )
 
 
+def _authorized(value):
+    return (
+        isinstance(value, dict)
+        and value.get("status") == "approved"
+        and isinstance(value.get("authorization_reference"), str)
+        and bool(value["authorization_reference"].strip())
+    )
+
+
 def validate_execution_costs(config):
     if not isinstance(config, dict):
+        return False
+    if config.get("cost_basis") != "per_fill_bps":
         return False
     if not str(config.get("source", "")).strip() or not str(config.get("as_of", "")).strip():
         return False
@@ -39,6 +50,11 @@ def validate_execution_costs(config):
         if not isinstance(observations, list) or not observations:
             return False
         stamps = []
+        as_of = _stamp(config.get("as_of"))
+        max_age = config.get("max_age_seconds")
+        if (not isinstance(max_age, (int, float)) or isinstance(max_age, bool)
+                or not isfinite(max_age) or max_age <= 0):
+            return False
         for observation in observations:
             stamp = _stamp(observation.get("timestamp")) if isinstance(observation, dict) else None
             if stamp is None or not _valid_cost_values(observation):
@@ -46,9 +62,7 @@ def validate_execution_costs(config):
             stamps.append(stamp)
         if any(b <= a for a, b in zip(stamps, stamps[1:])):
             return False
-        max_age = config.get("max_age_seconds", 86400)
-        if (not isinstance(max_age, (int, float)) or isinstance(max_age, bool)
-                or not isfinite(max_age) or max_age <= 0):
+        if stamps[-1] > as_of:
             return False
         return True
     return _valid_cost_values(config)
@@ -82,9 +96,12 @@ def _fallback(entry, exit_price, side, sizing, fee_bps, slippage_bps, warning):
 
 
 def calculate_execution_pnl(entry, exit_price, side, sizing, fee_bps, slippage_bps,
-                            market_context, entry_time=None, exit_time=None):
+                            market_context, entry_time=None, exit_time=None, market=None):
     """Return net PnL and an auditable entry/exit cost breakdown."""
     config = (market_context or {}).get("execution_costs")
+    if market is not None and (not isinstance(config, dict) or not _authorized(config.get("authorization"))):
+        return _fallback(entry, exit_price, side, sizing, fee_bps, slippage_bps,
+                         "Explicit provider authorization evidence is missing for market-specific costs.")
     if not validate_execution_costs(config):
         return _fallback(entry, exit_price, side, sizing, fee_bps, slippage_bps,
                          "Provider-sourced execution costs or provenance are incomplete.")
