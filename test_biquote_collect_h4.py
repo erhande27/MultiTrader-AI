@@ -104,6 +104,27 @@ class CollectorTests(unittest.TestCase):
             unchanged = json.loads(path.read_text())
             self.assertEqual(unchanged["updated_at"], previous_updated_at)
 
+    def test_collect_preserves_explicit_source_authorization_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.json"
+            authorization = {
+                "BiQuote": {
+                    "status": "approved",
+                    "authorization_reference": "written-provider-permission"
+                }
+            }
+            path.write_text(json.dumps({
+                "symbol": "XAUUSD", "interval": "4h", "provider": "BiQuote",
+                "price_basis": "mid", "source_authorizations": authorization,
+                "bars": [bar("2026-01-01T00:00:00Z")],
+            }))
+            with patch.object(collector, "fetch_payload", return_value={
+                "symbol": "XAUUSD", "bars": [bar("2026-01-01T04:00:00Z")]
+            }):
+                collector.collect(path)
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved["source_authorizations"], authorization)
+
     def test_collector_does_not_request_restricted_dukascopy_backfill(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
