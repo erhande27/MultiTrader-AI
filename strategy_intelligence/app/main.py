@@ -105,6 +105,9 @@ def backtest(request: BreakoutRequest):
     if not result["metrics"].get("provider_cost_coverage_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("One or more fills lack timestamp-covered provider execution-cost observations; legacy fallback is not validation-grade.")
+    if not result["metrics"].get("provider_cost_coverage_complete", False):
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("One or more fills lack timestamp-covered provider execution-cost observations; legacy fallback is not validation-grade.")
     with connect() as db:
         db.execute("INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
