@@ -48,7 +48,7 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         all_oos_trades.extend(oos_trades)
         fold_metrics = _summarize(oos_trades)
         fold_cost_coverage = bool(oos_trades) and all(
-            (trade.get("execution_costs") or {}).get("model", "").startswith("provider_supplied")
+            (trade.get("execution_costs") or {}).get("model", "") == "provider_supplied_historical_two_sided"
             for trade in oos_trades
         )
         fold_results.append({
