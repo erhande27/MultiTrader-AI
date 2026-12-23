@@ -36,7 +36,7 @@ Open `/docs` for API documentation.
 The URL is provenance only; the service does not fetch it.
 
 ## Backtest payload
-Supply chronological bars: `timestamp, open, high, low, close, volume`. The prototype supports long, short, or two-sided breakout research. It enters on next-bar open after a prior-window high/low breakout, uses an ATR stop and fixed R target, charges fees and slippage, and reports separate in-sample / out-of-sample metrics. It does not model funding, borrow, contract multipliers, partial fills, market impact, survivorship bias or corporate actions.
+Supply chronological bars: `timestamp, open, high, low, close, volume`. The prototype supports long, short, or two-sided breakout research. It enters on next-bar open after a prior-window high/low breakout, uses an ATR stop and fixed R target, charges fees and slippage, and reports separate in-sample / out-of-sample metrics. When a complete market context is supplied it sizes positions using contract multipliers, quote-to-account conversion, and venue quantity increments. It still does not model margin, liquidation, funding cashflows, borrow, partial fills, market impact, survivorship bias, or complete corporate-action processing.
 
 ## Research integrity rules
 1. A creator's claim is an unverified claim until independently tested.
@@ -70,7 +70,7 @@ The catalogue includes multilingual search phrases for gold, FX, crypto, equitie
 ```
 
 ## Current maturity
-This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. The backtest currently supports only a breakout hypothesis family, not all discovered strategy families or all market contract conventions. No live collection, scheduled polling, transcription provider, production dashboard, or broker execution is included yet.
+This is an early research prototype. Extraction uses transparent keyword heuristics; it is not yet multilingual semantic understanding. Separate prototype engines are available for breakout, trend-following, mean-reversion, and momentum; scalping and order-flow still require higher-resolution market data. No TikTok live-stream crawler or automatic video transcription is included.
 
 
 ## Authorized source adapter framework (v0.3)
@@ -83,7 +83,7 @@ No provider credentials or platform-specific connector is bundled. A production 
 - OHLCV bars must contain valid ISO-8601 timestamps, strictly increasing with no duplicates, finite positive OHLC prices, and internally consistent high/low bounds.
 - In-sample and out-of-sample trade metrics are returned separately and passed to the evidence gate. Open end-of-data positions are marked to market but excluded from closed-trade win-rate and profit-factor calculations.
 - The dashboard is served at `/dashboard`; it displays research counts, recent extracted hypotheses, and a form for adding user-provided transcripts.
-- Current breakout research engine remains long-only. It is not yet a five-market institutional-grade simulator: futures multipliers/tick conventions, FX lot rules, crypto funding, stock corporate actions, market impact, and robust gap-fill simulation remain future work.
+- The breakout and other OHLC research engines support long, short, or two-sided modes. Contract-aware sizing is applied when complete multiplier/conversion/quantity-step context is supplied. This is not yet a five-market institutional-grade simulator: margin, futures expiry mechanics, FX rollover, crypto funding, full corporate actions, order-book depth, and partial fills remain unmodeled.
 
 
 ### Direction control
