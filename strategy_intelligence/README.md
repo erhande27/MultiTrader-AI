@@ -102,3 +102,14 @@ Optional schedule settings:
 - `GTSI_REPORT_MINUTE=0`
 
 Keep the bot token in the host's secret environment configuration; never commit it to GitHub or paste it into source files. The report contains aggregate research counts and the top three backtest evidence rows only. It does not send orders or trade signals. No report is sent until the enable flag and both credentials are configured. Automated source collection is not activated because no provider API/authorization credentials have been configured yet.
+
+
+## Market-specific validation readiness
+`GET /validation/profiles` lists data conventions for gold, forex, crypto, equities, and futures. Backtest requests may include a `market_context` object. The response returns `market_data_validation.ready`, missing fields, and known risks. Examples:
+- Gold futures: instrument type, quote currency, tick size, contract multiplier, roll method.
+- Forex: base/quote currencies, pip size, lot size.
+- Crypto perpetuals: venue, market type, quote currency, funding series, contract multiplier.
+- Equities: exchange, split-adjustment status, dividend policy.
+- Futures: exchange, multiplier, tick size, roll method.
+
+A missing field does not fabricate a value; it marks the market context as incomplete. These are readiness checks, not full market-specific simulation engines.
