@@ -20,8 +20,11 @@ def test_crypto_positive_funding_is_paid_by_longs_and_received_by_shorts():
 
 def test_equity_cash_dividend_is_received_by_long_and_owed_by_short():
     context = {
-        "dividend_policy": "cashflow",
-        "dividend_events": [{"ex_date": "2026-01-02", "amount_per_share": 0.5}],
+        "dividend_policy": "cashflow", "quote_currency": "USD",
+        "corporate_action_provider": "TestData",
+        "corporate_action_authorization": {"status": "approved", "authorization_reference": "written-permission"},
+        "dividend_events": [{"ex_date": "2026-01-02", "amount_per_share": 0.5,
+                             "currency": "USD", "source": "TestData"}],
     }
     long = calculate_market_cashflows("equities", 1, 10, 1, 1, "2026-01-01", "2026-01-03", context)
     short = calculate_market_cashflows("equities", -1, 10, 1, 1, "2026-01-01", "2026-01-03", context)
