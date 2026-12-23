@@ -39,3 +39,31 @@ def test_market_context_rejects_zero_tick_size():
     })
     assert result["ready"] is False
     assert "tick_size" in result["missing"]
+
+
+def test_crypto_perpetual_requires_nonempty_funding_events():
+    result = assess_market_context("crypto", {
+        "venue": "test", "market_type": "perpetual", "quote_currency": "USDT",
+        "account_currency": "USDT", "contract_multiplier": 1,
+        "quote_to_account_rate": 1, "quantity_step": 0.001, "minimum_quantity": 0.001,
+        "funding_rate_series": [],
+    })
+    assert "funding_rate_series" in result["missing"]
+
+def test_equity_cashflow_dividend_policy_requires_events():
+    result = assess_market_context("equities", {
+        "exchange": "NASDAQ", "account_currency": "USD", "adjusted_for_splits": True,
+        "dividend_policy": "cashflow", "contract_multiplier": 1,
+        "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1,
+        "dividend_events": [],
+    })
+    assert "dividend_events" in result["missing"]
+
+def test_futures_continuous_contract_requires_roll_events():
+    result = assess_market_context("futures", {
+        "exchange": "CME", "account_currency": "USD", "contract_multiplier": 50,
+        "tick_size": 0.25, "roll_method": "back_adjusted",
+        "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1,
+        "continuous_contract": True, "roll_events": [],
+    })
+    assert "roll_events" in result["missing"]
