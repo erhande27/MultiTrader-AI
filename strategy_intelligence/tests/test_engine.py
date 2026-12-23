@@ -23,6 +23,8 @@ def test_backtest_returns_metrics_and_no_fake_win_rate():
     assert "metrics" in result
     assert "in_sample" in result["metrics"]
     assert "out_of_sample" in result["metrics"]
+    assert result["metrics"]["drawdown_method"] == "bar_close_mark_to_market"
+
     assert "closed_trades" in result["metrics"]["out_of_sample"]
     assert result["metrics"]["total_trades"] >= 0
     if result["metrics"]["closed_trades"] == 0:
