@@ -28,7 +28,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </div>
 <div class="layout">
 <section><h2>Son strateji hipotezleri</h2><p class="muted">Kaynak iddiası doğrulanmış performans anlamına gelmez.</p>
-<div style="overflow:auto"><table><thead><tr><th>Piyasa</th><th>Strateji</th><th>Enstrüman</th><th>Zaman</th><th>Yön</th><th>Güven</th></tr></thead><tbody id="rows"><tr><td colspan="6">Yükleniyor…</td></tr></tbody></table></div></section>
+<div style="overflow:auto"><table><thead><tr><th>Piyasa</th><th>Strateji</th><th>Enstrüman</th><th>Zaman</th><th>Yön</th><th>Güven</th><th>Strateji ailesi / test desteği</th></tr></thead><tbody id="rows"><tr><td colspan="6">Yükleniyor…</td></tr></tbody></table></div></section>
 <section><h2>Backtest kanıt sıralaması</h2><p class="muted">Yalnızca araştırma sıralaması; işlem önerisi değildir.</p><div style="overflow:auto"><table><thead><tr><th>#</th><th>Piyasa</th><th>Sembol</th><th>Durum</th><th>OOS PF</th><th>OOS İşlem</th></tr></thead><tbody id="rankingRows"><tr><td colspan="6">Yükleniyor…</td></tr></tbody></table></div></section>
 <section><h2>Kaynak / yayın dökümü ekle</h2><p class="muted">İzinli kaynaklardan alınmış metin, not veya transkript gir.</p>
 <form id="sourceForm">
@@ -47,8 +47,8 @@ async function refresh(){
   const [s,items,rank]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json())]);
   el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;
   const body=el('rows');body.replaceChildren();
-  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
-  for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
+  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
+  for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—'),(x.strategy_families||[]).join(', ')+' / '+(x.backtest_support||'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
   const ranked=el('rankingRows');ranked.replaceChildren();for(const x of rank.items||[]){const tr=document.createElement('tr');[x.rank,x.market,x.symbol,x.status,x.out_of_sample.profit_factor??'—',x.out_of_sample.closed_trades??0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});ranked.append(tr);}if(!ranked.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz backtest yok.';tr.append(td);ranked.append(tr);}
 }
 el('refresh').addEventListener('click',()=>refresh().catch(e=>el('status').textContent=e.message));
