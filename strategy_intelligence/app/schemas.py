@@ -67,7 +67,8 @@ class BreakoutRequest(BaseModel):
 
     @model_validator(mode="after")
     def chronological_bars(self):
-        stamps = [datetime.fromisoformat(bar.timestamp.replace("Z", "+00:00")) for bar in self.bars]\n        stamps = [stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc) for stamp in stamps]
+        stamps = [datetime.fromisoformat(bar.timestamp.replace("Z", "+00:00")) for bar in self.bars]
+        stamps = [stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc) for stamp in stamps]
         if any(current <= previous for previous, current in zip(stamps, stamps[1:])):
             raise ValueError("bars must have unique, strictly increasing timestamps")
         return self
