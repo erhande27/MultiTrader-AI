@@ -117,3 +117,20 @@ def test_market_specific_execution_costs_use_provider_data_when_authorized():
         "2026-12-23T09:00:00Z", "2026-12-23T10:00:00Z", market="forex",
     )
     assert detail["model"] == "provider_supplied_static_two_sided"
+
+
+
+def test_execution_costs_require_explicit_per_fill_bps_basis():
+    assert not validate_execution_costs({key: value for key, value in config().items() if key != "cost_basis"})
+
+
+def test_historical_cost_observations_cannot_postdate_as_of():
+    historical = {
+        "source": "licensed feed", "as_of": "2026-12-23T09:00:00Z",
+        "cost_basis": "per_fill_bps", "max_age_seconds": 3600,
+        "observations": [{
+            "timestamp": "2026-12-23T10:00:00Z", "spread_bps": 2, "commission_bps": 1,
+            "slippage_bps": 1, "market_impact_bps": 0,
+        }],
+    }
+    assert not validate_execution_costs(historical)
