@@ -1,6 +1,7 @@
 from math import isfinite
 from .position_sizing import build_sizing, calculate_trade_pnl
 from .cashflows import calculate_market_cashflows
+from .execution_costs import calculate_execution_pnl
 
 def _atr(bars, period):
     trs = []
@@ -31,15 +32,16 @@ def run_breakout(payload: dict) -> dict:
     pos = None
 
     def position_pnl(position, exit_price, exit_index):
-        base = calculate_trade_pnl(position["entry"], exit_price, position["side"], position,
-                                   payload["fee_bps"], payload["slippage_bps"])
+        base, execution = calculate_execution_pnl(position["entry"], exit_price, position["side"], position,
+                                                payload["fee_bps"], payload["slippage_bps"],
+                                                payload.get("market_context") or {})
         holding = calculate_market_cashflows(
             payload.get("market", "unknown"), position["side"], position.get("quantity"),
             position.get("contract_multiplier"), position.get("quote_to_account_rate"),
             bars[position["entry_index"]]["timestamp"], bars[exit_index]["timestamp"],
             payload.get("market_context") or {},
         )
-        return base + holding["cashflow"], holding
+        return base + holding["cashflow"], holding, execution
 
     for i in range(max(payload["lookback"], payload["atr_period"] + 1), n):
         b = bars[i]
@@ -55,7 +57,7 @@ def run_breakout(payload: dict) -> dict:
             if stop_hit or target_hit:
                 # Conservative: stop wins when stop and target touch in the same candle.
                 exit_price = stop_fill if stop_hit else pos["target"]
-                pnl, holding = position_pnl(pos, exit_price, i)
+                pnl, holding, execution = position_pnl(pos, exit_price, i)
                 equity += pnl
                 trades.append({
                     "entry_index": pos["entry_index"], "exit_index": i,
@@ -66,6 +68,7 @@ def run_breakout(payload: dict) -> dict:
                     "holding_cashflow": holding["cashflow"],
                     "holding_cashflow_events": holding["events_applied"],
                     "cashflow_warnings": holding["warnings"],
+                    "execution_costs": execution,
                     "split": "in_sample" if pos["entry_index"] < split else "out_of_sample",
                 })
                 peak = max(peak, equity)
@@ -105,7 +108,7 @@ def run_breakout(payload: dict) -> dict:
         # Include open-position liquidation value in drawdown tracking at each bar close.
         # A signal generated at bar i is not marked before its next-bar entry at i+1.
         if pos and pos["entry_index"] <= i:
-            unrealized, _ = position_pnl(pos, b["close"], i)
+            unrealized, _, _ = position_pnl(pos, b["close"], i)
             marked_equity = equity + unrealized
             peak = max(peak, marked_equity)
             max_dd = max(max_dd, (peak - marked_equity) / peak if peak else 0)
@@ -113,7 +116,7 @@ def run_breakout(payload: dict) -> dict:
     # Open positions are marked to last close but excluded from closed-trade statistics.
     if pos:
         close = bars[-1]["close"]
-        pnl, holding = position_pnl(pos, close, n - 1)
+        pnl, holding, execution = position_pnl(pos, close, n - 1)
         trades.append({
             "entry_index": pos["entry_index"], "exit_index": n-1,
             "side": "long" if pos["side"] == 1 else "short",
