@@ -20,7 +20,7 @@ def payload():
     return {
         "strategy_family": "breakout", "market": "gold", "symbol": "XAUUSD",
         "timeframe": "1h", "direction": "both",
-        "market_context": {"instrument_type": "spot", "quote_currency": "USD",
+        "market_context": {"instrument_type": "spot", "quote_currency": "USD", "account_currency": "USD",
             "tick_size": 0.01, "contract_multiplier": 1, "quote_to_account_rate": 1,
             "quantity_step": 0.01, "minimum_quantity": 0.01},
         "bars": make_bars(), "lookback": 10, "atr_period": 10, "stop_atr": 2,
