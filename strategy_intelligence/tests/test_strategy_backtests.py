@@ -122,3 +122,18 @@ def test_order_flow_request_requires_timestamp_aligned_volume_bars():
     data["order_flow_bars"][0]["timestamp"] = "2026-02-01T00:00:00+00:00"
     with pytest.raises(ValidationError):
         StrategyBacktestRequest(**data)
+
+
+def test_crypto_funding_cashflows_are_attached_to_backtest_trades():
+    data = payload("momentum")
+    data["market"] = "crypto"
+    data["market_context"]["venue"] = "test-exchange"
+    data["market_context"]["market_type"] = "perpetual"
+    data["market_context"]["funding_rate_series"] = [
+        {"timestamp": bar["timestamp"], "rate": 0.0001, "mark_price": bar["close"]}
+        for bar in data["bars"]
+    ]
+    result = run_strategy_backtest(data)
+    assert result["trades"]
+    assert all("holding_cashflow" in trade for trade in result["trades"])
+    assert any(trade["holding_cashflow_events"] > 0 for trade in result["trades"])
