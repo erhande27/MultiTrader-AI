@@ -65,3 +65,25 @@ def test_kraken_adapter_rejects_provider_error(monkeypatch):
     client = Client({"error": ["EGeneral:Invalid arguments"], "result": {}})
     with pytest.raises(RuntimeError):
         kraken_data.fetch_kraken_ohlc("BTC/USD", client=client)
+
+
+def test_kraken_api_route_returns_403_without_authorization(monkeypatch):
+    from fastapi import HTTPException
+    from app import main
+    def denied(*args):
+        raise PermissionError("not authorized")
+    monkeypatch.setattr(main, "fetch_kraken_ohlc", denied)
+    with pytest.raises(HTTPException) as error:
+        main.kraken_public_ohlc("BTC/USD", 60, None)
+    assert error.value.status_code == 403
+
+
+def test_kraken_api_route_maps_provider_failure_to_502(monkeypatch):
+    from fastapi import HTTPException
+    from app import main
+    def failed(*args):
+        raise RuntimeError("bad provider response")
+    monkeypatch.setattr(main, "fetch_kraken_ohlc", failed)
+    with pytest.raises(HTTPException) as error:
+        main.kraken_public_ohlc("BTC/USD", 60, None)
+    assert error.value.status_code == 502
