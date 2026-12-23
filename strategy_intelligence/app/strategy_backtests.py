@@ -81,6 +81,7 @@ def run_strategy_backtest(payload: dict) -> dict:
     peak = equity
     max_dd = 0.0
     trades = []
+    skipped_below_minimum = 0
     direction = payload.get("direction", "both")
     pos = None
 
@@ -158,6 +159,8 @@ def run_strategy_backtest(payload: dict) -> dict:
                             "entry": entry, "stop": stop, "target": target, "side": side,
                             **sizing, "entry_index": i + 1,
                         }
+                    else:
+                        skipped_below_minimum += 1
 
     if pos:
         last = bars[-1]["close"]
@@ -186,6 +189,8 @@ def run_strategy_backtest(payload: dict) -> dict:
         "strategy_family": family, "direction": direction,
         "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
         "total_trades": len(trades), "closed_trades": len(closed),
+        "skipped_below_minimum_quantity": skipped_below_minimum,
+        "skipped_below_minimum_quantity": skipped_below_minimum,
         "win_rate": round(len(wins) / len(closed), 4) if closed else None,
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
         "net_pnl": round(equity - payload["initial_equity"], 2),
