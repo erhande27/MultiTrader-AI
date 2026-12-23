@@ -99,3 +99,17 @@ def test_fx_rollover_is_skipped_without_broker_authorization():
     assert result["cashflow"] == 0
     assert result["events_applied"] == 0
     assert result["warnings"]
+
+
+
+def test_spot_context_cannot_apply_perpetual_funding_cashflows():
+    context = {"market_type": "spot", "funding_rate_series": [{
+        "timestamp": "2026-01-02T00:00:00Z", "rate": 0.001,
+        "mark_price": 100, "index_price": 100,
+        "source": "TestVenue", "instrument": "BTCUSDT",
+    }]}
+    result = calculate_market_cashflows("crypto", 1, 1, 1, 1,
+        "2026-01-01T00:00:00Z", "2026-01-03T00:00:00Z", context)
+    assert result["cashflow"] == 0
+    assert result["events_applied"] == 0
+    assert result["warnings"]
