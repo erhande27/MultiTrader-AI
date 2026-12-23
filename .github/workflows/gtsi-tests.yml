@@ -1,11 +1,7 @@
 name: GTSI tests
 on:
   push:
-    paths:
-      - "strategy_intelligence/**"
   pull_request:
-    paths:
-      - "strategy_intelligence/**"
 jobs:
   test:
     runs-on: ubuntu-latest
