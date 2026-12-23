@@ -5,6 +5,7 @@ This is research-grade OHLC simulation, not a full execution simulator.
 """
 from math import isfinite
 from .backtest import _atr
+from .position_sizing import build_sizing, calculate_trade_pnl
 
 def _ema(values, period):
     out = [None] * len(values)
@@ -80,19 +81,20 @@ def run_strategy_backtest(payload: dict) -> dict:
     peak = equity
     max_dd = 0.0
     trades = []
-    fee = (payload["fee_bps"] + payload["slippage_bps"]) / 10000
     direction = payload.get("direction", "both")
     pos = None
 
     def finish(position, exit_price, index, reason):
         nonlocal equity, peak, max_dd, pos
-        pnl_pct = ((exit_price - position["entry"]) / position["entry"]) * position["side"] - 2 * fee
-        pnl = position["risk_cash"] * (pnl_pct / (position["stop_distance"] / position["entry"]))
+        pnl = calculate_trade_pnl(position["entry"], exit_price, position["side"], position,
+                                  payload["fee_bps"], payload["slippage_bps"])
         equity += pnl
         trades.append({
             "entry_index": position["entry_index"], "exit_index": index,
             "side": "long" if position["side"] == 1 else "short",
             "pnl": round(pnl, 4), "r": round(pnl / position["risk_cash"], 4),
+            "quantity": round(position["quantity"], 8) if position.get("quantity") is not None else None,
+            "sizing_mode": position["sizing_mode"],
             "split": "in_sample" if position["entry_index"] < split else "out_of_sample",
             "exit_reason": reason,
         })
@@ -149,21 +151,24 @@ def run_strategy_backtest(payload: dict) -> dict:
                 if distance > 0:
                     stop = entry - distance if side == 1 else entry + distance
                     target = entry + distance * payload["reward_risk"] if side == 1 else entry - distance * payload["reward_risk"]
+                    sizing = build_sizing(equity, payload["risk_fraction"], distance,
+                                           payload.get("market_context") or {})
                     pos = {
                         "entry": entry, "stop": stop, "target": target, "side": side,
-                        "risk_cash": equity * payload["risk_fraction"],
-                        "stop_distance": distance, "entry_index": i + 1,
+                        **sizing, "entry_index": i + 1,
                     }
 
     if pos:
         last = bars[-1]["close"]
-        pnl_pct = ((last - pos["entry"]) / pos["entry"]) * pos["side"] - 2 * fee
-        pnl = pos["risk_cash"] * (pnl_pct / (pos["stop_distance"] / pos["entry"]))
+        pnl = calculate_trade_pnl(pos["entry"], last, pos["side"], pos,
+                                  payload["fee_bps"], payload["slippage_bps"])
         equity += pnl
         trades.append({
             "entry_index": pos["entry_index"], "exit_index": n - 1,
             "side": "long" if pos["side"] == 1 else "short",
             "pnl": round(pnl, 4), "r": round(pnl / pos["risk_cash"], 4),
+            "quantity": round(pos["quantity"], 8) if pos.get("quantity") is not None else None,
+            "sizing_mode": pos["sizing_mode"],
             "split": "in_sample" if pos["entry_index"] < split else "out_of_sample",
             "open_at_end": True,
         })
@@ -178,6 +183,7 @@ def run_strategy_backtest(payload: dict) -> dict:
     gross_win, gross_loss = sum(t["pnl"] for t in wins), abs(sum(t["pnl"] for t in losses))
     metrics = {
         "strategy_family": family, "direction": direction,
+        "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
         "total_trades": len(trades), "closed_trades": len(closed),
         "win_rate": round(len(wins) / len(closed), 4) if closed else None,
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
