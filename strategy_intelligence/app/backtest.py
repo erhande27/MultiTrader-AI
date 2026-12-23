@@ -79,10 +79,11 @@ def run_breakout(payload: dict) -> dict:
                         stop, target = entry + distance, entry - distance * payload["reward_risk"]
                     sizing = build_sizing(equity, payload["risk_fraction"], distance,
                                            payload.get("market_context") or {})
-                    pos = {
-                        "entry": entry, "stop": stop, "target": target, "side": side,
-                        **sizing, "entry_index": i+1,
-                    }
+                    if sizing["can_trade"]:
+                        pos = {
+                            "entry": entry, "stop": stop, "target": target, "side": side,
+                            **sizing, "entry_index": i+1,
+                        }
 
     # Open positions are marked to last close but excluded from closed-trade statistics.
     if pos:
