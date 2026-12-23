@@ -198,3 +198,9 @@ This still does not model margin, liquidation, borrow, funding cashflows, divide
 
 ### EMA micro-trend scalping prototype
 The strategy endpoint also accepts `strategy_family: "scalping"` only on 1m, 3m, 5m, or 15m bars. It uses EMA crossover entries, ATR/R exits, and a configurable maximum holding period (`scalp_max_holding_bars`). This is one narrowly defined EMA scalp prototype, not a claim to support every scalping method. Results are especially sensitive to spread, latency, and execution costs; configure conservative fee/slippage inputs and do not treat OHLC-only fills as live-fill estimates.
+
+
+### Aggressor-volume order-flow prototype
+`POST /backtests/strategy` accepts `strategy_family: "order_flow"` with one `order_flow_bars` record for each OHLC bar. Each record must contain the exact matching timestamp plus nonnegative `buy_volume` and `sell_volume`. The engine calculates normalized volume imbalance, enters on a configured threshold, and exits when imbalance crosses zero; it uses the shared ATR/R exits and contract-aware sizing.
+
+This is explicitly an aggregated aggressor-volume prototype. It is **not** a full order-book/footprint simulator: it does not model queue position, depth, cancellations, hidden liquidity, trade classification errors, or exchange event sequencing. Data providers must document how buy/sell aggressor volume is classified.
