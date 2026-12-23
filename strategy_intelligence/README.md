@@ -139,3 +139,28 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8010
 ```
 Open `http://127.0.0.1:8010/dashboard` on the same device. Keep the service bound to localhost unless a protected access layer is configured; do not expose the unauthenticated research dashboard directly to the public internet.
+
+
+## Official YouTube metadata discovery (v0.5)
+The optional `POST /sources/collect/youtube` endpoint uses the official YouTube Data API v3 `search.list` endpoint to discover public videos by market and search terms. It stores the video's public title, description, URL, and available language metadata as a research lead. **It does not download or transcribe video audio**, and extracted strategy clues from descriptions remain unverified.
+
+Configure the API key only in the server's environment:
+```bash
+export GTSI_YOUTUBE_API_KEY="YOUR_OWN_YOUTUBE_DATA_API_KEY"
+```
+
+Example request:
+```json
+{
+  "market": "gold",
+  "terms": ["XAUUSD gold trading strategy", "gold H4 breakout"],
+  "languages": ["en"],
+  "limit": 10
+}
+```
+
+The endpoint returns `503` when no API key is configured. It is bounded to 1–25 videos and up to five search phrases per request. Review YouTube API Services Terms and Developer Policies, quotas, and attribution requirements before enabling it. Never commit the API key to GitHub. This adapter is a public-video discovery source, not a TikTok connector and not a complete global market-content feed.
+
+References:
+- YouTube Data API `search.list`: https://developers.google.com/youtube/v3/docs/search/list
+- YouTube API Services Terms: https://www.youtube.com/t/terms
