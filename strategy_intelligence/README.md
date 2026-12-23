@@ -21,7 +21,8 @@ uvicorn app.main:app --host 127.0.0.1 --port 8010
 Open `/docs` for API documentation.
 
 ## API
-- `GET /` or `GET /dashboard` — responsive research dashboard for source entry and strategy review.\n- `GET /health`
+- `GET /` or `GET /dashboard` — responsive research dashboard for source entry and strategy review.
+- `GET /health`
 - `POST /sources/ingest` — submit a public-content transcript/notes.
 - `GET /strategies` — list extracted strategy hypotheses.
 - `POST /backtests/breakout` — test a defined breakout hypothesis on supplied OHLCV bars.
