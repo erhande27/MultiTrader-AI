@@ -56,6 +56,7 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
     context = context or {}
     profile = PROFILES[market]
     required = list(profile["required_context"])
+    required.append("execution_costs")
     condition = profile["conditional_context"].get(
         f"instrument_type={context.get('instrument_type')}",
         profile["conditional_context"].get(f"market_type={context.get('market_type')}", []),
@@ -69,6 +70,18 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         required.append("roll_events")
     if market == "gold" and context.get("financing_required") is True:
         required.append("financing_events")
+    execution = context.get("execution_costs")
+    if isinstance(execution, dict):
+        for field in ("spread_bps", "commission_bps", "slippage_bps", "market_impact_bps"):
+            value = execution.get(field)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
+                missing.append(f"execution_costs.{field}")
+        if not str(execution.get("source", "")).strip():
+            missing.append("execution_costs.source")
+        if not str(execution.get("as_of", "")).strip():
+            missing.append("execution_costs.as_of")
+    else:
+        missing.append("execution_costs")
     numeric_positive = {
         "tick_size", "contract_multiplier", "pip_size", "lot_size",
         "quote_to_account_rate", "quantity_step", "minimum_quantity",
@@ -92,10 +105,11 @@ def assess_market_context(market: str, context: dict | None = None) -> dict:
         "ready": not missing,
         "simulation_complete": False,
         "simulation_gaps": [
-            "venue-specific spread, commission, and market-impact modelling",
+            "provider-sourced spread, commission, slippage and market-impact estimates; impact is not inferred from OHLCV",
             "margin, liquidation, and financing/rollover cashflows where applicable",
             "full corporate actions, futures expiry/roll mechanics, or crypto funding where applicable",
-            "partial fills, queue position, and order-book depth",
+            "partial fills, queue position, order-book depth, and volume participation limits",
+            "venue margin, maintenance margin, liquidation fees, borrow availability and forced deleveraging",
         ],
         "missing": missing,
         "known_risks": profile["known_risks"],
