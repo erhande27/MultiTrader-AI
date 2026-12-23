@@ -6,6 +6,7 @@ import httpx
 
 BASE_URL = "https://api.frankfurter.dev/v2"
 CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def fetch_reference_rate(base: str, quote: str, on_date: str | None = None, client=None) -> dict:
@@ -14,9 +15,11 @@ def fetch_reference_rate(base: str, quote: str, on_date: str | None = None, clie
     if not CURRENCY_RE.fullmatch(base) or not CURRENCY_RE.fullmatch(quote):
         raise ValueError("base and quote must be three-letter currency/asset codes.")
     if on_date is not None:
+        if not isinstance(on_date, str) or not DATE_RE.fullmatch(on_date):
+            raise ValueError("date must use YYYY-MM-DD.")
         try:
             date.fromisoformat(on_date)
-        except (TypeError, ValueError):
+        except ValueError:
             raise ValueError("date must use YYYY-MM-DD.")
     if base == quote:
         return {
@@ -43,7 +46,7 @@ def fetch_reference_rate(base: str, quote: str, on_date: str | None = None, clie
             or not isinstance(rate, (int, float)) or isinstance(rate, bool)
             or not isfinite(rate) or rate <= 0
             or not isinstance(payload.get("date"), str)):
-        raise ValueError("Provider returned an invalid or mismatched reference-rate payload.")
+        raise RuntimeError("Provider returned an invalid or mismatched reference-rate payload.")
 
     return {
         "base": base, "quote": quote, "date": payload["date"], "rate": float(rate),
