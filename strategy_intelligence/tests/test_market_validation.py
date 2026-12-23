@@ -85,3 +85,27 @@ def test_validation_profile_api_exposes_market_specific_requirements():
     profiles = validation_profiles()
     assert all(profiles[market]["simulation_requirements"] for market in profiles)
     assert "point-in-time constituent universe including delisted securities" in profiles["equities"]["simulation_requirements"]
+
+
+
+def test_fx_rollover_requires_broker_source_authorization_and_dated_events():
+    context = {
+        "base_currency": "EUR", "account_currency": "USD", "quote_currency": "USD",
+        "pip_size": 0.0001, "lot_size": 100000, "contract_multiplier": 100000,
+        "quote_to_account_rate": 1, "quantity_step": 0.01, "minimum_quantity": 0.01,
+        "execution_costs": {"spread_bps": 1.2, "commission_bps": 0.5, "slippage_bps": 0.8,
+                            "market_impact_bps": 0.2, "source": "broker", "as_of": "2026-12-23"},
+        "rollover_required": True, "rollover_provider": "TestBroker",
+        "rollover_instrument": "EURUSD",
+        "rollover_authorization": {"status": "approved", "authorization_reference": "written-permission"},
+        "rollover_events": [{
+            "timestamp": "2026-12-23T22:00:00Z", "cash_per_unit_long": -0.0001,
+            "cash_per_unit_short": 0.00002, "currency": "USD", "days_charged": 3,
+            "source": "TestBroker",
+        }],
+    }
+    assert assess_market_context("forex", context)["ready"] is True
+    context["rollover_authorization"] = {}
+    result = assess_market_context("forex", context)
+    assert result["ready"] is False
+    assert any("rollover_events" in item for item in result["missing"])
