@@ -20,7 +20,10 @@ def test_backtest_returns_metrics_and_no_fake_win_rate():
                "reward_risk": 2.0, "fee_bps": 5.0, "slippage_bps": 2.0,
                "initial_equity": 10000.0, "risk_fraction": 0.005}
     result = run_breakout(payload)
-    assert "metrics" in result\n    assert "in_sample" in result["metrics"]\n    assert "out_of_sample" in result["metrics"]\n    assert "closed_trades" in result["metrics"]["out_of_sample"]
+    assert "metrics" in result
+    assert "in_sample" in result["metrics"]
+    assert "out_of_sample" in result["metrics"]
+    assert "closed_trades" in result["metrics"]["out_of_sample"]
     assert result["metrics"]["total_trades"] >= 0
     if result["metrics"]["closed_trades"] == 0:
         assert result["metrics"]["win_rate"] is None
