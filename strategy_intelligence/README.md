@@ -164,3 +164,17 @@ The endpoint returns `503` when no API key is configured. It is bounded to 1–2
 References:
 - YouTube Data API `search.list`: https://developers.google.com/youtube/v3/docs/search/list
 - YouTube API Services Terms: https://www.youtube.com/t/terms
+
+
+### Scheduled YouTube discovery
+Daily public-video metadata discovery is also opt-in:
+- `GTSI_YOUTUBE_COLLECTION_ENABLED=true`
+- `GTSI_YOUTUBE_API_KEY=[your API key]`
+- `GTSI_YOUTUBE_MARKETS=gold,forex,crypto,equities,futures` (optional; defaults to all five)
+- `GTSI_YOUTUBE_COLLECTION_LIMIT=5` (1–25 per market)
+- `GTSI_YOUTUBE_LANGUAGES=en,tr`
+- `GTSI_YOUTUBE_COLLECTION_HOUR=7`
+- `GTSI_YOUTUBE_COLLECTION_MINUTE=0`
+- `GTSI_REPORT_TIMEZONE=Europe/Istanbul`
+
+The collector makes at most one search query per configured market per daily run, stores collection history, and skips exact duplicate source text. Check `GET /reports/collections`. A manual one-off run is available at `POST /sources/collect/youtube/daily`, but it still requires the explicit enable flag and API key. This can consume YouTube Data API quota; the default is disabled. The collector stores public metadata only, not video transcripts.
