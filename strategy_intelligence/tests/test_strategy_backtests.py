@@ -57,3 +57,19 @@ def test_momentum_engine_uses_roc_signals_and_oos_metrics():
     assert result["metrics"]["strategy_family"] == "momentum"
     assert "out_of_sample" in result["metrics"]
     assert all(trade["side"] in ("long", "short") for trade in result["trades"])
+
+
+def test_strategy_request_rejects_invalid_ema_order():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import StrategyBacktestRequest
+    data = payload("trend_following")
+    data["fast_period"], data["slow_period"] = 30, 10
+    with pytest.raises(ValidationError):
+        StrategyBacktestRequest(**data)
+
+def test_strategy_request_accepts_momentum_parameters():
+    from app.schemas import StrategyBacktestRequest
+    request = StrategyBacktestRequest(**payload("momentum"))
+    assert request.strategy_family == "momentum"
+    assert request.momentum_period == 8
