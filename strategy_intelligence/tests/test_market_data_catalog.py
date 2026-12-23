@@ -17,3 +17,10 @@ def test_catalog_marks_crypto_as_partial_and_other_markets_unsupported_or_refere
     assert result["gold"]["ohlcv_source"] is None
     assert result["equities"]["ohlcv_source"] is None
     assert result["futures"]["ohlcv_source"] is None
+
+
+def test_catalog_api_route_is_exposed():
+    from app import main
+    result = main.market_data_coverage_catalog()
+    assert result["global_simulation_complete"] is False
+    assert result["market_status"]["crypto"]["status"] == "partial_spot_only_not_backtest_eligible"
