@@ -34,12 +34,14 @@ def run_breakout(payload: dict) -> dict:
             if pos["side"] == 1:
                 stop_hit = b["low"] <= pos["stop"]
                 target_hit = b["high"] >= pos["target"]
+                stop_fill = min(b["open"], pos["stop"]) if stop_hit else pos["stop"]
             else:
                 stop_hit = b["high"] >= pos["stop"]
                 target_hit = b["low"] <= pos["target"]
+                stop_fill = max(b["open"], pos["stop"]) if stop_hit else pos["stop"]
             if stop_hit or target_hit:
                 # Conservative: stop wins when stop and target touch in the same candle.
-                exit_price = pos["stop"] if stop_hit else pos["target"]
+                exit_price = stop_fill if stop_hit else pos["target"]
                 pnl = calculate_trade_pnl(pos["entry"], exit_price, pos["side"], pos,
                                           payload["fee_bps"], payload["slippage_bps"])
                 equity += pnl
@@ -123,7 +125,7 @@ def run_breakout(payload: dict) -> dict:
     out_of_sample = summarize([t for t in closed if t["split"] == "out_of_sample"])
     metrics = {
         "direction": direction,
-        "sizing_mode": "contract_aware" if all(isinstance((payload.get("market_context") or {}).get(k), (int, float)) and (payload.get("market_context") or {}).get(k) > 0 for k in ("contract_multiplier", "quote_to_account_rate")) else "normalized_risk_unit",
+        "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
         "total_trades": len(trades), "closed_trades": len(closed),
         "win_rate": round(len(wins)/len(closed), 4) if closed else None,
         "profit_factor": round(gross_win/gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
@@ -137,7 +139,7 @@ def run_breakout(payload: dict) -> dict:
         "validation": "insufficient_sample" if len(closed) < 30 or out_of_sample["closed_trades"] < 10 else "needs_review",
         "assumptions": [
             f"{direction} breakout", "next-bar-open entry",
-            "stop-first if stop and target touch same candle",
+            "stop-first if stop and target touch same candle; adverse stop gaps fill at candle open",
             "fixed risk cash per entry", "fee and slippage charged at entry and exit",
             "open end-of-data position marked to market; excluded from win-rate and profit-factor",
         ],
