@@ -47,3 +47,9 @@ def test_momentum_family_is_marked_as_supported_prototype():
     result = extract("BTCUSD 1h momentum strategy using rate of change.")
     assert "momentum" in result["strategy_families"]
     assert result["backtest_support"] == "prototype_available"
+
+
+def test_scalping_family_is_marked_as_prototype_supported():
+    result = extract("XAUUSD 5m scalping strategy with EMA and ATR stop.")
+    assert "scalping" in result["strategy_families"]
+    assert result["backtest_support"] == "prototype_available"
