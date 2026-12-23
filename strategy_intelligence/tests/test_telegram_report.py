@@ -34,3 +34,27 @@ def test_telegram_sender_requires_both_credentials(monkeypatch):
     monkeypatch.delenv("GTSI_TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("GTSI_TELEGRAM_CHAT_ID", raising=False)
     assert send_telegram_report() == {"sent": False, "reason": "telegram_credentials_missing"}
+
+
+def test_telegram_sender_posts_only_after_explicit_opt_in(monkeypatch):
+    import app.telegram_report as reporter
+    monkeypatch.setenv("GTSI_TELEGRAM_ENABLED", "true")
+    monkeypatch.setenv("GTSI_TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("GTSI_TELEGRAM_CHAT_ID", "test-chat")
+    monkeypatch.setattr(reporter, "load_report_data", lambda: (
+        {"sources": 1, "strategies": 1, "backtests": 1}, {"items": []}
+    ))
+    calls = {}
+    class Response:
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {"ok": True, "result": {"message_id": 123}}
+    def fake_post(url, json, timeout):
+        calls.update({"url": url, "json": json, "timeout": timeout})
+        return Response()
+    monkeypatch.setattr(reporter.httpx, "post", fake_post)
+    result = reporter.send_telegram_report()
+    assert result == {"sent": True, "message_id": 123}
+    assert calls["json"]["chat_id"] == "test-chat"
+    assert "yatırım tavsiyesi değildir" in calls["json"]["text"]
