@@ -49,3 +49,16 @@ def test_cashflow_calculation_refuses_to_invent_missing_contract_quantity():
     result = calculate_market_cashflows("crypto", 1, None, None, None, "2026-01-01", "2026-01-03", {})
     assert result["cashflow"] == 0
     assert result["warnings"]
+
+
+def test_non_finite_funding_rate_is_skipped_with_warning():
+    context = {
+        "market_type": "perpetual",
+        "funding_rate_series": [
+            {"timestamp": "2026-01-02T00:00:00+00:00", "rate": float("nan"), "mark_price": 100}
+        ],
+    }
+    result = calculate_market_cashflows("crypto", 1, 1, 1, 1, "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", context)
+    assert result["cashflow"] == 0
+    assert result["events_applied"] == 0
+    assert result["warnings"]
