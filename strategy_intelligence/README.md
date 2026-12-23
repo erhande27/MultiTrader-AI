@@ -250,3 +250,26 @@ Both backtest endpoints accept a `market_context.execution_costs` object with:
 The simulator applies half-spread plus commission, slippage, and provider-supplied market-impact estimate on each fill. Per-trade responses disclose the applied model, cost, source, and timestamp. The values must come from the relevant instrument/venue and historical period; the system does not invent them from OHLCV. If provenance is absent, the legacy request-level fee/slippage assumptions are used with a warning and the market readiness gate remains blocked.
 
 This is a more explicit cost model, not proof of execution realism. The following still prevent `simulation_complete=true`: historical variable spread and fee schedules, volume participation/partial fills, order-book depth and queue position, margin and liquidation engine, short-borrow/locate rules, exchange expiry/settlement and roll fills, corporate-action completeness, and tick-level path reconstruction. These require licensed/provider data and venue rule specifications. Do not interpret any backtest as deployable or profitable while these gates remain open.
+
+
+### Historical execution-cost observations (v1.2)
+For time-varying costs, `market_context.execution_costs` may use a chronological observation schedule instead of root-level static basis-point fields:
+```json
+{
+  "source": "licensed venue historical cost feed",
+  "as_of": "2026-12-23T00:00:00Z",
+  "max_age_seconds": 3600,
+  "observations": [
+    {
+      "timestamp": "2026-12-23T09:00:00Z",
+      "spread_bps": 1.2,
+      "commission_bps": 0.5,
+      "slippage_bps": 0.8,
+      "market_impact_bps": 0.2
+    }
+  ]
+}
+```
+Each fill selects the latest observation at or before its timestamp. Observations must be strictly chronological, have finite nonnegative values, and be within `max_age_seconds`; no future observation is used and stale/missing coverage falls back to legacy request-level costs with an explicit warning. Backtest metrics count the execution-cost models used and expose `provider_cost_coverage_complete` and `execution_cost_fallback_trades`. Any missing historical coverage forces `manual_review`.
+
+The static snapshot form remains supported for smoke tests and coarse research, but it is not a substitute for historical time-of-day/session costs. The model still does not simulate order-book depth, volume participation, partial fills, queue priority, latency, margin calls, exchange liquidation, borrow/locate, or intrabar tick paths. `simulation_complete` therefore remains false for all five market families. A production-grade market simulator cannot be declared complete until venue-specific historical data and lifecycle rules are supplied and independently validated.
