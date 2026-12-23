@@ -69,3 +69,13 @@ def test_futures_continuous_contract_requires_roll_events():
         "continuous_contract": True, "roll_events": [],
     })
     assert "roll_events" in result["missing"]
+
+
+def test_each_market_exposes_specific_simulation_data_gaps():
+    for market in ("gold", "forex", "crypto", "equities", "futures"):
+        result = assess_market_context(market, {})
+        assert result["simulation_complete"] is False
+        assert len(result["simulation_gaps"]) >= 5
+    assert any("delisted" in item for item in assess_market_context("equities", {})["simulation_gaps"])
+    assert any("funding" in item for item in assess_market_context("crypto", {})["simulation_gaps"])
+    assert any("expiry" in item for item in assess_market_context("futures", {})["simulation_gaps"])
