@@ -340,3 +340,19 @@ Provider terms and documentation:
 ## No-key provider coverage endpoint
 
 `GET /market-data/catalog` reports the actual integrated no-key source coverage for all five market families. Current state: Frankfurter supplies reference rates only (not forex OHLCV); Kraken supplies opt-in Kraken spot OHLC only (not historical execution costs); gold, equities and futures have no integrated no-key OHLCV source in this module. The endpoint explicitly reports `global_simulation_complete=false`. This catalogue is the source-of-truth for the current connector coverage and does not infer coverage from generic asset availability.
+
+
+## Broker-specific FX bid/ask and rollover data (v0.9)
+
+The FX pipeline now has a strict normalizer for OANDA v20 historical candles requested with both bid and ask components (price=BA). It accepts only complete, strictly chronological candles with finite, valid OHLC values and a non-inverted bid/ask open and close. The adapter requires an explicit source-authorization record and deliberately reports backtest_eligible=false and execution_cost_eligible=false: bid/ask candles alone do not provide historical commission, slippage, market impact, or rollover cashflows, and the adapter is not connected to an account or network request.
+
+FX rollover events are accepted only when they are dated, chronological, denominated in the instrument quote currency, carry side-specific cash_per_unit_long and cash_per_unit_short amounts, include days_charged, and include broker/source plus written-authorization evidence. Multi-day rollover amounts must already include the full amount charged for those days; the engine does not multiply rates or invent triple-swap values. Missing or unauthorized rollover events are skipped with an explicit warning and fail the FX readiness check when rollover_required=true.
+
+OANDA is a technically suitable candidate for personal/internal research: its v20 API supports historical bid/ask candles and instrument financing-day metadata. However, its API licence limits use to the licensee's internal use and prohibits providing OANDA rates to third parties without written permission. Therefore no OANDA account token is configured, no data is fetched by this module, and no commercial or third-party use is assumed. Written provider permission and a user-owned v20 account/token would be needed before a live read-only connector is enabled.
+
+Official references:
+- OANDA v20 API introduction: https://developer.oanda.com/rest-live-v20/introduction/
+- OANDA historical bid/ask candle guide: https://help.oanda.com/us/en/faqs/api-user-guide.htm
+- OANDA instrument financing schema: https://developer.oanda.com/rest-live-v20/primitives-df/
+- OANDA API licence (internal use / data restrictions): https://legal.oanda.com/?code=api_license_agreement_oap&language=en
+- OANDA financing methodology and historical rates: https://www.oanda.com/us-en/trading/financing-fees/
