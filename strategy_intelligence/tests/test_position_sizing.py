@@ -10,7 +10,7 @@ def test_contract_aware_quantity_matches_cash_risk():
 
 def test_contract_aware_stop_loss_matches_cash_risk_before_costs():
     sizing = build_sizing(10000, 0.01, 2, {
-        "contract_multiplier": 50, "quote_to_account_rate": 1
+        "contract_multiplier": 50, "quote_to_account_rate": 1, "quantity_step": 1, "minimum_quantity": 1
     })
     pnl = calculate_trade_pnl(100, 98, 1, sizing, 0, 0)
     assert pnl == -100
