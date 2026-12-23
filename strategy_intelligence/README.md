@@ -222,3 +222,14 @@ These families are experimental research implementations, not production-ready e
 
 ### Drawdown measurement
 Breakout and strategy-family backtests now include open-position liquidation value in the equity peak-to-trough drawdown calculation at every candle close (`drawdown_method=bar_close_mark_to_market`). A trade signal is not marked before its next-bar entry. This is more conservative than realized-trade-only drawdown, but it still does not capture every intrabar excursion or tick-level liquidation path.
+
+
+### Market-specific holding cashflows
+When supplied in `market_context`, holding cashflows are included in backtest PnL, R-multiples, and mark-to-market drawdown:
+- Crypto perpetuals: timestamped funding-rate events with mark prices. Positive funding is paid by longs and received by shorts.
+- Equities: ex-date dividend cashflows when `dividend_policy=cashflow`; set `adjusted_total_return` when historical prices already embed dividend total return to avoid double counting.
+- Forex: timestamped side-specific rollover cash per quantity unit.
+- Futures: timestamped side-specific roll cash per quantity unit.
+- Gold: optional timestamped side-specific financing cash per quantity unit.
+
+All rates and cash amounts must come from the selected venue/data provider. The engine does not infer carry from OHLC candles. Invalid or missing event values are skipped with per-trade warnings; the market readiness validator requires non-empty event data when the selected context says those cashflows are required. These additions do not complete the broader venue simulation: `simulation_complete` remains false until spread, commission, market impact, margin, lifecycle and liquidity models are independently verified.
