@@ -1,0 +1,19 @@
+from app.market_data_catalog import market_data_catalog
+
+
+def test_catalog_does_not_claim_any_market_simulation_complete():
+    result = market_data_catalog()
+    assert result["global_simulation_complete"] is False
+    assert set(result["market_status"]) == {"gold", "forex", "crypto", "equities", "futures"}
+    for source in result["api_key_free_sources"]:
+        assert source["backtest_eligible"] is False
+        assert source["execution_cost_eligible"] is False
+
+
+def test_catalog_marks_crypto_as_partial_and_other_markets_unsupported_or_reference_only():
+    result = market_data_catalog()["market_status"]
+    assert result["crypto"]["status"] == "partial_spot_only_not_backtest_eligible"
+    assert result["forex"]["status"] == "reference_rates_only"
+    assert result["gold"]["ohlcv_source"] is None
+    assert result["equities"]["ohlcv_source"] is None
+    assert result["futures"]["ohlcv_source"] is None
