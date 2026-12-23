@@ -126,6 +126,9 @@ def validate_futures_contract_context(context):
                 return False
             if event.get("roll_method") != method or event.get("source") != roll_provider:
                 return False
+            old_contract_data = next(item for item in chain if item.get("contract_symbol") == old)
+            if stamp.date() > _date(old_contract_data.get("last_trade_date")):
+                return False
             if not _positive(event.get("old_contract_fill")) or not _positive(event.get("new_contract_fill")):
                 return False
             if event.get("currency") != context["quote_currency"]:
