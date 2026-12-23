@@ -85,3 +85,9 @@ def test_invalid_upstream_payload_is_provider_error():
     client = Client({"base": "EUR", "quote": "USD", "date": "2026-12-23", "rate": float("nan")})
     with pytest.raises(RuntimeError):
         fetch_reference_rate("EUR", "USD", client=client)
+
+
+def test_reference_rate_rejects_non_object_payload():
+    import pytest
+    with pytest.raises(RuntimeError):
+        fetch_reference_rate("EUR", "USD", client=Client(["unexpected"]))
