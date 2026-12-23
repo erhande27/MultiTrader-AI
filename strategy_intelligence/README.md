@@ -218,3 +218,7 @@ The research API also exposes two experimental families through `POST /backtests
 - `order_flow`: a signed buy/sell volume imbalance prototype. It requires one timestamp-aligned `order_flow_bars` record per OHLC bar, each with positive total buy+sell volume. These values must come from a legitimate aggressor-side trade classification feed; ordinary candle volume is not a substitute.
 
 These families are experimental research implementations, not production-ready execution models. Every market result remains `manual_review` until the market's full lifecycle and venue-specific cost simulation is independently validated. A complete market context only confirms that key instrument fields were supplied; it does not set `simulation_complete=true`.
+
+
+### Drawdown measurement
+Breakout and strategy-family backtests now include open-position liquidation value in the equity peak-to-trough drawdown calculation at every candle close (`drawdown_method=bar_close_mark_to_market`). A trade signal is not marked before its next-bar entry. This is more conservative than realized-trade-only drawdown, but it still does not capture every intrabar excursion or tick-level liquidation path.
