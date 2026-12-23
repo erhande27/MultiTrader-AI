@@ -99,9 +99,9 @@ def backtest(request: BreakoutRequest):
     result["market_data_validation"] = assess_market_context(request.market, request.market_context)
     result["metrics"]["market_data_validation"] = result["market_data_validation"]
     result["evaluation"] = evaluate_metrics(result["metrics"])
-    if not result["market_data_validation"]["ready"]:
+    if not result["market_data_validation"]["ready"] or not result["market_data_validation"].get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
-        result["evaluation"]["reasons"].append("Market-specific instrument and cost context is incomplete.")
+        result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
     with connect() as db:
         db.execute("INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
@@ -215,9 +215,9 @@ def strategy_backtest(request: StrategyBacktestRequest):
     result["market_data_validation"] = assess_market_context(request.market, request.market_context)
     result["metrics"]["market_data_validation"] = result["market_data_validation"]
     result["evaluation"] = evaluate_metrics(result["metrics"])
-    if not result["market_data_validation"]["ready"]:
+    if not result["market_data_validation"]["ready"] or not result["market_data_validation"].get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
-        result["evaluation"]["reasons"].append("Market-specific instrument and cost context is incomplete.")
+        result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
     with connect() as db:
         db.execute(
             "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
@@ -238,9 +238,9 @@ def rolling_validation(request: StrategyBacktestRequest):
     market_readiness = assess_market_context(request.market, request.market_context)
     result["market_data_validation"] = market_readiness
     result["metrics"]["market_data_validation"] = market_readiness
-    if not market_readiness["ready"]:
+    if not market_readiness["ready"] or not market_readiness.get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
-        result["evaluation"]["reasons"].append("Market-specific instrument and sizing context is incomplete.")
+        result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
     with connect() as db:
         db.execute(
             "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
