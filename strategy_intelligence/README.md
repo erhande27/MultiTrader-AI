@@ -113,3 +113,7 @@ Keep the bot token in the host's secret environment configuration; never commit 
 - Futures: exchange, multiplier, tick size, roll method.
 
 A missing field does not fabricate a value; it marks the market context as incomplete. These are readiness checks, not full market-specific simulation engines.
+
+
+### TikTok access eligibility
+The official TikTok Research API is not a general commercial data feed. TikTok states that creators, advertisers, and commercial users are not eligible for Research Tools; applicants must meet eligibility criteria and receive project approval. Therefore this commercial-oriented prototype does not automatically connect to Research API. It accepts lawful user-provided TikTok transcripts/exports and can host a future connector only if an authorized access route is confirmed.
