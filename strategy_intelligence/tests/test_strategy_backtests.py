@@ -31,6 +31,7 @@ def payload(family):
         "slippage_bps": 2.0, "initial_equity": 10000, "risk_fraction": 0.005,
         "fast_period": 7, "slow_period": 21, "rsi_period": 10,
         "oversold": 30, "overbought": 70, "momentum_period": 8, "momentum_threshold_pct": 0.2,
+        "scalp_max_holding_bars": 5,
     }
 
 def test_ema_and_rsi_return_warmup_then_values():
@@ -78,3 +79,22 @@ def test_strategy_request_accepts_momentum_parameters():
     request = StrategyBacktestRequest(**payload("momentum"))
     assert request.strategy_family == "momentum"
     assert request.momentum_period == 8
+
+
+def test_scalping_engine_is_bounded_by_holding_period():
+    data = payload("scalping")
+    data["timeframe"] = "5m"
+    result = run_strategy_backtest(data)
+    assert result["metrics"]["strategy_family"] == "scalping"
+    assert all(
+        trade.get("exit_reason") == "time_exit"
+        or trade["exit_index"] - trade["entry_index"] <= 5
+        for trade in result["trades"]
+    )
+
+def test_scalping_request_rejects_hourly_timeframe():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import StrategyBacktestRequest
+    with pytest.raises(ValidationError):
+        StrategyBacktestRequest(**payload("scalping"))
