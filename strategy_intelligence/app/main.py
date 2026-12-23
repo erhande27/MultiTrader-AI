@@ -6,6 +6,7 @@ from .schemas import SourceIn, BreakoutRequest
 from .batch import store_source
 from .discovery import build_query_catalog
 from .backtest import run_breakout
+from .evaluation import evaluate_metrics
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="0.2.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -70,6 +71,7 @@ def backtest(request: BreakoutRequest):
         raise HTTPException(422, "Invalid OHLC candle bounds.")
     payload = request.model_dump()
     result = run_breakout(payload)
+    result["evaluation"] = evaluate_metrics(result["metrics"])
     with connect() as db:
         db.execute("INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), request.market, request.symbol, request.timeframe,
