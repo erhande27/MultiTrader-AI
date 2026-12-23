@@ -63,7 +63,7 @@ EXIT_ALIASES = {
 
 def _contains(text: str, phrase: str) -> bool:
     # Phrase boundaries avoid ticker/indicator fragments inside unrelated words.
-    return bool(re.search(r"(?<![\\w])" + re.escape(phrase) + r"(?![\\w])", text, flags=re.IGNORECASE))
+    return bool(re.search(r"(?<![A-Za-z0-9_])" + re.escape(phrase) + r"(?![A-Za-z0-9_])", text, flags=re.IGNORECASE))
 
 def _matches(text: str, aliases: dict) -> list[str]:
     return sorted(key for key, phrases in aliases.items()
