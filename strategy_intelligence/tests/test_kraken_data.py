@@ -40,6 +40,8 @@ def test_kraken_adapter_normalizes_and_drops_forming_candle(monkeypatch):
     assert result["forming_candle_removed"] is True
     assert result["bars"][0]["volume"] == 3.0
     assert result["bars"][0]["timestamp"].endswith("+00:00")
+    assert result["market_type"] == "spot"
+    assert result["venue"] == "Kraken"
     assert result["backtest_eligible"] is False
     assert result["execution_cost_eligible"] is False
     assert client.calls[0][1]["assetVersion"] == 1
