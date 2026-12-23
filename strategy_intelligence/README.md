@@ -194,3 +194,7 @@ When `market_context` includes a positive `contract_multiplier`, `quote_to_accou
 If these sizing inputs are missing, the prototype falls back to normalized risk units for exploratory analysis only. Market readiness remains false and the candidate is downgraded to manual review. A complete context must include each market profile's fields, including split-adjusted equity data, futures roll method, FX lot/pip conventions, or crypto perpetual funding series where applicable.
 
 This still does not model margin, liquidation, borrow, funding cashflows, dividends, corporate actions beyond the split-adjustment declaration, partial fills, order-book depth, or all venue-specific fees. The market-context check is not a substitute for a full exchange/broker simulator.
+
+
+### EMA micro-trend scalping prototype
+The strategy endpoint also accepts `strategy_family: "scalping"` only on 1m, 3m, 5m, or 15m bars. It uses EMA crossover entries, ATR/R exits, and a configurable maximum holding period (`scalp_max_holding_bars`). This is one narrowly defined EMA scalp prototype, not a claim to support every scalping method. Results are especially sensitive to spread, latency, and execution costs; configure conservative fee/slippage inputs and do not treat OHLC-only fills as live-fill estimates.
