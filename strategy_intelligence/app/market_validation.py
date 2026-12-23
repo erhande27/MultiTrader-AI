@@ -6,7 +6,7 @@ and venue quantity increments required by the contract-aware sizing model.
 PROFILES = {
     "gold": {
         "label": "Gold",
-        "required_context": ["instrument_type", "quote_currency", "tick_size", "contract_multiplier",
+        "required_context": ["instrument_type", "quote_currency", "account_currency", "tick_size", "contract_multiplier",
                              "quote_to_account_rate", "quantity_step", "minimum_quantity"],
         "conditional_context": {"instrument_type=futures": ["roll_method"]},
         "known_risks": ["spot XAUUSD and exchange-traded gold futures are not interchangeable",
@@ -14,7 +14,7 @@ PROFILES = {
     },
     "forex": {
         "label": "Forex",
-        "required_context": ["base_currency", "quote_currency", "pip_size", "lot_size",
+        "required_context": ["base_currency", "quote_currency", "account_currency", "pip_size", "lot_size",
                              "contract_multiplier", "quote_to_account_rate", "quantity_step", "minimum_quantity"],
         "conditional_context": {},
         "known_risks": ["pip value may require account-currency conversion",
@@ -22,7 +22,7 @@ PROFILES = {
     },
     "crypto": {
         "label": "Crypto",
-        "required_context": ["venue", "market_type", "quote_currency", "contract_multiplier",
+        "required_context": ["venue", "market_type", "quote_currency", "account_currency", "contract_multiplier",
                              "quote_to_account_rate", "quantity_step", "minimum_quantity"],
         "conditional_context": {"market_type=perpetual": ["funding_rate_series"]},
         "known_risks": ["perpetual funding and venue-specific liquidation rules can dominate results",
@@ -30,7 +30,7 @@ PROFILES = {
     },
     "equities": {
         "label": "Equities",
-        "required_context": ["exchange", "adjusted_for_splits", "dividend_policy", "contract_multiplier",
+        "required_context": ["exchange", "account_currency", "adjusted_for_splits", "dividend_policy", "contract_multiplier",
                              "quote_to_account_rate", "quantity_step", "minimum_quantity"],
         "conditional_context": {},
         "known_risks": ["corporate actions and delisted securities affect historical results",
@@ -38,7 +38,7 @@ PROFILES = {
     },
     "futures": {
         "label": "Futures",
-        "required_context": ["exchange", "contract_multiplier", "tick_size", "roll_method",
+        "required_context": ["exchange", "account_currency", "contract_multiplier", "tick_size", "roll_method",
                              "quote_to_account_rate", "quantity_step", "minimum_quantity"],
         "conditional_context": {},
         "known_risks": ["continuous-contract roll adjustments can distort signals",
