@@ -365,3 +365,10 @@ Crypto market context now distinguishes exactly three market types: spot, perpet
 Perpetual funding cashflows now require venue/instrument identity, explicit source authorization, a funding interval, chronological funding events with both mark and index prices, and liquidation rules (margin mode, initial/maintenance margin, liquidation fee and maximum leverage). Missing or unauthorized evidence causes funding cashflows to be skipped and the market readiness gate to fail. Spot profiles reject derivative funding/liquidation fields. Dated futures require an expiry, settlement method and margin rules; continuous contracts additionally require roll events.
 
 No perpetual or dated-futures price/funding feed is connected. Kraken Spot remains opt-in, capped-history, and not backtest- or execution-cost-eligible; no derivatives data is inferred from spot OHLC. This separation prevents a spot price history from being misrepresented as a perpetual/futures simulation.
+
+
+## Equity corporate actions and delisted-universe controls (v1.1)
+
+Equity research now requires a provider-authorized corporate-action record and explicit point-in-time coverage metadata. The normalizer validates split ratios, cash/stock dividends, mergers, spin-offs, symbol changes and delisting outcomes; it rejects unknown delisting outcomes rather than assigning a fabricated recovery value. Dividend cashflows require separate source-authorized, quote-currency cash-dividend events, and short positions owe the corresponding dividend amount.
+
+An equity context is not ready unless the provider confirms complete corporate-action coverage, the split-adjustment method and reference are recorded, and the tested universe includes delisted securities. This module normalizes event metadata only; it does not yet apply split adjustments to historical OHLC/volume, reconstruct merger/spin-off holdings, or create a point-in-time survivorship-free universe. It therefore reports corporate-action normalization separately from backtest eligibility, and global simulation remains incomplete.
