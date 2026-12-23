@@ -204,3 +204,9 @@ The strategy endpoint also accepts `strategy_family: "scalping"` only on 1m, 3m,
 `POST /backtests/strategy` accepts `strategy_family: "order_flow"` with one `order_flow_bars` record for each OHLC bar. Each record must contain the exact matching timestamp plus nonnegative `buy_volume` and `sell_volume`. The engine calculates normalized volume imbalance, enters on a configured threshold, and exits when imbalance crosses zero; it uses the shared ATR/R exits and contract-aware sizing.
 
 This is explicitly an aggregated aggressor-volume prototype. It is **not** a full order-book/footprint simulator: it does not model queue position, depth, cancellations, hidden liquidity, trade classification errors, or exchange event sequencing. Data providers must document how buy/sell aggressor volume is classified.
+
+
+## Expanding-window rolling validation (v1.0)
+`POST /validation/rolling` runs 2–5 chronological out-of-sample folds with fixed strategy parameters. Each fold expands the historical training window and evaluates a distinct, non-overlapping next segment. The response reports fold-level out-of-sample trades, expectancy, profit factor, and consistency, plus aggregated out-of-sample metrics. For order-flow strategies, aligned order-flow bars are sliced with OHLC bars.
+
+This is a stability check, not parameter optimization: no parameters are selected or tuned inside the fold. It requires at least 60 initial-history bars plus 20 bars per fold. Open positions at the end of each fold are excluded from closed-trade statistics. The fold drawdown field is the full replay-window drawdown, not a pure OOS-only drawdown. A positive result still requires independent review and forward paper testing.
