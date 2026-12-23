@@ -19,6 +19,8 @@ def test_catalog_marks_crypto_as_partial_and_other_markets_unsupported_or_refere
     assert result["gold"]["status"] == "manual_review_source_rights_and_provider_lineage"
     assert result["gold"]["backtest_eligible"] is False
     assert result["equities"]["ohlcv_source"] is None
+    assert result["equities"]["corporate_action_source"] is None
+    assert result["equities"]["delisted_universe_source"] is None
     assert result["futures"]["ohlcv_source"] is None
 
 
