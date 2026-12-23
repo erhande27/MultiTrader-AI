@@ -288,6 +288,9 @@ def rolling_validation(request: StrategyBacktestRequest):
     if not market_readiness["ready"] or not market_readiness.get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
+    if not result["metrics"].get("provider_cost_coverage_complete", False):
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("One or more out-of-sample fills lack authorized, timestamp-covered provider execution-cost observations.")
     with connect() as db:
         db.execute(
             "INSERT INTO backtests(created_at,market,symbol,timeframe,config,metrics) VALUES(?,?,?,?,?,?)",
