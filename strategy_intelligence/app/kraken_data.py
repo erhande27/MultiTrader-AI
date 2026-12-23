@@ -4,6 +4,7 @@ No API key is used. Access is disabled by default because Kraken requires prior
 permission for certain non-personal commercial uses of public API data.
 """
 from datetime import datetime, timezone
+import math
 import os
 import re
 import httpx
@@ -67,12 +68,17 @@ def fetch_kraken_ohlc(pair: str, interval: int = 60, since: int | None = None, c
         except (TypeError, ValueError, OverflowError):
             raise RuntimeError("Kraken returned non-numeric OHLC values.")
         if (ts < 0 or (previous_ts is not None and ts <= previous_ts)
+                or not all(math.isfinite(x) for x in (o, h, low, close, vwap, volume))
                 or min(o, h, low, close) <= 0 or volume < 0 or trades < 0
                 or h < max(o, close, low) or low > min(o, close, h)):
             raise RuntimeError("Kraken returned invalid or non-chronological OHLC values.")
         previous_ts = ts
+        try:
+            stamp = datetime.fromtimestamp(ts, timezone.utc).isoformat()
+        except (OverflowError, OSError, ValueError):
+            raise RuntimeError("Kraken returned an out-of-range candle timestamp.")
         bars.append({
-            "timestamp": datetime.fromtimestamp(ts, timezone.utc).isoformat(),
+            "timestamp": stamp,
             "open": o, "high": h, "low": low, "close": close,
             "volume": volume, "vwap": vwap, "trade_count": trades,
             "no_trades": trades == 0,
