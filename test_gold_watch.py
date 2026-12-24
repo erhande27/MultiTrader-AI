@@ -27,5 +27,13 @@ class GoldWatchTest(unittest.TestCase):
         self.assertEqual(events, [])
 
 
+class PlanTest(unittest.TestCase):
+    def test_size_respects_risk_and_position_cap(self):
+        text = gold_watch.plan(candles(300), CFG)
+        qty = float(text.split("en fazla ")[1].split()[0])
+        price = candles(300)[-1][4]
+        self.assertLessEqual(qty * price, 250.1)
+        self.assertLessEqual(qty * CFG.atr_stop * 2, 5.01)  # bu veride ATR = 2
+
 if __name__ == "__main__":
     unittest.main()

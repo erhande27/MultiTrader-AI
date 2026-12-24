@@ -44,6 +44,18 @@ def report(candles, cfg, now, start=START, name="Altin"):
     return state, events
 
 
+def plan(candles, cfg, balance=1000.0):
+    """AL sinyali icin elle uygulanacak plan. Mesafeler verilir: araci kurum fiyati vadeliden farklidir."""
+    price = candles[-1][4]
+    distance = cfg.atr_stop * strategy.atr(candles[-strategy.WINDOW:])
+    qty = min(balance * cfg.risk_per_trade / distance, balance * cfg.max_position_fraction / price)
+    return (f"  stop: giris fiyatinin {distance:.3f} $ (%{100 * distance / price:.1f}) altina, emirle birlikte koy\n"
+            f"  ana hedef: girisin {cfg.reward_ratio * distance:.3f} $ ustu (deneyde hedef yok)\n"
+            f"  erken cikis: gunluk kapanis son 24 gunun dibinin altina inerse\n"
+            f"  miktar: her {balance:.0f} $ bakiye icin en fazla {qty:.4f} birim (ons; bakirda libre), "
+            f"yaklasik {qty * price:.0f} $")
+
+
 def history(symbol):
     if symbol == "GC=F":
         return gold_lab.daily_history()
@@ -62,11 +74,18 @@ def main(send=False):
             missing.append(name)
             blocks.append(f"{name}: VERI YETERSIZ")
             continue
+        if now - (candles[-1][0] + 86400) > 5 * 86400:
+            missing.append(name)
+            blocks.append(f"{name}: VERI ESKI, sinyale guvenme")
+            continue
         state, own = report(candles, cfg, now, name=name)
         # DENEY: ayni giris, kar hedefi yok (stop veya 24 gunluk dip ile cikis). Ana stratejiyi etkilemez.
         trial, trial_own = report(candles, replace(cfg, reward_ratio=1e9), now, name=name)
         events += [f"{name}: {e}" for e in own] + [f"{name} DENEY: {e}" for e in trial_own]
-        blocks.append(f"{state}\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}")
+        if any(e.startswith("AL") for e in own + trial_own):
+            events.append(plan(candles, cfg))
+        day = datetime.fromtimestamp(candles[-1][0], timezone.utc).strftime("%d.%m")
+        blocks.append(f"{state} | veri {day}\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}")
     message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *(events or ["Yeni sinyal yok"]), *blocks])
     print(message)
     if send:  # olay olmasa da gunluk durum: calistigi gorulsun
