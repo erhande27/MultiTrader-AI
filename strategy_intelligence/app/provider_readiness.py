@@ -34,7 +34,7 @@ def provider_readiness(env=None):
                     "keyword_and_hashtag_search", "public_video_metadata",
                     "captions_or_subtitles", "engagement_metrics"
                 ],
-                "notes": "Third-party provider; not affiliated with TikTok. Verify contractual rights, fields, coverage, quotas and retention before activation.",
+                "notes": "Third-party provider; not affiliated with TikTok. Published ToS currently limits API use to internal commercial purposes and restricts sublicensing/resale and competing products. Do not use in a distributed product without written permission/amended terms. Verify fields, coverage, quotas and retention.",
                 "documentation": "https://data365.co/es/tiktok",
             },
             {
