@@ -1,0 +1,22 @@
+name: Piyasa raporu (yalnizca okur)
+
+on:
+  push:
+    branches: [test/orb-vwap]
+    paths: [market_report.py, .github/workflows/market-report.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python market_report.py
