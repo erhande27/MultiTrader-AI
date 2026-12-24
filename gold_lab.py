@@ -32,7 +32,7 @@ def signal(window):
     return side, atr, exits
 
 
-def backtest(candles, cfg, sides=(1, -1)):
+def backtest(candles, cfg, sides=(1, -1), allow=None):
     cash, pos, trades = cfg.starting_capital, None, []
 
     def close(price, i):
@@ -49,7 +49,7 @@ def backtest(candles, cfg, sides=(1, -1)):
         side, atr, exits = signal(candles[max(0, i - strategy.WINDOW):i])
         if pos and pos["side"] in exits:
             close(o, i)
-        elif not pos and side in sides:
+        elif not pos and side in sides and (allow is None or allow(candles[i][0], side)):
             entry = o * (1 + side * cfg.slippage)
             stop = entry - side * cfg.atr_stop * atr
             qty = min(cash * cfg.risk_per_trade / abs(entry - stop), cash * cfg.max_position_fraction / entry)

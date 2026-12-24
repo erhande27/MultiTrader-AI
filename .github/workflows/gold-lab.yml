@@ -3,7 +3,7 @@ name: Altin testi (yalnizca test)
 on:
   push:
     branches: [test/orb-vwap]
-    paths: [gold_lab.py, .github/workflows/gold-lab.yml]
+    paths: [gold_lab.py, gold_dollar.py, .github/workflows/gold-lab.yml]
   workflow_dispatch:
 
 permissions:
@@ -20,3 +20,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python gold_lab.py
+      - run: python gold_dollar.py
