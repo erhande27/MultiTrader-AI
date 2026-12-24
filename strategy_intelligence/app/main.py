@@ -105,16 +105,20 @@ def ingest(source: SourceIn):
 def ingest_batch(sources: list[SourceIn]):
     if not 1 <= len(sources) <= 100:
         raise HTTPException(400, "Submit between 1 and 100 source records.")
-    results, duplicates, failures = [], 0, []
+    results, duplicates, skipped, failures = [], 0, 0, []
     for index, source in enumerate(sources):
         try:
-            results.append({"index": index, **store_source(source)})
+            stored = store_source(source)
+            if stored.get("accepted") is False:
+                skipped += 1
+            else:
+                results.append({"index": index, **stored})
         except Exception as exc:
             if "UNIQUE constraint failed" in str(exc):
                 duplicates += 1
             else:
                 failures.append({"index": index, "error": str(exc)[:200]})
-    return {"received": len(sources), "ingested": len(results),
+    return {"received": len(sources), "ingested": len(results), "skipped": skipped,
             "duplicates": duplicates, "failures": failures, "items": results}
 
 @app.get("/sources/evidence")
@@ -245,10 +249,14 @@ def collect_youtube(request: YouTubeCollectionRequest):
     finally:
         adapter.close()
 
-    ingested, duplicates, failures = [], 0, []
+    ingested, duplicates, skipped, failures = [], 0, 0, []
     for index, source in enumerate(records):
         try:
-            ingested.append({"index": index, **store_source(source)})
+            stored = store_source(source)
+            if stored.get("accepted") is False:
+                skipped += 1
+            else:
+                ingested.append({"index": index, **stored})
         except Exception as exc:
             if "UNIQUE constraint failed" in str(exc):
                 duplicates += 1
@@ -261,6 +269,7 @@ def collect_youtube(request: YouTubeCollectionRequest):
         "transcripts_downloaded": False,
         "received": len(records),
         "ingested": len(ingested),
+        "skipped": skipped,
         "duplicates": duplicates,
         "failures": failures,
         "items": ingested,
