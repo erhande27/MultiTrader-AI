@@ -392,3 +392,15 @@ Market readiness now requires source authorization for execution costs across go
 
 
 Static cost snapshots are usable only for fills at or after their as-of timestamp and within the declared max_age_seconds; they cannot be projected backward into earlier historical bars. Historical observation schedules must end no later than as_of. These chronology checks prevent future cost information from leaking into earlier backtest fills.
+
+
+## Trading-result video triage and minimal retention (v1.4)
+
+Every submitted source is classified into a compact evidence record: profit claim, loss claim, mixed result, strategy explanation, other trading content, or unrelated content. The classifier separately records numeric claims, strategy-detail clues and promotional red flags. These are creator claims only; the API always reports `verified_profit=false` and requires independent market-data testing.
+
+- `GET /sources/evidence` lists compact source evidence; filter with `?content_type=profit_claim_video`.
+- `GET /reports/summary` includes counts of profit-claim videos and evidence classes.
+- The system retains source URL/title/language/date, a one-way text fingerprint, extracted strategy fields and compact evidence. It does **not** retain submitted transcripts or video files. Existing transcript text in the SQLite source table is cleared by the migration; source metadata, fingerprints, strategy hypotheses and backtests remain.
+- Promotional claims such as guaranteed returns, no-risk offers and paid signal groups are flagged separately. A flag is a review warning, not an automatic fraud finding.
+
+This classifier is a transparent multilingual keyword triage layer, not semantic understanding. It can miss slang, speech-only claims and languages not represented in its dictionaries. A TikTok-wide automatic feed is not bundled: collection still requires an approved/authorized API or a lawful provider route. No scraper, login automation or access-control bypass is used.
