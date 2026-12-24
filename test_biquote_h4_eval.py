@@ -23,6 +23,33 @@ class BiQuoteH4EvaluationTests(unittest.TestCase):
         return {"symbol": "XAUUSD", "interval": "4h", "provider": "BiQuote",
                 "price_basis": "mid", "bars": bars}
 
+    def test_evaluate_document_blocks_unapproved_source_even_with_enough_bars(self):
+        document = self.make_document(280)
+        report = evaluator.evaluate_document(document)
+        self.assertEqual(report["status"], "SOURCE_AUTHORIZATION_REQUIRED")
+        self.assertEqual(report["source_authorization"]["missing_authorizations"], ["BiQuote"])
+        self.assertFalse(report["backtest_executed"])
+        self.assertFalse(report["orders_sent"])
+
+    def test_evaluate_document_requires_permission_for_each_mixed_source(self):
+        document = self.make_document(280)
+        document["bars"][0]["source"] = "Dukascopy bid/ask midpoint"
+        document["source_authorizations"] = {
+            "BiQuote": {"status": "approved", "authorization_reference": "terms-ref"}
+        }
+        report = evaluator.evaluate_document(document)
+        self.assertEqual(report["status"], "SOURCE_AUTHORIZATION_REQUIRED")
+        self.assertEqual(report["source_authorization"]["missing_authorizations"], ["Dukascopy bid/ask midpoint"])
+
+    def test_evaluate_document_runs_only_with_explicit_source_permission(self):
+        document = self.make_document(220)
+        document["source_authorizations"] = {
+            "BiQuote": {"status": "approved", "authorization_reference": "written-provider-permission"}
+        }
+        report = evaluator.evaluate_document(document)
+        self.assertEqual(report["status"], "INSUFFICIENT_OUT_OF_SAMPLE")
+        self.assertFalse(report["orders_sent"])
+
     def test_below_220_keeps_strategy_gate_closed(self):
         report = evaluator.walk_forward(evaluator.candles_from_document(self.make_document(219)))
         self.assertEqual(report["status"], "NOT_READY")
