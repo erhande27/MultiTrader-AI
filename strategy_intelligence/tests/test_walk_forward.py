@@ -65,3 +65,14 @@ def test_static_authorized_cost_snapshot_is_not_historical_forward_coverage():
     result = run_rolling_validation(data, folds=3)
     assert result["metrics"]["provider_cost_coverage_complete"] is False
     assert result["evaluation"]["status"] == "manual_review"
+
+
+
+def test_oos_drawdown_is_fold_local_and_pre_oos_positions_do_not_carry():
+    result = run_rolling_validation(payload(), folds=3)
+    assert result["metrics"]["max_drawdown_method"] == "maximum_across_folds_oos_closed_trade_equity_only"
+    assert result["metrics"]["max_drawdown_pct"] == max(
+        fold["max_drawdown_pct_oos_closed_trade_equity"] for fold in result["folds"]
+    )
+    assert all(fold["pre_oos_positions_carried_into_fold"] == 0 for fold in result["folds"])
+    assert all("bar_close_drawdown_full_window_diagnostic_pct" in fold for fold in result["folds"])

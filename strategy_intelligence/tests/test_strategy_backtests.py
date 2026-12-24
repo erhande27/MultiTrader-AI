@@ -149,3 +149,38 @@ def test_crypto_funding_cashflows_are_attached_to_backtest_trades():
     assert result["trades"]
     assert all("holding_cashflow" in trade for trade in result["trades"])
     assert any(trade["holding_cashflow_events"] > 0 for trade in result["trades"])
+
+
+
+def test_scalping_request_rejects_invalid_ema_order():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import StrategyBacktestRequest
+    data = payload("scalping")
+    data["timeframe"] = "5m"
+    data["fast_period"], data["slow_period"] = 30, 10
+    with pytest.raises(ValidationError):
+        StrategyBacktestRequest(**data)
+
+
+def test_strategy_engine_does_not_reenter_from_the_exit_candle_signal():
+    result = run_strategy_backtest(payload("trend_following"))
+    assert result["trades"]
+    closed = [trade for trade in result["trades"] if not trade.get("open_at_end")]
+    for previous, current in zip(closed, closed[1:]):
+        assert current["entry_index"] > previous["exit_index"] + 1
+
+
+def test_strategy_engine_respects_oos_trade_start_boundary():
+    data = payload("trend_following")
+    data["trade_start_index"] = 160
+    result = run_strategy_backtest(data)
+    assert all(trade["entry_index"] >= 161 for trade in result["trades"])
+
+
+def test_normalized_sizing_is_explicitly_not_comparison_ready():
+    from app.position_sizing import build_sizing
+    sizing = build_sizing(10000, 0.005, 2.0, {})
+    assert sizing["can_trade"] is True
+    assert sizing["sizing_mode"] == "normalized_risk_unit"
+    assert sizing["comparison_ready"] is False

@@ -93,6 +93,7 @@ def run_strategy_backtest(payload: dict) -> dict:
     skipped_below_minimum = 0
     direction = payload.get("direction", "both")
     pos = None
+    trade_start_index = max(warmup, int(payload.get("trade_start_index", warmup)))
 
     def position_pnl(position, exit_price, exit_index):
         base, execution = calculate_execution_pnl(position["entry"], exit_price, position["side"], position,
@@ -131,6 +132,7 @@ def run_strategy_backtest(payload: dict) -> dict:
 
     for i in range(warmup, n - 1):
         b = bars[i]
+        closed_this_bar = False
         long_signal = short_signal = exit_long = exit_short = False
         if family in ("trend_following", "scalping"):
             long_signal = fast[i] is not None and fast[i - 1] is not None and fast[i] > slow[i] and fast[i - 1] <= slow[i - 1]
@@ -171,12 +173,15 @@ def run_strategy_backtest(payload: dict) -> dict:
                 # Conservative same-candle rule: stop takes priority over target.
                 fill = stop_fill if stop_hit else pos["target"]
                 finish(pos, fill, i, "stop" if stop_hit else "target")
+                closed_this_bar = True
             elif (pos["side"] == 1 and exit_long) or (pos["side"] == -1 and exit_short):
                 finish(pos, b["close"], i, "signal_exit")
+                closed_this_bar = True
             elif family == "scalping" and i - pos["entry_index"] >= payload["scalp_max_holding_bars"]:
                 finish(pos, b["close"], i, "time_exit")
+                closed_this_bar = True
 
-        if pos is None and atrs[i] and isfinite(bars[i + 1]["open"]):
+        if pos is None and not closed_this_bar and i >= trade_start_index and atrs[i] and isfinite(bars[i + 1]["open"]):
             side = 0
             if direction in ("long", "both") and long_signal:
                 side = 1
@@ -234,6 +239,8 @@ def run_strategy_backtest(payload: dict) -> dict:
     metrics = {
         "strategy_family": family, "direction": direction,
         "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
+        "comparison_grade_ready": bool(trades) and all(t.get("sizing_mode") == "contract_aware" for t in trades),
+        "comparison_grade_blockers": (["One or more trades use normalized risk units because contract multiplier, conversion rate, quantity step, or minimum quantity is missing."] if any(t.get("sizing_mode") != "contract_aware" for t in trades) else ([] if trades else ["No trades were generated; sizing readiness is unproven."])) ,
         "total_trades": len(trades), "closed_trades": len(closed),
         "skipped_below_minimum_quantity": skipped_below_minimum,
         "win_rate": round(len(wins) / len(closed), 4) if closed else None,
@@ -249,7 +256,9 @@ def run_strategy_backtest(payload: dict) -> dict:
             "ATR stop and fixed R target; stop takes priority on same-candle stop/target touch",
             "adverse opening gaps fill at the open; target gaps are filled conservatively at target",
             "fees and slippage charged on entry and exit",
-            "drawdown includes open-position liquidation value at each bar close",
+            "drawdown includes open-position liquidation value at each bar close; intrabar extremes are not measured",
+            "normalized risk-unit sizing is exploratory only and is not comparable across instruments",
+            "a position closed on a candle cannot re-enter from that same candle signal",
             "open end-of-data position marked to market and excluded from closed-trade statistics",
         ],
     }
