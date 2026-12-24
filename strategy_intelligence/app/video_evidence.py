@@ -23,7 +23,7 @@ PROFIT_TERMS = (
 )
 LOSS_TERMS = (
     "losing trade", "stop loss hit", "trade at a loss", "closed at a loss", "closed red", "drawdown", "red day", "lost money",
-    "zarar", "zarar ettim", "kayıp", "stop oldum", "pérdida", "prejuízo",
+    "zarar ettim", "zararla kapattım", "işlem zararla kapandı", "kayıp yaşadım", "stop oldum", "pérdida", "prejuízo",
     "خسارة", "亏损", "損失", "손실",
 )
 PROMOTION_TERMS = (
