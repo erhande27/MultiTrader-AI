@@ -416,3 +416,27 @@ A complete global organic-video feed is an access/provider problem, not a missin
 4. **Exolyt:** it offers TikTok exports, but its current terms prohibit systematic extraction to build a separate dataset without prior written authorization. It is not treated as an approved backend source absent that written permission. Terms: https://exolyt.com/terms
 
 Therefore no provider is silently assumed or scraped. The provider adapter must supply actual video URLs and enough permitted content to classify and analyze the video; a short caption-only hit is a discovery lead, not a completed video analysis. Full strategy extraction still requires a lawful source of the video's accessible speech/captions or an authorized transcript/video input. Coverage must be reported as partial until that source is connected.
+
+
+## TikTok global video-source feasibility and provider gate (2026-12-24)
+
+The first practical commercial candidate identified is **Data365 TikTok API**. Its vendor documentation advertises keyword/hashtag search, public video-level data, captions/subtitles and engagement fields, with up to 300 posts per search request and a 14-day trial. Data365 also explicitly states it is independent and not affiliated with TikTok. These are vendor claims, not yet verified in our own account or a contract. Before activation, obtain written confirmation of:
+- exact availability and quality of speech-to-text/subtitle text for the videos we need;
+- search pagination, regional/language coverage, freshness and historical limits;
+- permission for automated commercial analysis and our derived strategy records;
+- retention, deletion, attribution and redistribution obligations;
+- trial/paid quotas and total expected cost.
+
+References: https://data365.co/es/tiktok and https://data365.co/es/presentation
+
+A second candidate is **Meltwater TikTok Mentions & Discovery**, which is described as using TikTok's Mentions and Discovery API for organic video discovery and trend/hashtag monitoring. It may be useful for discovering candidate URLs, but we have not verified that its API returns full speech/transcripts suitable for strategy extraction. A contract/API confirmation is required. Reference: https://www.meltwater.com/en/press-releases/meltwater-joins-tiktok-marketing-partners-program
+
+The official TikTok Research API supports public video keyword queries and exposes `voice_to_text` when available, but requires approval for qualifying independent/non-commercial research. It is not assumed eligible for this commercial strategy product. References: https://developers.tiktok.com/products/research-api and https://developers.tiktok.com/docs/en/research-api-specs-query-videos
+
+### Provider readiness endpoint
+- `GET /sources/providers` — reports candidate provider status, documented capabilities, activation requirements and whether credentials are configured.
+- API keys are never returned. A configured key does **not** mean a connector is implemented or active.
+- Current status remains `connector_implemented: false` for the TikTok candidates until endpoint documentation, contractual permission and sample payloads are verified and integration tests pass.
+- The dashboard displays this status and explicitly reports `global_coverage_claimed: false`.
+
+No provider is being silently scraped or represented as connected. The next implementation gate is to obtain Data365 trial credentials plus its exact TikTok search and post endpoint documentation, validate one sample response including caption/transcript fields, and only then implement the API adapter. The video/transcript itself must still be discarded after analysis; retain only source URL, metadata, fingerprint and compact extracted evidence.
