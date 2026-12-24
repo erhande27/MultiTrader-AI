@@ -32,7 +32,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS collection_runs (
             id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
             provider TEXT NOT NULL, market TEXT NOT NULL, received INTEGER NOT NULL,
-            ingested INTEGER NOT NULL, duplicates INTEGER NOT NULL, failures INTEGER NOT NULL,
+            ingested INTEGER NOT NULL, skipped INTEGER NOT NULL DEFAULT 0,
+            duplicates INTEGER NOT NULL, failures INTEGER NOT NULL,
             status TEXT NOT NULL, error TEXT
         );
         CREATE TABLE IF NOT EXISTS backtests (
@@ -55,6 +56,9 @@ def init_db():
             db.execute("ALTER TABLE strategies ADD COLUMN strategy_families TEXT NOT NULL DEFAULT '[]'")
         if "backtest_support" not in columns:
             db.execute("ALTER TABLE strategies ADD COLUMN backtest_support TEXT NOT NULL DEFAULT 'not_yet_supported'")
+        collection_columns = {row[1] for row in db.execute("PRAGMA table_info(collection_runs)").fetchall()}
+        if "skipped" not in collection_columns:
+            db.execute("ALTER TABLE collection_runs ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0")
         # Keep provenance and extracted hypotheses, not bulk video transcripts.
         db.execute("UPDATE sources SET raw_text='' WHERE raw_text IS NOT NULL AND raw_text<>''")
         db.commit()
