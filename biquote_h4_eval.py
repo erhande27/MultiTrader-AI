@@ -53,6 +53,37 @@ def candles_from_document(document):
     return candles
 
 
+
+def source_authorization_check(document):
+    """Require explicit source-by-source permission evidence before backtesting."""
+    raw_bars = document.get("bars", []) if isinstance(document, dict) else []
+    sources = sorted({bar.get("source", "BiQuote") for bar in raw_bars if isinstance(bar, dict)})
+    authorizations = document.get("source_authorizations", {}) if isinstance(document, dict) else {}
+    missing = []
+    for source in sources:
+        record = authorizations.get(source) if isinstance(authorizations, dict) else None
+        if (not isinstance(record, dict) or record.get("status") != "approved"
+                or not isinstance(record.get("authorization_reference"), str)
+                or not record["authorization_reference"].strip()):
+            missing.append(source)
+    return {"eligible": not missing, "sources": sources, "missing_authorizations": missing}
+
+
+def evaluate_document(document):
+    """Refuse strategy evaluation when any candle source lacks recorded permission."""
+    authorization = source_authorization_check(document)
+    if not authorization["eligible"]:
+        return {
+            "status": "SOURCE_AUTHORIZATION_REQUIRED",
+            "symbol": document.get("symbol") if isinstance(document, dict) else None,
+            "timeframe": "H4",
+            "bars": len(document.get("bars", [])) if isinstance(document, dict) else 0,
+            "source_authorization": authorization,
+            "backtest_executed": False,
+            "orders_sent": False,
+        }
+    return walk_forward(candles_from_document(document))
+
 def load_candles(path=DEFAULT_PATH):
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     return candles_from_document(document)
@@ -61,12 +92,14 @@ def load_candles(path=DEFAULT_PATH):
 def walk_forward(candles):
     if len(candles) < MIN_REQUIRED:
         return {"status": "NOT_READY", "bars": len(candles),
-                "required_history": MIN_REQUIRED, "additional_bars": MIN_REQUIRED - len(candles)}
+                "required_history": MIN_REQUIRED, "additional_bars": MIN_REQUIRED - len(candles),
+                "backtest_executed": False, "orders_sent": False}
     if len(candles) < MIN_EVALUATION_BARS:
         return {"status": "INSUFFICIENT_OUT_OF_SAMPLE", "bars": len(candles),
                 "required_history": MIN_REQUIRED,
                 "required_oos_bars": WINDOWS * OOS_BARS_PER_WINDOW,
-                "additional_bars": MIN_EVALUATION_BARS - len(candles)}
+                "additional_bars": MIN_EVALUATION_BARS - len(candles),
+                "backtest_executed": False, "orders_sent": False}
 
     cfg = replace(for_market(CONFIG, "gold"), strategy="breakout",
                   timeframe_seconds=4 * 60 * 60, starting_capital=1000.0,
@@ -88,7 +121,7 @@ def walk_forward(candles):
         "status": "EVALUATED_PAPER_ONLY",
         "symbol": SYMBOL,
         "timeframe": "H4",
-        "price_basis": "mid (BiQuote + Dukascopy bid/ask midpoint)",
+        "price_basis": "mid (indicative midpoint; not executable bid/ask)",
         "total_bars": len(candles),
         "warmup_bars": MIN_REQUIRED,
         "oos_bars_per_window": OOS_BARS_PER_WINDOW,
@@ -97,12 +130,14 @@ def walk_forward(candles):
         "slippage_rate": cfg.slippage,
         "positive_windows": positive,
         "windows": windows,
+        "backtest_executed": True,
         "orders_sent": False,
     }
 
 
 def main(path=DEFAULT_PATH):
-    report = walk_forward(load_candles(path))
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    report = evaluate_document(document)
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     print(rendered)
     summary_path = __import__("os").environ.get("GITHUB_STEP_SUMMARY")
@@ -110,7 +145,9 @@ def main(path=DEFAULT_PATH):
         with open(summary_path, "a", encoding="utf-8") as handle:
             handle.write("## BiQuote XAUUSD H4 walk-forward (paper-only)\n\n")
             handle.write("```json\n" + rendered + "\n```\n")
-    if report["status"] == "NOT_READY":
+    if report["status"] == "SOURCE_AUTHORIZATION_REQUIRED":
+        print("Source permission is not recorded; no backtest was executed.")
+    elif report["status"] == "NOT_READY":
         print("Strategy gate remains CLOSED; no demo order.")
     elif report["status"] == "INSUFFICIENT_OUT_OF_SAMPLE":
         print("220-bar gate is met, but 3 x 20 out-of-sample bars are not available; no performance claim.")
