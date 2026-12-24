@@ -17,7 +17,9 @@ def init_db():
         CREATE TABLE IF NOT EXISTS sources (
             id INTEGER PRIMARY KEY, platform TEXT NOT NULL, url TEXT,
             title TEXT, language TEXT, market TEXT, captured_at TEXT NOT NULL,
-            text_hash TEXT NOT NULL UNIQUE, raw_text TEXT NOT NULL
+            text_hash TEXT NOT NULL UNIQUE, raw_text TEXT NOT NULL,
+            ingestion_route TEXT NOT NULL DEFAULT 'legacy_unclassified',
+            authorization_reference TEXT
         );
         CREATE TABLE IF NOT EXISTS strategies (
             id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL,
@@ -51,6 +53,11 @@ def init_db():
             FOREIGN KEY(source_id) REFERENCES sources(id)
         );
         """)
+        source_columns = {row[1] for row in db.execute("PRAGMA table_info(sources)").fetchall()}
+        if "ingestion_route" not in source_columns:
+            db.execute("ALTER TABLE sources ADD COLUMN ingestion_route TEXT NOT NULL DEFAULT 'legacy_unclassified'")
+        if "authorization_reference" not in source_columns:
+            db.execute("ALTER TABLE sources ADD COLUMN authorization_reference TEXT")
         columns = {row[1] for row in db.execute("PRAGMA table_info(strategies)").fetchall()}
         if "strategy_families" not in columns:
             db.execute("ALTER TABLE strategies ADD COLUMN strategy_families TEXT NOT NULL DEFAULT '[]'")
