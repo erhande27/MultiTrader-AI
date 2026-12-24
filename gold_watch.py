@@ -56,6 +56,24 @@ def plan(candles, cfg, balance=1000.0):
             f"yaklasik {qty * price:.0f} $")
 
 
+def plain(name, candles, main_state, trial_state):
+    """Islemden anlamayan biri icin kisa durum."""
+    closes = [c[4] for c in candles[-strategy.WINDOW:]]
+    price = closes[-1]
+    average = strategy.ema(closes, 200)
+    level = max(average, max(c[2] for c in candles[-49:-1]))
+    trend = "yukari" if price > average else "asagi"
+    day = datetime.fromtimestamp(candles[-1][0], timezone.utc).strftime("%d.%m")
+    lines = [f"{name}: {price:.2f} $ ({day}) - genel yon {trend}",
+             f"  izlenen seviye {level:.2f} $ (%{100 * (level / price - 1):.0f} yukarida)" if level > price
+             else f"  izlenen seviye {level:.2f} $ asildi"]
+    for label, state in (("ana", main_state), ("deney", trial_state)):
+        result = state.split(" | ", 3)[3]
+        if "islem 0," not in result or "acik:" in result:
+            lines.append(f"  {label} (sanal): {result}")
+    return "\n".join(lines)
+
+
 def history(symbol):
     if symbol == "GC=F":
         return gold_lab.daily_history()
@@ -84,9 +102,10 @@ def main(send=False):
         events += [f"{name}: {e}" for e in own] + [f"{name} DENEY: {e}" for e in trial_own]
         if any(e.startswith("AL") for e in own + trial_own):
             events.append(plan(candles, cfg))
-        day = datetime.fromtimestamp(candles[-1][0], timezone.utc).strftime("%d.%m")
-        blocks.append(f"{state} | veri {day}\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}")
-    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *(events or ["Yeni sinyal yok"]), *blocks])
+        blocks.append(plain(name, candles, state, trial))
+    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)",
+                         *(["BUGUN DIKKAT:", *events] if events else ["BUGUN YAPMANIZ GEREKEN: HICBIR SEY."]),
+                         "", *blocks])
     print(message)
     if send:  # olay olmasa da gunluk durum: calistigi gorulsun
         import tracker
