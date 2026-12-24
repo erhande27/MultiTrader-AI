@@ -98,7 +98,7 @@ def assess_video_text(text: str, extracted: dict | None = None) -> dict:
         "content_type": content_type,
         "is_trade_related": is_trade_related,
         "claimed_outcome": claimed_outcome,
-        "profit_claim_detected": bool(profit_hits),
+        "profit_claim_detected": bool(profit_hits or generic_profit_hits),
         "profit_claim_terms": profit_hits,
         "loss_claim_terms": loss_hits,
         "numeric_claims_unverified": numeric_claims,
