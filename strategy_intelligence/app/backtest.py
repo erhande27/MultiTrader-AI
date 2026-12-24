@@ -30,6 +30,7 @@ def run_breakout(payload: dict) -> dict:
     skipped_below_minimum = 0
     direction = payload.get("direction", "long")
     pos = None
+    trade_start_index = max(payload["lookback"], payload["atr_period"] + 1, int(payload.get("trade_start_index", 0)))
 
     def position_pnl(position, exit_price, exit_index):
         base, execution = calculate_execution_pnl(position["entry"], exit_price, position["side"], position,
@@ -47,6 +48,7 @@ def run_breakout(payload: dict) -> dict:
 
     for i in range(max(payload["lookback"], payload["atr_period"] + 1), n):
         b = bars[i]
+        closed_this_bar = False
         if pos:
             if pos["side"] == 1:
                 stop_hit = b["low"] <= pos["stop"]
@@ -76,8 +78,9 @@ def run_breakout(payload: dict) -> dict:
                 peak = max(peak, equity)
                 max_dd = max(max_dd, (peak - equity) / peak if peak else 0)
                 pos = None
+                closed_this_bar = True
 
-        if pos is None and atrs[i] and i < n - 1:
+        if pos is None and not closed_this_bar and i >= trade_start_index and atrs[i] and i < n - 1:
             window = bars[i-payload["lookback"]:i]
             prior_high = max(x["high"] for x in window)
             prior_low = min(x["low"] for x in window)
