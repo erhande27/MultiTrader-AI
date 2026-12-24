@@ -177,7 +177,7 @@ Daily public-video metadata discovery is also opt-in:
 - `GTSI_YOUTUBE_COLLECTION_MINUTE=0`
 - `GTSI_REPORT_TIMEZONE=Europe/Istanbul`
 
-The collector makes at most one search query per configured market per daily run, stores collection history, and skips exact duplicate source text. Check `GET /reports/collections`. A manual one-off run is available at `POST /sources/collect/youtube/daily`, but it still requires the explicit enable flag and API key. This can consume YouTube Data API quota; the default is disabled. The collector stores public metadata only, not video transcripts.
+The collector runs up to three profit-result search phrases per configured market per daily run, stores collection history, and records unrelated/non-profit results as skipped. Exact duplicate source fingerprints are also skipped. Check `GET /reports/collections`. A manual one-off run is available at `POST /sources/collect/youtube/daily`, but it still requires the explicit enable flag and API key. This can consume YouTube Data API quota; the default is disabled. The collector stores public metadata only, not video transcripts.
 
 
 ## Additional strategy-family research engines (v0.6)
@@ -403,4 +403,4 @@ Every submitted source is classified into a compact evidence record: profit clai
 - Only videos classified as profit claims or mixed profit/loss result claims are accepted into the research store; unrelated posts, loss-only posts and strategy-only tutorials are skipped. The system retains source URL/title/language/date, a one-way text fingerprint, extracted strategy fields and compact evidence. It does **not** retain submitted transcripts or video files. Existing transcript text in the SQLite source table is cleared by the migration; source metadata, fingerprints, strategy hypotheses and backtests remain.
 - Promotional claims such as guaranteed returns, no-risk offers and paid signal groups are flagged separately. A flag is a review warning, not an automatic fraud finding.
 
-This classifier is a transparent multilingual keyword triage layer, not semantic understanding. It can miss slang, speech-only claims and languages not represented in its dictionaries. A TikTok-wide automatic feed is not bundled: collection still requires an approved/authorized API or a lawful provider route. No scraper, login automation or access-control bypass is used.
+The discovery catalogue now supplies multilingual profit-result search phrases for all five market groups. YouTube daily discovery uses profit-result-focused terms rather than generic strategy-tutorial terms. This classifier is a transparent multilingual keyword triage layer, not semantic understanding. It can miss slang, speech-only claims and languages not represented in its dictionaries. A TikTok-wide automatic feed is not bundled: collection still requires an approved/authorized API or a lawful provider route. No scraper, login automation or access-control bypass is used.
