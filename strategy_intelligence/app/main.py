@@ -21,10 +21,9 @@ from .collector import collect_youtube_daily
 from .reference_data import fetch_reference_rate
 from .kraken_data import fetch_kraken_ohlc
 from .market_data_catalog import market_data_catalog
-from .video_evidence import assess_video_text
 
-app = FastAPI(title="Global Trade Strategy Intelligence", version="1.0.0",
-              description="Research-only strategy discovery and validation. No trade execution.", version="1.1.0")
+app = FastAPI(title="Global Trade Strategy Intelligence", version="1.1.0",
+              description="Research-only strategy discovery and validation. No trade execution.")
 
 report_scheduler = None
 
@@ -45,7 +44,7 @@ def dashboard():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "gtsi", "version": "1.0.0", "mode": "research_only"}
+    return {"ok": True, "service": "gtsi", "version": "1.1.0", "mode": "research_only"}
 
 @app.get("/market-data/catalog")
 def market_data_coverage_catalog():
