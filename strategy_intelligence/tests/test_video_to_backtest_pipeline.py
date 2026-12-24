@@ -44,6 +44,8 @@ def test_synthetic_video_claim_to_independent_backtest_path(tmp_path, monkeypatc
         assert ingested.status_code == 200
         source = ingested.json()
         assert source["accepted"] is True
+        assert source["ingestion_route"] == "user_submitted_unverified"
+        assert source["authorization_reference"] is None
         assert source["video_assessment"]["content_type"] == "profit_claim_video"
         assert source["video_assessment"]["verified_profit"] is False
         assert "breakout" in source["strategy_families"]
@@ -52,6 +54,7 @@ def test_synthetic_video_claim_to_independent_backtest_path(tmp_path, monkeypatc
         assert evidence.status_code == 200
         assert evidence.json()[0]["verified_profit"] is False
         assert evidence.json()[0]["platform"] == "synthetic_test_fixture"
+        assert evidence.json()[0]["ingestion_route"] == "user_submitted_unverified"
 
         backtest = client.post("/backtests/strategy", json={
             "strategy_family": "breakout",
