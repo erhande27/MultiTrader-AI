@@ -132,6 +132,7 @@ def run_strategy_backtest(payload: dict) -> dict:
 
     for i in range(warmup, n - 1):
         b = bars[i]
+        closed_this_bar = False
         long_signal = short_signal = exit_long = exit_short = False
         if family in ("trend_following", "scalping"):
             long_signal = fast[i] is not None and fast[i - 1] is not None and fast[i] > slow[i] and fast[i - 1] <= slow[i - 1]
