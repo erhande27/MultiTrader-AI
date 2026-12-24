@@ -162,6 +162,7 @@ def run_breakout(payload: dict) -> dict:
     metrics = {
         "direction": direction,
         "sizing_mode": trades[0]["sizing_mode"] if trades else "not_applied",
+        "comparison_grade_ready": bool(trades) and all(t.get("sizing_mode") == "contract_aware" for t in trades),
         "total_trades": len(trades), "closed_trades": len(closed),
         "skipped_below_minimum_quantity": skipped_below_minimum,
         "win_rate": round(len(wins)/len(closed), 4) if closed else None,
