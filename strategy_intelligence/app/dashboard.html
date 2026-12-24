@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <script>
 const el=id=>document.getElementById(id);
 async function refresh(){
-  const [s,items,rank,collections,evidence]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json()),fetch('/reports/collections?limit=20').then(r=>r.json()),fetch('/sources/evidence?limit=15&content_type=profit_claim_video').then(r=>r.json())]);
+  const [s,items,rank,collections,evidence]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json()),fetch('/reports/collections?limit=20').then(r=>r.json()),fetch('/sources/evidence?limit=15').then(r=>r.json())]);
   el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;el('profitVideos').textContent=s.profit_claim_videos||0;
   const body=el('rows');body.replaceChildren();
   if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
