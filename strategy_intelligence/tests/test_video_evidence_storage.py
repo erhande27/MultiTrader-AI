@@ -21,3 +21,18 @@ def test_source_ingest_keeps_strategy_evidence_not_transcript(tmp_path, monkeypa
     assert len(source["text_hash"]) == 64
     assert evidence["content_type"] == "profit_claim_video"
     assert "$450" in evidence["numeric_claims_unverified"]
+
+
+def test_non_profit_video_is_skipped_and_not_persisted(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.db.DB_PATH", tmp_path / "skipped.sqlite3")
+    init_db()
+    result = store_source(SourceIn(
+        platform="tiktok", url="https://www.tiktok.com/@trader/video/789",
+        title="Trading strategy tutorial", market="gold",
+        text="XAUUSD 4h breakout using RSI and ATR stop loss, wait for candle close."
+    ))
+    assert result["accepted"] is False
+    assert result["skipped_reason"] == "not_a_trade_profit_claim"
+    with connect() as db:
+        count = db.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+    assert count == 0
