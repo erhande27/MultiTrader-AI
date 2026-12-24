@@ -4,7 +4,7 @@ Botlarin hesaplarina ve durum dosyalarina dokunmaz. Sanal hesap her calismada ba
 tarihinden itibaren fiyat gecmisinden yeniden hesaplanir.
 
   python gold_watch.py          # yalnizca yazdirir
-  python gold_watch.py --send   # olay varsa Telegram'a da gonderir
+  python gold_watch.py --send   # durumu Telegram'a da gonderir
 """
 import sys
 import time
@@ -67,9 +67,9 @@ def main(send=False):
         trial, trial_own = report(candles, replace(cfg, reward_ratio=1e9), now, name=name)
         events += [f"{name}: {e}" for e in own] + [f"{name} DENEY: {e}" for e in trial_own]
         blocks.append(f"{state}\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}")
-    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *events, *blocks])
+    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *(events or ["Yeni sinyal yok"]), *blocks])
     print(message)
-    if send and events:
+    if send:  # olay olmasa da gunluk durum: calistigi gorulsun
         import tracker
         tracker.send(message)
     if missing:
