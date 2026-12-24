@@ -182,7 +182,7 @@ def test_entry_uses_next_open_and_same_bar_stop_has_priority(monkeypatch):
 
     def controlled_ema(_values, period):
         if period == 2:
-            return [None] * 5 + [0.0, 0.0, 2.0, 2.0, 2.0]
+            return [None] * 5 + [0.0, 2.0, 2.0, 2.0, 2.0]
         return [None] * 5 + [1.0, 1.0, 1.0, 1.0, 1.0]
 
     monkeypatch.setattr(engine, "_atr", fixed_atr)
