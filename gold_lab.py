@@ -32,7 +32,7 @@ def signal(window):
     return side, atr, exits
 
 
-def backtest(candles, cfg, sides=(1, -1), allow=None):
+def backtest(candles, cfg, sides=(1, -1), allow=None, keep_open=False):
     cash, pos, trades = cfg.starting_capital, None, []
 
     def close(price, i):
@@ -61,6 +61,8 @@ def backtest(candles, cfg, sides=(1, -1), allow=None):
                 close(min(o, pos["stop"]) if s > 0 else max(o, pos["stop"]), i)
             elif (h >= pos["target"]) if s > 0 else (l <= pos["target"]):
                 close(pos["target"], i)
+    if keep_open:
+        return trades, pos
     if pos:
         close(candles[-1][4], len(candles) - 1)
     return trades
