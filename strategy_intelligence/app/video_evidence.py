@@ -23,7 +23,7 @@ PROFIT_RESULT_TERMS = (
 )
 PROFIT_CONTEXT_TERMS = ("profit", "pnl", "p&l", "in profit")
 NON_RESULT_PROFIT_CONTEXT = re.compile(
-    r"\\b(?:profit\\s+target|take\\s+profit|profit\\s+factor|profitability|profit[- ]taking|risk\\s*/?\\s*reward)\\b",
+    r"\b(?:profit\s+target|take\s+profit|profit\s+factor|profitability|profit[- ]taking|risk\s*/?\s*reward)\b",
     re.IGNORECASE,
 )
 LOSS_TERMS = (
