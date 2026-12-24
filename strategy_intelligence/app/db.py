@@ -40,12 +40,23 @@ def init_db():
             symbol TEXT NOT NULL, timeframe TEXT NOT NULL, config TEXT NOT NULL,
             metrics TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS source_assessments (
+            source_id INTEGER PRIMARY KEY, content_type TEXT NOT NULL,
+            claimed_outcome TEXT NOT NULL, profit_claim_terms TEXT NOT NULL,
+            loss_claim_terms TEXT NOT NULL, numeric_claims_unverified TEXT NOT NULL,
+            promotion_flags TEXT NOT NULL, trade_context_score REAL NOT NULL,
+            strategy_detail_score REAL NOT NULL, claim_strength TEXT NOT NULL,
+            requires_independent_verification INTEGER NOT NULL,
+            FOREIGN KEY(source_id) REFERENCES sources(id)
+        );
         """)
         columns = {row[1] for row in db.execute("PRAGMA table_info(strategies)").fetchall()}
         if "strategy_families" not in columns:
             db.execute("ALTER TABLE strategies ADD COLUMN strategy_families TEXT NOT NULL DEFAULT '[]'")
         if "backtest_support" not in columns:
             db.execute("ALTER TABLE strategies ADD COLUMN backtest_support TEXT NOT NULL DEFAULT 'not_yet_supported'")
+        # Keep provenance and extracted hypotheses, not bulk video transcripts.
+        db.execute("UPDATE sources SET raw_text='' WHERE raw_text IS NOT NULL AND raw_text<>''")
         db.commit()
 
 def json_load(value):
