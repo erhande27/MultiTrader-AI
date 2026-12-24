@@ -19,4 +19,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m unittest test_orb_vwap -v
-      - run: python orb_vwap.py
+      - run: python -m unittest test_intraday_lab -v
+      - run: python intraday_lab.py
