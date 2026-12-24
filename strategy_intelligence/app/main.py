@@ -21,6 +21,7 @@ from .collector import collect_youtube_daily
 from .reference_data import fetch_reference_rate
 from .kraken_data import fetch_kraken_ohlc
 from .market_data_catalog import market_data_catalog
+from .provider_readiness import provider_readiness
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="1.1.0",
               description="Research-only strategy discovery and validation. No trade execution.")
@@ -45,6 +46,12 @@ def dashboard():
 @app.get("/health")
 def health():
     return {"ok": True, "service": "gtsi", "version": "1.1.0", "mode": "research_only"}
+
+@app.get("/sources/providers")
+def source_provider_readiness():
+    """Expose candidate TikTok source status without leaking credentials or implying coverage."""
+    return provider_readiness()
+
 
 @app.get("/market-data/catalog")
 def market_data_coverage_catalog():
