@@ -38,7 +38,8 @@ def build_query_catalog(markets=None):
     return {
         "markets": {
             market: {"queries": MARKET_QUERIES[market], "profit_video_queries": PROFIT_VIDEO_QUERIES[market],
-                     "languages": LANGUAGES,\n                     "target_content": "creator-claimed trading profit or loss results; claims remain unverified",
+                     "languages": LANGUAGES,
+                     "target_content": "creator-claimed trading profit or loss results; claims remain unverified",
                      "source_platforms": PLATFORMS}
             for market in selected
         },
