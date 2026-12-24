@@ -22,7 +22,7 @@ PROFIT_TERMS = (
     "盈利", "赚钱", "利益", "儲かった", "수익", "이익",
 )
 LOSS_TERMS = (
-    "loss", "losing trade", "stop loss hit", "drawdown", "red day", "lost money",
+    "losing trade", "stop loss hit", "trade at a loss", "closed at a loss", "closed red", "drawdown", "red day", "lost money",
     "zarar", "zarar ettim", "kayıp", "stop oldum", "pérdida", "prejuízo",
     "خسارة", "亏损", "損失", "손실",
 )
