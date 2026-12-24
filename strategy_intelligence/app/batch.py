@@ -2,15 +2,17 @@ from datetime import datetime, timezone
 import json
 from .db import connect
 from .extractor import extract, text_hash
+from .video_evidence import assess_video_text
 
 def store_source(source):
     digest = text_hash(source.text)
     extracted = extract(source.text, source.market)
+    assessment = assess_video_text(source.title + "\\n" + source.text, extracted)
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         cur = db.execute("""INSERT INTO sources(platform,url,title,language,market,captured_at,text_hash,raw_text)
             VALUES(?,?,?,?,?,?,?,?)""",
-            (source.platform, source.url, source.title, source.language, source.market, now, digest, source.text))
+            (source.platform, source.url, source.title, source.language, source.market, now, digest, ""))
         source_id = cur.lastrowid
         cur = db.execute("""INSERT INTO strategies(source_id,name,market,instruments,timeframe,direction,
             indicators,entry_clues,exit_clues,confidence,strategy_families,backtest_support)
@@ -20,6 +22,16 @@ def store_source(source):
              json.dumps(extracted["entry_clues"]), json.dumps(extracted["exit_clues"]), extracted["confidence"],
              json.dumps(extracted["strategy_families"]), extracted["backtest_support"]))
         strategy_id = cur.lastrowid
+        db.execute("""INSERT INTO source_assessments(
+            source_id,content_type,claimed_outcome,profit_claim_terms,loss_claim_terms,
+            numeric_claims_unverified,promotion_flags,trade_context_score,strategy_detail_score,
+            claim_strength,requires_independent_verification)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            (source_id, assessment["content_type"], assessment["claimed_outcome"],
+             json.dumps(assessment["profit_claim_terms"]), json.dumps(assessment["loss_claim_terms"]),
+             json.dumps(assessment["numeric_claims_unverified"]), json.dumps(assessment["promotion_flags"]),
+             assessment["trade_context_score"], assessment["strategy_detail_score"],
+             assessment["claim_strength"], int(assessment["requires_independent_verification"])))
         db.commit()
     return {"source_id": source_id, "strategy_id": strategy_id, **extracted,
-            "validation_status": "untested"}
+            "video_assessment": assessment, "validation_status": "untested"}
