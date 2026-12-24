@@ -137,7 +137,8 @@ def source_evidence(limit: int = 100, content_type: str | None = None):
     if content_type is not None and content_type not in allowed:
         raise HTTPException(400, "Unsupported content_type filter.")
     query = """SELECT s.id AS source_id,s.platform,s.url,s.title,s.language,s.market,
-               s.captured_at,a.content_type,a.claimed_outcome,a.profit_claim_terms,
+               s.captured_at,s.ingestion_route,s.authorization_reference,
+               a.content_type,a.claimed_outcome,a.profit_claim_terms,
                a.loss_claim_terms,a.numeric_claims_unverified,a.promotion_flags,
                a.trade_context_score,a.strategy_detail_score,a.claim_strength,
                a.requires_independent_verification
@@ -205,7 +206,9 @@ def summary():
         tests = db.execute("SELECT COUNT(*) FROM backtests").fetchone()[0]
         markets = db.execute("SELECT market, COUNT(*) n FROM strategies GROUP BY market").fetchall()
         evidence = db.execute("SELECT content_type, COUNT(*) n FROM source_assessments GROUP BY content_type").fetchall()
+        provenance = db.execute("SELECT ingestion_route, COUNT(*) n FROM sources GROUP BY ingestion_route").fetchall()
     return {"sources": sources, "strategies": strategies_count, "backtests": tests,
+            "sources_by_ingestion_route": {r["ingestion_route"]: r["n"] for r in provenance},
             "video_evidence_by_type": {r["content_type"]: r["n"] for r in evidence},
             "profit_claim_videos": sum(r["n"] for r in evidence if r["content_type"] in ("profit_claim_video", "mixed_result_claim")),
             "strategies_by_market": {r["market"]: r["n"] for r in markets}}
@@ -259,7 +262,11 @@ def collect_youtube(request: YouTubeCollectionRequest):
     ingested, duplicates, skipped, failures = [], 0, 0, []
     for index, source in enumerate(records):
         try:
-            stored = store_source(source)
+            stored = store_source(
+                source,
+                ingestion_route="authorized_provider_metadata_only",
+                authorization_reference=adapter.authorization_reference,
+            )
             if stored.get("accepted") is False:
                 skipped += 1
             else:
