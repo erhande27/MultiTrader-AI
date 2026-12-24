@@ -187,6 +187,9 @@ def backtest(request: BreakoutRequest):
     if not result["market_data_validation"]["ready"] or not result["market_data_validation"].get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
+    if not result["metrics"].get("comparison_grade_ready", False):
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("Contract-aware quantity sizing is incomplete; normalized risk-unit results are exploratory and not comparison-grade.")
     if not result["metrics"].get("provider_cost_coverage_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("One or more fills lack timestamp-covered provider execution-cost observations; legacy fallback is not validation-grade.")
@@ -347,6 +350,9 @@ def rolling_validation(request: StrategyBacktestRequest):
     if not market_readiness["ready"] or not market_readiness.get("simulation_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("Market-specific simulation is incomplete; venue costs and lifecycle mechanics still require validation.")
+    if not result["metrics"].get("comparison_grade_ready", False):
+        result["evaluation"]["status"] = "manual_review"
+        result["evaluation"]["reasons"].append("Contract-aware quantity sizing is incomplete; normalized risk-unit results are exploratory and not comparison-grade.")
     if not result["metrics"].get("provider_cost_coverage_complete", False):
         result["evaluation"]["status"] = "manual_review"
         result["evaluation"]["reasons"].append("One or more out-of-sample fills lack authorized, timestamp-covered provider execution-cost observations.")
