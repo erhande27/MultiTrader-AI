@@ -13,13 +13,18 @@ TRADE_TERMS = (
     "buy", "sell", "long", "short", "حساب تداول", "تداول", "交易", "トレード",
     "거래", "forex", "bolsa", "mercado", "trading",
 )
-PROFIT_TERMS = (
-    "profit", "pnl", "p&l", "in profit", "made money", "made $", "earned",
+PROFIT_RESULT_TERMS = (
+    "made money", "made $", "earned",
     "gained", "winning trade", "winner", "tp hit", "target hit", "closed green",
     "green day", "profit booked", "withdrawal proof", "kâr", "kar ettim",
     "kâr ettim", "kazanç", "kazandım", "artıdayım", "hedef geldi", "tp oldu",
     "günlük kazanç", "ganancia", "beneficio", "lucro", "ربح", "مكسب",
     "盈利", "赚钱", "利益", "儲かった", "수익", "이익",
+)
+PROFIT_CONTEXT_TERMS = ("profit", "pnl", "p&l", "in profit")
+NON_RESULT_PROFIT_CONTEXT = re.compile(
+    r"\\b(?:profit\\s+target|take\\s+profit|profit\\s+factor|profitability|profit[- ]taking|risk\\s*/?\\s*reward)\\b",
+    re.IGNORECASE,
 )
 LOSS_TERMS = (
     "losing trade", "stop loss hit", "trade at a loss", "closed at a loss", "closed red", "drawdown", "red day", "lost money",
@@ -48,7 +53,11 @@ def assess_video_text(text: str, extracted: dict | None = None) -> dict:
     """Classify trading-video text and extract claims as unverified evidence."""
     text = (text or "")[:60000]
     trade_hits = _hits(text, TRADE_TERMS)
-    profit_hits = _hits(text, PROFIT_TERMS)
+    numeric_claims = sorted(set(PERCENT_RE.findall(text) + CURRENCY_RE.findall(text)))[:12]
+    profit_hits = _hits(text, PROFIT_RESULT_TERMS)
+    generic_profit_hits = _hits(text, PROFIT_CONTEXT_TERMS)
+    if generic_profit_hits and numeric_claims and not NON_RESULT_PROFIT_CONTEXT.search(text):
+        profit_hits.extend(generic_profit_hits)
     loss_hits = _hits(text, LOSS_TERMS)
     promotion_flags = _hits(text, PROMOTION_TERMS)
     extracted = extracted or {}
@@ -77,7 +86,6 @@ def assess_video_text(text: str, extracted: dict | None = None) -> dict:
         content_type = "trade_related_unclassified"
         claimed_outcome = "not_stated"
 
-    numeric_claims = sorted(set(PERCENT_RE.findall(text) + CURRENCY_RE.findall(text)))[:12]
     detail_points = (len(indicators) * 2 + len(timeframes) * 2 + len(entries) * 2
                      + len(exits) * 2 + len(families))
     detail_score = round(min(1.0, detail_points / 10), 2)
