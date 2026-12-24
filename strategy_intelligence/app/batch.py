@@ -4,7 +4,8 @@ from .db import connect
 from .extractor import extract, text_hash
 from .video_evidence import assess_video_text
 
-def store_source(source):
+def store_source(source, *, ingestion_route="user_submitted_unverified", authorization_reference=None):
+    """Store a claim hypothesis with an explicit, server-assigned ingestion provenance."""
     digest = text_hash(source.text)
     extracted = extract(source.text, source.market)
     assessment = assess_video_text(source.title + "\n" + source.text, extracted)
@@ -13,9 +14,12 @@ def store_source(source):
                 "video_assessment": assessment}
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
-        cur = db.execute("""INSERT INTO sources(platform,url,title,language,market,captured_at,text_hash,raw_text)
-            VALUES(?,?,?,?,?,?,?,?)""",
-            (source.platform, source.url, source.title, source.language, source.market, now, digest, ""))
+        cur = db.execute("""INSERT INTO sources(
+            platform,url,title,language,market,captured_at,text_hash,raw_text,
+            ingestion_route,authorization_reference)
+            VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (source.platform, source.url, source.title, source.language, source.market,
+             now, digest, "", ingestion_route, authorization_reference))
         source_id = cur.lastrowid
         cur = db.execute("""INSERT INTO strategies(source_id,name,market,instruments,timeframe,direction,
             indicators,entry_clues,exit_clues,confidence,strategy_families,backtest_support)
@@ -37,4 +41,6 @@ def store_source(source):
              assessment["claim_strength"], int(assessment["requires_independent_verification"])))
         db.commit()
     return {"accepted": True, "source_id": source_id, "strategy_id": strategy_id, **extracted,
+            "ingestion_route": ingestion_route,
+            "authorization_reference": authorization_reference,
             "video_assessment": assessment, "validation_status": "untested"}
