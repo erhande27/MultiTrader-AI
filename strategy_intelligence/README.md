@@ -423,11 +423,11 @@ Therefore no provider is silently assumed or scraped. The provider adapter must 
 The first practical commercial candidate identified is **Data365 TikTok API**. Its vendor documentation advertises keyword/hashtag search, public video-level data, captions/subtitles and engagement fields, with up to 300 posts per search request and a 14-day trial. Data365 also explicitly states it is independent and not affiliated with TikTok. These are vendor claims, not yet verified in our own account or a contract. Before activation, obtain written confirmation of:
 - exact availability and quality of speech-to-text/subtitle text for the videos we need;
 - search pagination, regional/language coverage, freshness and historical limits;
-- permission for automated commercial analysis and our derived strategy records;
+- permission for automated commercial analysis and our derived strategy records; the published Data365 Terms of Service currently grant API use only for the customer's internal commercial purposes and prohibit sublicensing/resale and use to develop competing products/services. A public SaaS or redistributed product must not use this API unless Data365 gives written permission or amended terms;
 - retention, deletion, attribution and redistribution obligations;
 - trial/paid quotas and total expected cost.
 
-References: https://data365.co/es/tiktok and https://data365.co/es/presentation
+Published pricing describes 7 credits per search request, 1 credit per returned post, and 5 credits per post with comments. For illustration, one search returning 100 posts without comments is approximately 107 credits; requesting comments for all 100 is approximately 507 credits. These are vendor-published billing examples, not a cost quote.\n\nReferences: https://data365.co/es/tiktok, https://data365.co/es/presentation, and https://data365.co/es/terms (internal-use-only licence and restrictions).
 
 A second candidate is **Meltwater TikTok Mentions & Discovery**, which is described as using TikTok's Mentions and Discovery API for organic video discovery and trend/hashtag monitoring. It may be useful for discovering candidate URLs, but we have not verified that its API returns full speech/transcripts suitable for strategy extraction. A contract/API confirmation is required. Reference: https://www.meltwater.com/en/press-releases/meltwater-joins-tiktok-marketing-partners-program
 
