@@ -3,7 +3,7 @@ name: Altin denemeleri (yalnizca test)
 on:
   push:
     branches: [test/orb-vwap]
-    paths: [gold_experiments.py, .github/workflows/gold-experiments.yml]
+    paths: [gold_experiments.py, gold_experiments2.py, .github/workflows/gold-experiments.yml]
   workflow_dispatch:
 
 permissions:
@@ -19,4 +19,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python gold_experiments.py
+      - run: python gold_experiments2.py
