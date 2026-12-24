@@ -54,12 +54,15 @@ class AdapterRegistry:
 
 def ingest_collected(registry: AdapterRegistry, name: str, query: CollectionQuery, store):
     """Run one bounded collection cycle; preserve per-record errors and deduplicate via store."""
-    report = {"adapter": name, "received": 0, "ingested": 0, "duplicates": 0, "failures": []}
+    report = {"adapter": name, "received": 0, "ingested": 0, "skipped": 0, "duplicates": 0, "failures": []}
     for index, source in enumerate(registry.collect(name, query)):
         report["received"] += 1
         try:
-            store(source)
-            report["ingested"] += 1
+            result = store(source)
+            if isinstance(result, dict) and result.get("accepted") is False:
+                report["skipped"] += 1
+            else:
+                report["ingested"] += 1
         except Exception as exc:
             if "UNIQUE constraint failed" in str(exc):
                 report["duplicates"] += 1
