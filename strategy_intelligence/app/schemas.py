@@ -130,7 +130,7 @@ class StrategyBacktestRequest(BreakoutRequest):
 
     @model_validator(mode="after")
     def validate_strategy_parameters(self):
-        if self.strategy_family == "trend_following" and self.fast_period >= self.slow_period:
+        if self.strategy_family in {"trend_following", "scalping"} and self.fast_period >= self.slow_period:
             raise ValueError("fast_period must be lower than slow_period.")
         if self.strategy_family == "mean_reversion" and self.oversold >= self.overbought:
             raise ValueError("oversold must be lower than overbought.")
