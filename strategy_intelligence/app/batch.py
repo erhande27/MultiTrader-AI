@@ -8,6 +8,9 @@ def store_source(source):
     digest = text_hash(source.text)
     extracted = extract(source.text, source.market)
     assessment = assess_video_text(source.title + "\n" + source.text, extracted)
+    if assessment["content_type"] not in {"profit_claim_video", "mixed_result_claim"}:
+        return {"accepted": False, "skipped_reason": "not_a_trade_profit_claim",
+                "video_assessment": assessment}
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         cur = db.execute("""INSERT INTO sources(platform,url,title,language,market,captured_at,text_hash,raw_text)
@@ -33,5 +36,5 @@ def store_source(source):
              assessment["trade_context_score"], assessment["strategy_detail_score"],
              assessment["claim_strength"], int(assessment["requires_independent_verification"])))
         db.commit()
-    return {"source_id": source_id, "strategy_id": strategy_id, **extracted,
+    return {"accepted": True, "source_id": source_id, "strategy_id": strategy_id, **extracted,
             "video_assessment": assessment, "validation_status": "untested"}
