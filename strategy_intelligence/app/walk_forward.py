@@ -19,6 +19,17 @@ def _summarize(trades):
         "expectancy_r": round(sum(t["r"] for t in trades) / len(trades), 4) if trades else None,
     }
 
+def _closed_trade_drawdown(trades, initial_equity):
+    equity = peak = float(initial_equity)
+    max_drawdown = 0.0
+    for trade in trades:
+        equity += trade["pnl"]
+        peak = max(peak, equity)
+        if peak > 0:
+            max_drawdown = max(max_drawdown, (peak - equity) / peak)
+    return round(max_drawdown * 100, 4)
+
+
 def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
     if not 2 <= folds <= 5:
         raise ValueError("folds must be between 2 and 5.")
@@ -35,7 +46,7 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         split_index, end_index = boundaries[index], boundaries[index + 1]
         if end_index - split_index < 20:
             raise ValueError("Each out-of-sample fold must contain at least 20 bars.")
-        fold_payload = {**payload, "bars": bars[:end_index], "split_index": split_index}
+        fold_payload = {**payload, "bars": bars[:end_index], "split_index": split_index, "trade_start_index": split_index}
         if family == "order_flow":
             fold_payload["order_flow_bars"] = payload["order_flow_bars"][:end_index]
         result = engine(fold_payload)
@@ -61,7 +72,9 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
                 1 for trade in oos_trades
                 if (trade.get("execution_costs") or {}).get("model") == "legacy_bps_fallback"
             ),
-            "max_drawdown_pct_full_window": result["metrics"].get("max_drawdown_pct"),
+            "max_drawdown_pct_oos_closed_trade_equity": _closed_trade_drawdown(oos_trades, payload["initial_equity"]),
+            "bar_close_drawdown_full_window_diagnostic_pct": result["metrics"].get("max_drawdown_pct"),
+            "pre_oos_positions_carried_into_fold": sum(1 for trade in result["trades"] if trade.get("entry_index", -1) < split_index and trade.get("exit_index", -1) >= split_index),
             "open_end_positions_excluded": sum(1 for trade in result["trades"] if trade.get("open_at_end")),
         })
     aggregate = _summarize(all_oos_trades)
@@ -71,9 +84,11 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
         "closed_trades": aggregate["closed_trades"],
         "out_of_sample": aggregate,
         "max_drawdown_pct": max(
-            (fold["max_drawdown_pct_full_window"] or 0 for fold in fold_results),
+            (fold["max_drawdown_pct_oos_closed_trade_equity"] or 0 for fold in fold_results),
             default=0,
         ),
+        "max_drawdown_method": "maximum_across_folds_oos_closed_trade_equity_only",
+        "drawdown_limitations": "Closed-trade equity drawdown only; intratrade and bar-close open-position drawdown are not included in this OOS aggregate.",
         "positive_expectancy_folds": positive_folds,
         "fold_count": folds,
         "fold_consistency_ratio": round(positive_folds / folds, 4),
