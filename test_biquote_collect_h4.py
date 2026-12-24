@@ -84,12 +84,12 @@ class CollectorTests(unittest.TestCase):
                     bar("2026-01-01T04:00:00Z"),
                 ],
             }
-            with patch.object(collector, "fetch_payload", return_value=payload), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
+            with patch.object(collector, "fetch_payload", return_value=payload):
                 self.assertEqual(collector.collect(path), 2)
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
                 "bars": [bar("2026-01-01T04:00:00Z"), bar("2026-01-01T08:00:00Z")],
-            }), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
+            }):
                 self.assertEqual(collector.collect(path), 3)
             saved = json.loads(path.read_text())
             self.assertEqual(len(saved["bars"]), 3)
@@ -99,38 +99,52 @@ class CollectorTests(unittest.TestCase):
             with patch.object(collector, "fetch_payload", return_value={
                 "symbol": "XAUUSD",
                 "bars": [bar("2026-01-01T08:00:00Z")],
-            }), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=[]):
+            }):
                 self.assertEqual(collector.collect(path), 3)
             unchanged = json.loads(path.read_text())
             self.assertEqual(unchanged["updated_at"], previous_updated_at)
 
-    def test_backfill_merges_older_range_and_keeps_history_ordered(self):
+    def test_collect_preserves_explicit_source_authorization_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.json"
+            authorization = {
+                "BiQuote": {
+                    "status": "approved",
+                    "authorization_reference": "written-provider-permission"
+                }
+            }
+            path.write_text(json.dumps({
+                "symbol": "XAUUSD", "interval": "4h", "provider": "BiQuote",
+                "price_basis": "mid", "source_authorizations": authorization,
+                "bars": [bar("2026-01-01T00:00:00Z")],
+            }))
+            with patch.object(collector, "fetch_payload", return_value={
+                "symbol": "XAUUSD", "bars": [bar("2026-01-01T04:00:00Z")]
+            }):
+                collector.collect(path)
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved["source_authorizations"], authorization)
+
+    def test_collector_does_not_request_restricted_dukascopy_backfill(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
             now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-            current = []
-            for index in range(180):
-                stamp = now - timedelta(hours=4 * (180 - index))  # newest fixture candle is fully closed
-                current.append(bar(stamp.isoformat().replace("+00:00", "Z")))
-            path.parent.mkdir(parents=True, exist_ok=True)
+            current = [
+                bar((now - timedelta(hours=4 * (180 - index))).isoformat().replace("+00:00", "Z"))
+                for index in range(180)
+            ]
             path.write_text(json.dumps({
                 "symbol": "XAUUSD", "interval": "4h", "provider": "BiQuote",
                 "price_basis": "mid", "bars": current,
             }))
-            oldest = datetime.fromisoformat(current[0]["openTime"].replace("Z", "+00:00"))
-            historical = [
-                bar((oldest - timedelta(hours=4 * offset)).isoformat().replace("+00:00", "Z"))
-                for offset in range(1, 101)
-            ]
-            def fake_fetch(start=None, end=None):
-                if start is None:
-                    return {"symbol": "XAUUSD", "bars": current[-2:]}
-                return {"symbol": "XAUUSD", "bars": historical}
-            with patch.object(collector, "fetch_payload", side_effect=fake_fetch), patch.object(collector, "fetch_dukascopy_mid_bars", return_value=historical):
-                self.assertEqual(collector.collect(path), 280)
+            with patch.object(collector, "fetch_payload", return_value={
+                "symbol": "XAUUSD", "bars": current[-2:]
+            }):
+                self.assertEqual(collector.collect(path), 180)
             saved = json.loads(path.read_text())
-            self.assertEqual(len(saved["bars"]), 280)
-            self.assertLess(saved["bars"][0]["openTime"], saved["bars"][100]["openTime"])
+            self.assertEqual(len(saved["bars"]), 180)
+            self.assertTrue(all("source" not in item or item["source"] == "BiQuote" for item in saved["bars"]))
+
 
 
 if __name__ == "__main__":

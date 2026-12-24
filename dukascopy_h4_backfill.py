@@ -1,4 +1,4 @@
-"""Download real XAUUSD H4 history from Dukascopy as a bid/ask mid-price series."""
+"""LEGACY ONLY: Dukascopy XAUUSD downloader; do not run without prior written permission for automated use."""
 import csv
 import math
 import subprocess
