@@ -7,11 +7,11 @@ from .youtube_source import YouTubeDataApiAdapter
 from .batch import store_source
 
 DEFAULT_TERMS = {
-    "gold": "gold XAUUSD trading strategy",
-    "forex": "forex trading strategy",
-    "crypto": "crypto trading strategy",
-    "equities": "stock trading strategy",
-    "futures": "futures trading strategy",
+    "gold": ["XAUUSD trading profit result", "gold trade PnL today", "altın işlem kazancı"],
+    "forex": ["forex trading profit result", "EURUSD trade PnL", "forex işlem kazancı"],
+    "crypto": ["crypto trading profit result", "BTC trade PnL today", "kripto işlem kazancı"],
+    "equities": ["stock trading profit result", "day trading PnL", "hisse işlem kazancı"],
+    "futures": ["futures trading profit result", "ES NQ trade PnL", "vadeli işlem kazancı"],
 }
 
 def youtube_collection_configured(env=None) -> bool:
@@ -43,7 +43,7 @@ def collect_youtube_daily(adapter=None, store=store_source, env=None):
         error = None
         try:
             records = registry.collect(adapter.name, CollectionQuery(
-                market=market, terms=(DEFAULT_TERMS[market],), languages=languages, limit=limit
+                market=market, terms=tuple(DEFAULT_TERMS[market]), languages=languages, limit=limit
             ))
             received = len(records)
             for index, source in enumerate(records):
