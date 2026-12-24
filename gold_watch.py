@@ -8,6 +8,7 @@ tarihinden itibaren fiyat gecmisinden yeniden hesaplanir.
 """
 import sys
 import time
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import gold_lab
@@ -35,7 +36,9 @@ def report(candles, cfg, now, start=START):
              f"48 gun tepe {max(c[2] for c in candles[-49:-1]):.2f} | "
              f"kapanan sanal islem {len(trades)}, net {sum(t['pnl'] for t in trades):+.2f} $")
     if pos:
-        state += f" | acik: giris {pos['entry']:.2f} stop {pos['stop']:.2f} hedef {pos['target']:.2f}"
+        state += f" | acik: giris {pos['entry']:.2f} stop {pos['stop']:.2f}"
+        if cfg.reward_ratio < 100:
+            state += f" hedef {pos['target']:.2f}"
     return state, events
 
 
@@ -43,7 +46,12 @@ def main(send=False):
     candles = gold_lab.daily_history()
     if len(candles) < 800:
         raise SystemExit("ALTIN VERISI YETERSIZ")
-    state, events = report(candles, for_market(CONFIG, "gold"), time.time())
+    cfg, now = for_market(CONFIG, "gold"), time.time()
+    state, events = report(candles, cfg, now)
+    # DENEY: ayni giris, kar hedefi yok (stop veya 24 gunluk dip ile cikis). Ana stratejiyi etkilemez.
+    trial, trial_events = report(candles, replace(cfg, reward_ratio=1e9), now)
+    events += [f"DENEY: {e}" for e in trial_events]
+    state += f"\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}"
     message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *events, state])
     print(message)
     if send and events:
