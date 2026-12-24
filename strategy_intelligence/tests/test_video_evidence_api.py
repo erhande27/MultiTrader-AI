@@ -18,9 +18,12 @@ def test_evidence_api_exposes_claims_without_transcript(tmp_path, monkeypatch):
         assert evidence.status_code == 200
         assert len(evidence.json()) == 1
         assert evidence.json()[0]["verified_profit"] is False
+        assert evidence.json()[0]["ingestion_route"] == "user_submitted_unverified"
+        assert evidence.json()[0]["authorization_reference"] is None
         assert "$250" in evidence.json()[0]["numeric_claims_unverified"]
         summary = client.get("/reports/summary").json()
         assert summary["profit_claim_videos"] == 1
+        assert summary["sources_by_ingestion_route"] == {"user_submitted_unverified": 1}
 
 def test_database_migration_clears_legacy_transcript_text(tmp_path, monkeypatch):
     path = tmp_path / "legacy-source.sqlite3"
@@ -38,5 +41,7 @@ def test_database_migration_clears_legacy_transcript_text(tmp_path, monkeypatch)
     monkeypatch.setattr(db, "DB_PATH", path)
     db.init_db()
     with db.connect() as migrated:
-        row = migrated.execute("SELECT raw_text FROM sources WHERE id=1").fetchone()
+        row = migrated.execute("SELECT raw_text,ingestion_route,authorization_reference FROM sources WHERE id=1").fetchone()
     assert row["raw_text"] == ""
+    assert row["ingestion_route"] == "legacy_unclassified"
+    assert row["authorization_reference"] is None
