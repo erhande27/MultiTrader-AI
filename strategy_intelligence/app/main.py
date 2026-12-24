@@ -21,9 +21,10 @@ from .collector import collect_youtube_daily
 from .reference_data import fetch_reference_rate
 from .kraken_data import fetch_kraken_ohlc
 from .market_data_catalog import market_data_catalog
+from .video_evidence import assess_video_text
 
 app = FastAPI(title="Global Trade Strategy Intelligence", version="1.0.0",
-              description="Research-only strategy discovery and validation. No trade execution.")
+              description="Research-only strategy discovery and validation. No trade execution.", version="1.1.0")
 
 report_scheduler = None
 
@@ -117,6 +118,39 @@ def ingest_batch(sources: list[SourceIn]):
     return {"received": len(sources), "ingested": len(results),
             "duplicates": duplicates, "failures": failures, "items": results}
 
+@app.get("/sources/evidence")
+def source_evidence(limit: int = 100, content_type: str | None = None):
+    if not 1 <= limit <= 500:
+        raise HTTPException(400, "limit must be between 1 and 500")
+    allowed = {"profit_claim_video", "loss_claim_video", "mixed_result_claim",
+               "strategy_explanation", "trade_related_unclassified", "not_trade_related"}
+    if content_type is not None and content_type not in allowed:
+        raise HTTPException(400, "Unsupported content_type filter.")
+    query = """SELECT s.id AS source_id,s.platform,s.url,s.title,s.language,s.market,
+               s.captured_at,a.content_type,a.claimed_outcome,a.profit_claim_terms,
+               a.loss_claim_terms,a.numeric_claims_unverified,a.promotion_flags,
+               a.trade_context_score,a.strategy_detail_score,a.claim_strength,
+               a.requires_independent_verification
+               FROM sources s JOIN source_assessments a ON a.source_id=s.id"""
+    params = []
+    if content_type:
+        query += " WHERE a.content_type=?"
+        params.append(content_type)
+    query += " ORDER BY s.id DESC LIMIT ?"
+    params.append(limit)
+    with connect() as db:
+        rows = db.execute(query, params).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        for field in ("profit_claim_terms", "loss_claim_terms",
+                      "numeric_claims_unverified", "promotion_flags"):
+            item[field] = json.loads(item[field])
+        item["verified_profit"] = False
+        result.append(item)
+    return result
+
+
 @app.get("/strategies")
 def strategies(limit: int = 100):
     if not 1 <= limit <= 500:
@@ -160,7 +194,10 @@ def summary():
         strategies_count = db.execute("SELECT COUNT(*) FROM strategies").fetchone()[0]
         tests = db.execute("SELECT COUNT(*) FROM backtests").fetchone()[0]
         markets = db.execute("SELECT market, COUNT(*) n FROM strategies GROUP BY market").fetchall()
+        evidence = db.execute("SELECT content_type, COUNT(*) n FROM source_assessments GROUP BY content_type").fetchall()
     return {"sources": sources, "strategies": strategies_count, "backtests": tests,
+            "video_evidence_by_type": {r["content_type"]: r["n"] for r in evidence},
+            "profit_claim_videos": sum(r["n"] for r in evidence if r["content_type"] in ("profit_claim_video", "mixed_result_claim")),
             "strategies_by_market": {r["market"]: r["n"] for r in markets}}
 
 
