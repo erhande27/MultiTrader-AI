@@ -7,8 +7,6 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from dukascopy_h4_backfill import fetch_dukascopy_mid_bars
-
 BASE_URL = "https://biquote.io"
 ENDPOINT = BASE_URL + "/api/XAUUSD/ohlc"
 DEFAULT_PATH = Path("data/biquote_xauusd_h4.json")
@@ -16,7 +14,6 @@ MIN_REQUIRED = 220
 OOS_BARS_REQUIRED = 3 * 20
 TARGET_HISTORY_BARS = MIN_REQUIRED + OOS_BARS_REQUIRED
 CANDLE_SECONDS = 4 * 60 * 60
-BACKFILL_LOOKBACK_DAYS = 90
 
 
 def fetch_payload(start=None, end=None):
@@ -102,24 +99,12 @@ def load_existing(path):
 def collect(path=DEFAULT_PATH):
     existing = load_existing(path)
     incoming = normalize_closed_bars(fetch_payload())
-    historical_count = 0
+    # Historical Dukascopy backfill is deliberately disabled. Its published
+    # website terms do not grant automated commercial collection/database use.
+    # Continue accumulating only the BiQuote feed; its own third-party source
+    # rights still require review before any backtest eligibility is granted.
 
-    # BiQuote supplies only its rolling recent window. Fetch older candles
-    # independently from Dukascopy and build a midpoint from bid + ask OHLC.
-    # Keep the BiQuote tail authoritative; never synthesize missing bars.
-    anchor_history = existing or incoming
-    if anchor_history and len(existing) < TARGET_HISTORY_BARS:
-        oldest = datetime.fromisoformat(anchor_history[0]["openTime"].replace("Z", "+00:00"))
-        range_end = oldest
-        range_start = oldest - timedelta(days=BACKFILL_LOOKBACK_DAYS)
-        historical = fetch_dukascopy_mid_bars(range_start, range_end)
-        historical = [
-            bar for bar in historical
-            if range_start <= datetime.fromisoformat(bar["openTime"].replace("Z", "+00:00")) < range_end
-        ]
-        historical_count = len(historical)
-        incoming = historical + incoming
-
+    previous_document = {}
     previous_updated_at = None
     if path.exists():
         previous_document = json.loads(path.read_text(encoding="utf-8"))
@@ -134,21 +119,21 @@ def collect(path=DEFAULT_PATH):
         "symbol": "XAUUSD",
         "interval": "4h",
         "price_basis": "mid",
-        "provider": "BiQuote + Dukascopy",
+        "provider": "BiQuote + Dukascopy" if any(bar.get("source") == "Dukascopy bid/ask midpoint" for bar in merged) else "BiQuote",
         "updated_at": (
             datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
             if history_changed or not previous_updated_at else previous_updated_at
         ),
         "minimum_required_bars": MIN_REQUIRED,
         "target_history_bars": TARGET_HISTORY_BARS,
+        "source_authorizations": previous_document.get("source_authorizations", {}),
         "bars": merged,
     }
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
     print("Mode: READ ONLY - NO ORDERS")
-    print("BiQuote H4 bars in current API window:", len(incoming) - historical_count)
-    print("Historical source: Dukascopy bid/ask midpoint (UTC H4)")
-    print("Historical range bars returned:", historical_count)
+    print("BiQuote H4 bars in current API window:", len(incoming))
+    print("Dukascopy automated backfill: DISABLED pending written authorization")
     print("Unique closed H4 bars stored:", len(merged))
     print("First stored candle:", merged[0]["openTime"])
     print("Latest stored candle:", merged[-1]["openTime"])

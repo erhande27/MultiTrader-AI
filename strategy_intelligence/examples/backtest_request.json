@@ -1,0 +1,16 @@
+{
+  "market": "gold",
+  "symbol": "XAUUSD",
+  "timeframe": "4h",
+  "lookback": 20,
+  "atr_period": 14,
+  "stop_atr": 2.5,
+  "reward_risk": 2.0,
+  "fee_bps": 5,
+  "slippage_bps": 2,
+  "initial_equity": 10000,
+  "risk_fraction": 0.005,
+  "bars": [
+    {"timestamp":"2026-01-01T00:00:00Z","open":2650,"high":2660,"low":2645,"close":2655,"volume":1000}
+  ]
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTSI · Strategy Intelligence</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8edf8}
+body{margin:0;padding:24px;max-width:1180px;margin-inline:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0}p{color:#9aa8c2}.muted{color:#8c9bb5;font-size:13px}
+button{background:#d6e4ff;color:#111827;border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:22px 0}
+.card,section{background:#141d32;border:1px solid #26334e;border-radius:14px;padding:16px}
+.metric{font-size:28px;font-weight:750;margin-top:6px}
+.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:800px){.layout{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:#aebbd1;margin:10px 0 5px}
+input,select,textarea{width:100%;box-sizing:border-box;background:#0c1426;color:#eef3ff;border:1px solid #34415d;border-radius:8px;padding:10px}
+textarea{min-height:125px;resize:vertical}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid #293651;vertical-align:top}th{color:#9eacc5}
+#status{min-height:20px;color:#a8c7ff}.pill{display:inline-block;border:1px solid #415274;border-radius:20px;padding:3px 8px;font-size:11px;color:#c4d5f5}
+</style></head>
+<body>
+<header><div><h1>Global Trade Strategy Intelligence</h1><p>Kaynak keşfi · strateji çıkarımı · bağımsız doğrulama</p></div><div class="actions"><span class="pill">ARAŞTIRMA MODU · EMİR YOK</span><button id="refresh">Yenile</button></div></header>
+<div class="grid">
+<div class="card"><div class="muted">Kaynak</div><div class="metric" id="sources">—</div></div>
+<div class="card"><div class="muted">Strateji hipotezi</div><div class="metric" id="strategies">—</div></div>
+<div class="card"><div class="muted">Backtest</div><div class="metric" id="backtests">—</div></div>
+<div class="card"><div class="muted">Piyasa kategorisi</div><div class="metric" id="markets">—</div></div>
+<div class="card"><div class="muted">Kâr iddialı trade videoları</div><div class="metric" id="profitVideos">—</div></div>
+</div>
+<div class="layout">
+<section><h2>Son strateji hipotezleri</h2><p class="muted">Kaynak iddiası doğrulanmış performans anlamına gelmez.</p>
+<div style="overflow:auto"><table><thead><tr><th>Piyasa</th><th>Strateji</th><th>Enstrüman</th><th>Zaman</th><th>Yön</th><th>Güven</th><th>Strateji ailesi / test desteği</th></tr></thead><tbody id="rows"><tr><td colspan="7">Yükleniyor…</td></tr></tbody></table></div></section>
+<section><h2>Backtest kanıt sıralaması</h2><p class="muted">Yalnızca araştırma sıralaması; işlem önerisi değildir.</p><div style="overflow:auto"><table><thead><tr><th>#</th><th>Piyasa</th><th>Sembol</th><th>Durum</th><th>OOS PF</th><th>OOS İşlem</th></tr></thead><tbody id="rankingRows"><tr><td colspan="6">Yükleniyor…</td></tr></tbody></table></div></section>
+<section><h2>TikTok global veri kaynağı</h2><p class="muted">Bağlantı durumu ve erişim koşulları. Anahtarlar asla panelde gösterilmez.</p><div style="overflow:auto"><table><thead><tr><th>Sağlayıcı</th><th>Durum</th><th>Yetenek</th><th>Gereken</th></tr></thead><tbody id="providerRows"><tr><td colspan="4">Yükleniyor…</td></tr></tbody></table></div><p class="muted" id="providerNote"></p></section>
+<section><h2>Trade kazanç videosu adayları</h2><p class="muted">Bunlar videolardaki yayıncı iddialarıdır; doğrulanmış kâr değildir.</p><div style="overflow:auto"><table><thead><tr><th>Başlık</th><th>İddia</th><th>Gösterilen tutar</th><th>Tanıtım uyarısı</th><th>Kaynak</th></tr></thead><tbody id="evidenceRows"><tr><td colspan="5">Yükleniyor…</td></tr></tbody></table></div></section>
+<section><h2>Otomatik toplama geçmişi</h2><div style="overflow:auto"><table><thead><tr><th>Tarih</th><th>Sağlayıcı</th><th>Piyasa</th><th>Bulunan</th><th>Kaydedilen</th><th>Atlanan</th><th>Tekrar</th><th>Durum</th></tr></thead><tbody id="collectionRows"><tr><td colspan="7">Yükleniyor…</td></tr></tbody></table></div></section>
+<section><h2>Kaynak / yayın dökümü ekle</h2><p class="muted">İzinli kaynaklardan alınmış metin, not veya transkript gir.</p>
+<form id="sourceForm">
+<label>Platform</label><select name="platform"><option value="user_supplied">Kullanıcı tarafından sağlandı</option><option value="tiktok">TikTok transkripti</option><option value="youtube">YouTube transkripti</option><option value="public_web">Herkese açık web</option></select>
+<label>Başlık</label><input name="title" maxlength="300" placeholder="Örn. XAUUSD 4 saatlik kırılım">
+<label>Piyasa</label><select name="market"><option value="unknown">Otomatik / bilinmiyor</option><option value="gold">Altın</option><option value="forex">Forex</option><option value="crypto">Kripto</option><option value="equities">Hisse senetleri</option><option value="futures">Vadeli işlemler</option></select>
+<label>Dil kodu</label><input name="language" value="tr" maxlength="12">
+<label>Kaynak URL (isteğe bağlı)</label><input name="url" type="url" placeholder="https://…">
+<label>Metin / transkript</label><textarea name="text" minlength="10" maxlength="30000" required placeholder="Yayıncının anlattığı stratejiyi buraya yapıştır…"></textarea>
+<div class="actions"><button type="submit">Kaydet ve analiz et</button><span id="status" class="muted"></span></div>
+</form></section></div>
+<p class="muted">GTSI erken araştırma prototipidir. TikTok canlı yayınlarının tamamını taramaz. Gerçek işlem açmaz, yatırım tavsiyesi üretmez.</p>
+<script>
+const el=id=>document.getElementById(id);
+async function refresh(){
+  const [s,items,rank,collections,evidence,providers]=await Promise.all([fetch('/reports/summary').then(r=>r.json()),fetch('/strategies?limit=30').then(r=>r.json()),fetch('/reports/ranking?limit=20').then(r=>r.json()),fetch('/reports/collections?limit=20').then(r=>r.json()),fetch('/sources/evidence?limit=15').then(r=>r.json()),fetch('/sources/providers').then(r=>r.json())]);
+  el('sources').textContent=s.sources;el('strategies').textContent=s.strategies;el('backtests').textContent=s.backtests;el('markets').textContent=Object.keys(s.strategies_by_market||{}).length;el('profitVideos').textContent=s.profit_claim_videos||0;
+  const body=el('rows');body.replaceChildren();
+  if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Henüz kayıt yok.';tr.append(td);body.append(tr);}
+  for(const x of items){const tr=document.createElement('tr');[x.market,x.name,(x.instruments||[]).join(', ')||'—',x.timeframe||'—',x.direction||'—',String(x.confidence??'—'),(x.strategy_families||[]).join(', ')+' / '+(x.backtest_support||'—')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr);}
+  const ranked=el('rankingRows');ranked.replaceChildren();for(const x of rank.items||[]){const tr=document.createElement('tr');[x.rank,x.market,x.symbol,x.status,x.out_of_sample.profit_factor??'—',x.out_of_sample.closed_trades??0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});ranked.append(tr);}if(!ranked.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Henüz backtest yok.';tr.append(td);ranked.append(tr);}
+  const providerBody=el('providerRows');providerBody.replaceChildren();for(const p of providers.providers||[]){const tr=document.createElement('tr');[p.name,p.status,(p.capabilities_claimed_by_provider||[]).join(', '),p.notes].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});providerBody.append(tr);}el('providerNote').textContent=(providers.activation_requirements||[]).join(' · ')+(providers.global_coverage_claimed?'':' · Küresel tarama henüz aktif değil.');
+  const evidenceBody=el('evidenceRows');evidenceBody.replaceChildren();for(const x of evidence){const tr=document.createElement('tr');[x.title||'—',x.claimed_outcome||'—',(x.numeric_claims_unverified||[]).join(', ')||'—',(x.promotion_flags||[]).join(', ')||'—',x.url||'—'].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});evidenceBody.append(tr);}if(!evidenceBody.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Henüz kâr iddialı trade videosu kaydedilmedi.';tr.append(td);evidenceBody.append(tr);}
+  const collectionBody=el('collectionRows');collectionBody.replaceChildren();for(const x of collections){const tr=document.createElement('tr');[x.started_at,x.provider,x.market,x.received,x.ingested,x.skipped??0,x.duplicates,x.status].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—');tr.append(td)});collectionBody.append(tr);}if(!collectionBody.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='Henüz otomatik toplama çalıştırılmadı.';tr.append(td);collectionBody.append(tr);}
+}
+el('refresh').addEventListener('click',()=>refresh().catch(e=>el('status').textContent=e.message));
+el('sourceForm').addEventListener('submit',async event=>{
+  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget).entries());
+  el('status').textContent='Kaydediliyor…';
+  try{const response=await fetch('/sources/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Kaydedilemedi');el('status').textContent='Kaydedildi · strateji #'+result.strategy_id;event.currentTarget.reset();await refresh();}
+  catch(error){el('status').textContent=error.message;}
+});
+refresh().catch(error=>el('status').textContent=error.message);
+</script></body></html>
