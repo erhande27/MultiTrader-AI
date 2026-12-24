@@ -24,3 +24,18 @@ def test_ignores_unrelated_profit_language():
     result = assess_video_text("My small business made a profit this quarter.")
     assert result["content_type"] == "not_trade_related"
     assert result["profit_claim_detected"] is True
+
+
+def test_profit_target_tutorial_is_not_misclassified_as_realized_profit():
+    result = assess_video_text(
+        "XAUUSD trading strategy: 2% profit target, take profit at 2R, "
+        "risk reward 1:2. This is how the setup works."
+    )
+    assert result["profit_claim_detected"] is False
+    assert result["content_type"] != "profit_claim_video"
+
+
+def test_pnl_amount_is_a_profit_claim_even_without_the_word_profit():
+    result = assess_video_text("Forex trade P&L: +$325 closed green today.")
+    assert result["content_type"] == "profit_claim_video"
+    assert result["numeric_claims_unverified"]
