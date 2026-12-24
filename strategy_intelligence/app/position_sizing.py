@@ -20,6 +20,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
             "contract_multiplier": None,
             "quote_to_account_rate": None,
             "sizing_mode": "normalized_risk_unit",
+            "comparison_ready": False,
             "can_trade": True,
         }
     raw_quantity = risk_cash / (stop_distance * multiplier * conversion)
@@ -32,6 +33,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
             "contract_multiplier": float(multiplier),
             "quote_to_account_rate": float(conversion),
             "sizing_mode": "below_minimum_quantity",
+            "comparison_ready": False,
             "can_trade": False,
         }
     return {
@@ -41,6 +43,7 @@ def build_sizing(equity: float, risk_fraction: float, stop_distance: float, mark
         "contract_multiplier": float(multiplier),
         "quote_to_account_rate": float(conversion),
         "sizing_mode": "contract_aware",
+        "comparison_ready": True,
         "can_trade": True,
     }
 
