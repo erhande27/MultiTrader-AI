@@ -6,3 +6,4 @@ def test_dashboard_is_served():
     assert response.status_code == 200
     assert "Global Trade Strategy Intelligence" in response.text
     assert "Kaynak / yayın dökümü ekle" in response.text
+    assert "TikTok global veri kaynağı" in response.text
