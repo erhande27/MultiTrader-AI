@@ -7,7 +7,7 @@ from .video_evidence import assess_video_text
 def store_source(source):
     digest = text_hash(source.text)
     extracted = extract(source.text, source.market)
-    assessment = assess_video_text(source.title + "\\n" + source.text, extracted)
+    assessment = assess_video_text(source.title + "\n" + source.text, extracted)
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         cur = db.execute("""INSERT INTO sources(platform,url,title,language,market,captured_at,text_hash,raw_text)
