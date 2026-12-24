@@ -1,5 +1,5 @@
 """
-Altin gunluk breakout IZLEYICISI (yalniz AL). Sanal takip ve bildirim: EMIR GONDERMEZ.
+Altin, gumus, platin, bakir gunluk breakout IZLEYICISI (yalniz AL). Sanal takip ve bildirim: EMIR GONDERMEZ.
 Botlarin hesaplarina ve durum dosyalarina dokunmaz. Sanal hesap her calismada baslangic
 tarihinden itibaren fiyat gecmisinden yeniden hesaplanir.
 
@@ -12,13 +12,15 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 import gold_lab
+import market_data
 import strategy
 from config import CONFIG, for_market
 
 START = datetime(2026, 12, 24, tzinfo=timezone.utc).timestamp()
+METALS = (("Altin", "GC=F"), ("Gumus", "SI=F"), ("Platin", "PL=F"), ("Bakir", "HG=F"))
 
 
-def report(candles, cfg, now, start=START):
+def report(candles, cfg, now, start=START, name="Altin"):
     """(durum metni, olay listesi). Olaylar yalnizca yeni kapanan mum icin uretilir."""
     first = next((i for i, c in enumerate(candles) if c[0] >= start), len(candles))
     trades, pos = gold_lab.backtest(candles[max(0, first - 220):], cfg, (1,), keep_open=True)
@@ -32,7 +34,7 @@ def report(candles, cfg, now, start=START):
             events.append("Cikis sinyali: sanal pozisyon sonraki acilista kapanacak")
         if not pos and side == 1:
             events.append("AL sinyali: sanal giris sonraki acilista")
-    state = (f"Altin {last[4]:.2f} | EMA200 {strategy.ema(closes, 200):.2f} | "
+    state = (f"{name} {last[4]:.2f} | EMA200 {strategy.ema(closes, 200):.2f} | "
              f"48 gun tepe {max(c[2] for c in candles[-49:-1]):.2f} | "
              f"kapanan sanal islem {len(trades)}, net {sum(t['pnl'] for t in trades):+.2f} $")
     if pos:
@@ -42,21 +44,36 @@ def report(candles, cfg, now, start=START):
     return state, events
 
 
+def history(symbol):
+    if symbol == "GC=F":
+        return gold_lab.daily_history()
+    import yfinance as yf
+    data = yf.Ticker(symbol).history(period="max", interval="1d", auto_adjust=True)
+    rows = market_data.clean([(i.timestamp(), r.Open, r.High, r.Low, r.Close) for i, r in data.iterrows()])
+    return market_data.closed_candles(rows, time.time(), 86400)
+
+
 def main(send=False):
-    candles = gold_lab.daily_history()
-    if len(candles) < 800:
-        raise SystemExit("ALTIN VERISI YETERSIZ")
-    cfg, now = for_market(CONFIG, "gold"), time.time()
-    state, events = report(candles, cfg, now)
-    # DENEY: ayni giris, kar hedefi yok (stop veya 24 gunluk dip ile cikis). Ana stratejiyi etkilemez.
-    trial, trial_events = report(candles, replace(cfg, reward_ratio=1e9), now)
-    events += [f"DENEY: {e}" for e in trial_events]
-    state += f"\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}"
-    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *events, state])
+    cfg, now = for_market(CONFIG, "gold"), time.time()  # diger metallerde de ayni varsayimsal masraf
+    events, blocks, missing = [], [], []
+    for name, symbol in METALS:
+        candles = history(symbol)
+        if len(candles) < 800:
+            missing.append(name)
+            blocks.append(f"{name}: VERI YETERSIZ")
+            continue
+        state, own = report(candles, cfg, now, name=name)
+        # DENEY: ayni giris, kar hedefi yok (stop veya 24 gunluk dip ile cikis). Ana stratejiyi etkilemez.
+        trial, trial_own = report(candles, replace(cfg, reward_ratio=1e9), now, name=name)
+        events += [f"{name}: {e}" for e in own] + [f"{name} DENEY: {e}" for e in trial_own]
+        blocks.append(f"{state}\nDENEY (hedefsiz) | {trial.split(' | ', 3)[3]}")
+    message = "\n".join(["ALTIN IZLEYICI (sanal, emir yok)", *events, *blocks])
     print(message)
     if send and events:
         import tracker
         tracker.send(message)
+    if missing:
+        raise SystemExit("VERI YETERSIZ: " + ", ".join(missing))
 
 
 if __name__ == "__main__":
