@@ -97,12 +97,16 @@ def run_rolling_validation(payload: dict, folds: int = 3) -> dict:
             (trade.get("execution_costs") or {}).get("model", "") == "provider_supplied_historical_two_sided"
             for trade in all_oos_trades
         ),
+        "comparison_grade_ready": bool(all_oos_trades) and all(trade.get("sizing_mode") == "contract_aware" for trade in all_oos_trades),
         "execution_cost_fallback_trades": sum(
             1 for trade in all_oos_trades
             if (trade.get("execution_costs") or {}).get("model") == "legacy_bps_fallback"
         ),
     }
     evaluation = evaluate_metrics(metrics)
+    if not metrics["comparison_grade_ready"]:
+        evaluation["status"] = "manual_review"
+        evaluation["reasons"].append("One or more OOS trades lack contract-aware quantity sizing; normalized risk units are exploratory and not comparable.")
     if not metrics["provider_cost_coverage_complete"]:
         evaluation["status"] = "manual_review"
         evaluation["reasons"].append("One or more out-of-sample fills lack authorized, timestamp-covered provider execution-cost observations.")
