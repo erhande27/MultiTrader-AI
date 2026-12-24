@@ -9,9 +9,9 @@ class DemoAdapter:
     def collect(self, query):
         return [
             SourceIn(platform="licensed_demo", market=query.market,
-                     text="XAUUSD 4h buy breakout with RSI and ATR stop loss."),
+                     text="XAUUSD 4h buy breakout with RSI and ATR stop loss; made $100 profit."),
             SourceIn(platform="licensed_demo", market=query.market,
-                     text="EURUSD 1h sell pullback with MACD stop loss.")
+                     text="EURUSD 1h sell pullback with MACD stop loss; earned $80 profit.")
         ]
 
 class UnauthorizedAdapter:
