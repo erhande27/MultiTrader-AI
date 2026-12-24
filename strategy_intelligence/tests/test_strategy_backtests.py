@@ -149,3 +149,55 @@ def test_crypto_funding_cashflows_are_attached_to_backtest_trades():
     assert result["trades"]
     assert all("holding_cashflow" in trade for trade in result["trades"])
     assert any(trade["holding_cashflow_events"] > 0 for trade in result["trades"])
+
+
+def test_ema_prefix_is_unchanged_by_future_prices():
+    values = [100.0 + (i * 0.2) + (3.0 if i % 7 == 0 else 0.0) for i in range(80)]
+    full = _ema(values, 9)
+    for cut in (20, 35, 60):
+        prefix = _ema(values[:cut], 9)
+        assert prefix == full[:cut]
+
+
+def test_entry_uses_next_open_and_same_bar_stop_has_priority(monkeypatch):
+    from app import strategy_backtests as engine
+
+    bars = []
+    for i in range(10):
+        open_price = 100.0
+        high = 100.2
+        low = 99.8
+        close = 100.0
+        if i == 7:
+            # The entry candle touches both the stop and target.
+            high, low = 102.5, 97.5
+        bars.append({
+            "timestamp": f"2026-03-01T{ i:02d}:00:00+00:00",
+            "open": open_price, "high": high, "low": low,
+            "close": close, "volume": 1000,
+        })
+
+    def fixed_atr(_bars, _period):
+        return [None] * 6 + [1.0] * 4
+
+    def controlled_ema(_values, period):
+        if period == 2:
+            return [None] * 5 + [0.0, 2.0, 2.0, 2.0, 2.0]
+        return [None] * 5 + [1.0, 1.0, 1.0, 1.0, 1.0]
+
+    monkeypatch.setattr(engine, "_atr", fixed_atr)
+    monkeypatch.setattr(engine, "_ema", controlled_ema)
+
+    data = payload("trend_following")
+    data.update({
+        "bars": bars, "atr_period": 5, "fast_period": 2, "slow_period": 3,
+        "stop_atr": 1.0, "reward_risk": 2.0,
+    })
+    result = run_strategy_backtest(data)
+
+    assert result["trades"]
+    trade = result["trades"][0]
+    # Signal closes on bar 6; the fill is scheduled for bar 7 open.
+    assert trade["entry_index"] == 7
+    assert trade["exit_index"] == 7
+    assert trade["exit_reason"] == "stop"
