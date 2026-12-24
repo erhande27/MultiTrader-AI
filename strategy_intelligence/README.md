@@ -400,7 +400,7 @@ Every submitted source is classified into a compact evidence record: profit clai
 
 - `GET /sources/evidence` lists compact source evidence; filter with `?content_type=profit_claim_video`.
 - `GET /reports/summary` includes counts of profit-claim videos and evidence classes.
-- The system retains source URL/title/language/date, a one-way text fingerprint, extracted strategy fields and compact evidence. It does **not** retain submitted transcripts or video files. Existing transcript text in the SQLite source table is cleared by the migration; source metadata, fingerprints, strategy hypotheses and backtests remain.
+- Only videos classified as profit claims or mixed profit/loss result claims are accepted into the research store; unrelated posts, loss-only posts and strategy-only tutorials are skipped. The system retains source URL/title/language/date, a one-way text fingerprint, extracted strategy fields and compact evidence. It does **not** retain submitted transcripts or video files. Existing transcript text in the SQLite source table is cleared by the migration; source metadata, fingerprints, strategy hypotheses and backtests remain.
 - Promotional claims such as guaranteed returns, no-risk offers and paid signal groups are flagged separately. A flag is a review warning, not an automatic fraud finding.
 
 This classifier is a transparent multilingual keyword triage layer, not semantic understanding. It can miss slang, speech-only claims and languages not represented in its dictionaries. A TikTok-wide automatic feed is not bundled: collection still requires an approved/authorized API or a lawful provider route. No scraper, login automation or access-control bypass is used.
