@@ -37,7 +37,7 @@ def collect_youtube_daily(adapter=None, store=store_source, env=None):
     results = []
     for market in markets:
         started = datetime.now(timezone.utc).isoformat()
-        received = ingested = duplicates = 0
+        received = ingested = skipped = duplicates = 0
         failures = []
         status = "success"
         error = None
@@ -48,8 +48,11 @@ def collect_youtube_daily(adapter=None, store=store_source, env=None):
             received = len(records)
             for index, source in enumerate(records):
                 try:
-                    store(source)
-                    ingested += 1
+                    stored = store(source)
+                    if isinstance(stored, dict) and stored.get("accepted") is False:
+                        skipped += 1
+                    else:
+                        ingested += 1
                 except Exception as exc:
                     if "UNIQUE constraint failed" in str(exc):
                         duplicates += 1
@@ -64,14 +67,14 @@ def collect_youtube_daily(adapter=None, store=store_source, env=None):
         with connect() as db:
             db.execute(
                 """INSERT INTO collection_runs
-                (started_at,finished_at,provider,market,received,ingested,duplicates,failures,status,error)
-                VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                (started, finished, adapter.name, market, received, ingested, duplicates,
+                (started_at,finished_at,provider,market,received,ingested,skipped,duplicates,failures,status,error)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (started, finished, adapter.name, market, received, ingested, skipped, duplicates,
                  len(failures), status, error),
             )
             db.commit()
         results.append({
-            "market": market, "received": received, "ingested": ingested,
+            "market": market, "received": received, "ingested": ingested, "skipped": skipped,
             "duplicates": duplicates, "failures": failures, "status": status, "error": error,
         })
     close = getattr(adapter, "close", None)
