@@ -34,9 +34,9 @@ PROMOTION_TERMS = (
     "garantili kazanç", "risksiz kazanç", "sinyal grubu", "vip grup",
     "señales vip", "ganancia garantizada", "ربح مضمون",
 )
-PERCENT_RE = re.compile(r"(?<![A-Za-z0-9])(?:[+＋-]?\\s*\\d{1,4}(?:[.,]\\d+)?\\s*%)")
+PERCENT_RE = re.compile(r"(?<![A-Za-z0-9])(?:[+＋-]?\s*\d{1,4}(?:[.,]\d+)?\s*%)")
 CURRENCY_RE = re.compile(
-    r"(?<![A-Za-z0-9])(?:[$€£₺]\\s?\\d[\\d.,]*|\\d[\\d.,]*\\s?(?:USD|USDT|EUR|GBP|TRY|TL))",
+    r"(?<![A-Za-z0-9])(?:[$€£₺]\s?\d[\d.,]*|\d[\d.,]*\s?(?:USD|USDT|EUR|GBP|TRY|TL))",
     re.IGNORECASE,
 )
 
