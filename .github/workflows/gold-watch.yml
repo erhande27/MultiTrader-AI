@@ -1,0 +1,32 @@
+name: Altin izleyici (sanal, emir yok)
+
+on:
+  push:
+    branches: [test/orb-vwap]
+    paths: [gold_watch.py, gold_lab.py, .github/workflows/gold-watch.yml]
+  schedule:
+    - cron: "30 6 * * 2-6"   # yalnizca ana dalda calisir (TSI 09:30)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Deneme (bildirim yok)
+        if: github.ref != 'refs/heads/main'
+        run: python gold_watch.py
+      - name: Izle ve bildir
+        if: github.ref == 'refs/heads/main'
+        run: python gold_watch.py --send
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
