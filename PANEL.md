@@ -1,12 +1,14 @@
 # Bot Paneli (SANAL PARA)
-Guncelleme: 30.12.2026 10:44 (TR)
+Guncelleme: 30.12.2026 12:19 (TR)
 
 | Bot | Bakiye | Degisim | Acik | Islem | Kazanma | Durum |
 |---|---|---|---|---|---|---|
-| Al-sat | 1000.00 TL | +0.00% | 0 | 0 | - | calisiyor |
+| Al-sat | 999.69 TL | -0.03% | 3 | 0 | - | calisiyor |
 
 ## Acik pozisyonlar
-- yok
+- Al-sat: SAHOL.IS LONG giris 77.239, son 77.2, stop 71.097
+- Al-sat: KCHOL.IS LONG giris 185.59, son 185.5, stop 172.41
+- Al-sat: GARAN.IS LONG giris 143.77, son 143.7, stop 134.85
 
 ## Son 10 islem
 - yok
